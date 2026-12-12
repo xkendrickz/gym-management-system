@@ -98,4 +98,4 @@ npm run dev
 Point each hosted service at its folder:
 
 - **Railway (API):** service Settings → Root Directory `apps/api`, Watch Paths `/apps/api/**`. Railway does not look for `railway.toml` inside the root directory, so set the config file path to `/apps/api/railway.toml`.
-- **Vercel (web):** Project Settings → Root Directory `apps/web`. Turn on "Skip deployments when there are no changes to the root directory".
+- **Vercel (web):** Project Settings → Root Directory `apps/web`. To skip builds when the web app did not change, set Ignored Build Step to `git diff --quiet HEAD^ HEAD -- .`
