@@ -33,7 +33,7 @@ class PresensiGymTest extends TestCase
             'tanggal'    => Carbon::today()->toDateString(),
             'slot_waktu' => '07:00:00',
             'status'     => $status,
-        ]);
+        ], 'id_booking_gym');
     }
 
     public function test_can_get_presensi_gym_list()

@@ -39,12 +39,6 @@
                     </div>
 
                     <div>
-                        <p class="field-label">Status</p>
-                        <v-select v-model="form.status" :items="['aktif', 'tidak aktif']" variant="outlined"
-                            density="comfortable" color="orange" bg-color="#1a1a1a" :error-messages="errors.status" />
-                    </div>
-
-                    <div>
                         <p class="field-label">Tanggal Lahir</p>
                         <v-text-field v-model="form.tanggal_lahir" type="date" variant="outlined" density="comfortable"
                             color="orange" bg-color="#1a1a1a" :error-messages="errors.tanggal_lahir" />
@@ -82,7 +76,6 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
     email: '',
     telepon: '',
     alamat: '',
-    status: '',
     tanggal_lahir: '',
 })
 
@@ -91,7 +84,6 @@ fetchData(`/member/${id}`, (data) => ({
     email: data.email,
     telepon: data.telepon,
     alamat: data.alamat,
-    status: data.status,
     tanggal_lahir: data.tanggal_lahir,
 }))
 

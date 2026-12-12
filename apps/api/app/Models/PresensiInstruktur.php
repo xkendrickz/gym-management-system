@@ -10,6 +10,7 @@ class PresensiInstruktur extends Model
     use HasFactory;
 
 	protected $table = 'presensi_instruktur';
+    protected $primaryKey = 'id_presensi_instruktur';
     public $timestamps = false;
 
     /**

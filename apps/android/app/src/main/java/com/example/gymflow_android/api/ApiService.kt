@@ -19,6 +19,11 @@ import retrofit2.http.POST
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
+import com.example.gymflow_android.models.BookingKelasRequest
+import com.example.gymflow_android.models.IzinRequest
+import com.example.gymflow_android.models.JadwalHarianListResponse
+import com.example.gymflow_android.models.MyBookingKelasListResponse
 
 interface ApiService {
     // Auth
@@ -68,4 +73,22 @@ interface ApiService {
 
     @GET("historyInstruktur/{id}")
     suspend fun getHistoryInstruktur(@Path("id") id: Int): Response<InstrukturListResponse>
+
+    // Schedule (next 7 days; pass id_instruktur to get one instructor's classes)
+    @GET("jadwalHarian")
+    suspend fun getJadwalHarian(@Query("id_instruktur") idInstruktur: Int? = null): Response<JadwalHarianListResponse>
+
+    // Class booking (member)
+    @POST("bookingKelas")
+    suspend fun createBookingKelas(@Body body: BookingKelasRequest): Response<Any>
+
+    @GET("bookingKelas/{id_member}")
+    suspend fun getBookingKelas(@Path("id_member") idMember: Int): Response<MyBookingKelasListResponse>
+
+    @DELETE("bookingKelas/{id}")
+    suspend fun cancelBookingKelas(@Path("id") id: Int): Response<Any>
+
+    // Leave request (instruktur)
+    @POST("izin")
+    suspend fun createIzin(@Body body: IzinRequest): Response<Any>
 }

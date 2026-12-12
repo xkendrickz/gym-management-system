@@ -144,7 +144,7 @@ const currentPageTitle = computed(() => {
 
 async function logout() {
     try {
-        await api.post('/api/logout')
+        await api.post('/logout')
     } catch {
         // proceed even if token already invalid
     }

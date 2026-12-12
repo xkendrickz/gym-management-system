@@ -37,7 +37,7 @@
 				<v-divider class="my-6" style="border-color: rgba(255,255,255,0.06);" />
 				<div class="form-actions">
 					<v-btn variant="outlined" color="grey" rounded="lg"
-						@click="router.push({ name: 'admin.jadwalUmum.index' })">Batal</v-btn>
+						@click="router.push({ name: 'mo.jadwalUmum.index' })">Batal</v-btn>
 					<v-btn type="submit" :loading="loading" rounded="lg" class="save-btn">
 						<v-icon start>mdi-content-save</v-icon>Simpan
 					</v-btn>

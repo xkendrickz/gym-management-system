@@ -65,22 +65,24 @@ class LaporanController extends Controller
     {
         return response()->json([
             'data' => [
-                'months' => BookingGym::selectRaw('MONTH(tanggal) as month')->distinct()->orderBy('month')->get(),
-                'years'  => BookingGym::selectRaw('YEAR(tanggal) as year')->distinct()->orderBy('year')->get(),
+                'months' => $this->distinctParts(BookingGym::pluck('tanggal'), 'month'),
+                'years'  => $this->distinctParts(BookingGym::pluck('tanggal'), 'year'),
             ],
         ]);
     }
 
     public function laporanAktivitasGym($bulan, $tahun)
     {
-        $data = BookingGym::select(
-                DB::raw("DATE_FORMAT(tanggal, '%e %M %Y') as tanggal"),
-                DB::raw('COUNT(id_member) as jumlah_member')
-            )
+        $data = BookingGym::select('tanggal', DB::raw('COUNT(id_member) as jumlah_member'))
             ->whereMonth('tanggal', $bulan)
             ->whereYear('tanggal', $tahun)
             ->groupBy('tanggal')
-            ->get();
+            ->orderBy('tanggal')
+            ->get()
+            ->map(fn ($row) => [
+                'tanggal'       => Carbon::parse($row->tanggal)->format('j F Y'),
+                'jumlah_member' => (int) $row->jumlah_member,
+            ]);
 
         return response()->json([
             'data'    => $data,
@@ -95,8 +97,8 @@ class LaporanController extends Controller
     {
         return response()->json([
             'data' => [
-                'months' => JadwalHarian::selectRaw('MONTH(hari) as month')->distinct()->orderBy('month')->get(),
-                'years'  => JadwalHarian::selectRaw('YEAR(hari) as year')->distinct()->orderBy('year')->get(),
+                'months' => $this->distinctParts(JadwalHarian::pluck('hari'), 'month'),
+                'years'  => $this->distinctParts(JadwalHarian::pluck('hari'), 'year'),
             ],
         ]);
     }
@@ -104,8 +106,8 @@ class LaporanController extends Controller
     public function laporanAktivitasKelas($bulan, $tahun)
     {
         $data = JadwalHarian::select('kelas.nama_kelas', 'instruktur.nama_instruktur')
-            ->selectRaw('COUNT(booking_kelas.id_booking_kelas) as total_peserta')
-            ->selectRaw('COUNT(izin.id_izin) as total_libur')
+            ->selectRaw('COUNT(DISTINCT booking_kelas.id_booking_kelas) as total_peserta')
+            ->selectRaw('COUNT(DISTINCT izin.id_izin) as total_libur')
             ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
             ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
@@ -130,7 +132,7 @@ class LaporanController extends Controller
         $data = Instruktur::select('instruktur.nama_instruktur')
             ->selectRaw('COUNT(DISTINCT presensi_instruktur.id_presensi_instruktur) as jumlah_hadir')
             ->selectRaw('COUNT(DISTINCT izin.id_izin) as jumlah_libur')
-            ->selectRaw('SUM(instruktur.waktu_terlambat) as waktu_terlambat')
+            ->selectRaw('MAX(instruktur.waktu_terlambat) as waktu_terlambat')
             ->leftJoin('jadwal_umum', 'instruktur.id_instruktur', '=', 'jadwal_umum.id_instruktur')
             ->leftJoin('jadwal_harian', 'jadwal_umum.id_jadwal_umum', '=', 'jadwal_harian.id_jadwal_umum')
             ->leftJoin('presensi_instruktur', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
@@ -148,8 +150,19 @@ class LaporanController extends Controller
         ]);
     }
 
-    public function resetMember()
+    /**
+     * Distinct month or year numbers from a list of dates, in the
+     * [{month: n}] / [{year: n}] shape the web dropdowns expect.
+     * Done in PHP so it works on every database driver.
+     */
+    private function distinctParts($dates, string $part)
     {
-        // Delegated to ResetController — not in LaporanController
+        return collect($dates)
+            ->filter()
+            ->map(fn ($d) => (int) Carbon::parse($d)->{$part})
+            ->unique()
+            ->sort()
+            ->values()
+            ->map(fn ($n) => [$part => $n]);
     }
 }

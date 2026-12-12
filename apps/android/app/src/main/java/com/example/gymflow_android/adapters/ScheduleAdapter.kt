@@ -8,7 +8,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.gymflow_android.R
 import com.example.gymflow_android.models.ScheduleItem
 
-class ScheduleAdapter : RecyclerView.Adapter<ScheduleAdapter.ScheduleViewHolder>() {
+class ScheduleAdapter(
+    private val onClick: ((ScheduleItem) -> Unit)? = null,
+) : RecyclerView.Adapter<ScheduleAdapter.ScheduleViewHolder>() {
     private var scheduleList: List<ScheduleItem> = emptyList()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ScheduleViewHolder {
@@ -22,6 +24,7 @@ class ScheduleAdapter : RecyclerView.Adapter<ScheduleAdapter.ScheduleViewHolder>
         // Bind the data to the UI components in the item layout
         holder.titleTextView.text = scheduleItem.title
         holder.descriptionTextView.text = scheduleItem.description
+        holder.itemView.setOnClickListener { onClick?.invoke(scheduleItem) }
         // Add more bindings for other properties if needed
     }
 

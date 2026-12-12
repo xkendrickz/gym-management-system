@@ -55,6 +55,10 @@
 						<code class="demo-cred">admin / admin123</code>
 					</div>
 					<div class="demo-row">
+						<span class="demo-role">MO</span>
+						<code class="demo-cred">mo / mo123</code>
+					</div>
+					<div class="demo-row">
 						<span class="demo-role">Kasir</span>
 						<code class="demo-cred">kasir / kasir123</code>
 					</div>
@@ -83,7 +87,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, type Role } from '@/stores/auth'
 import api from '@/lib/axios'
 import { useToast } from 'vue-toastification'
 
@@ -125,7 +129,7 @@ async function login() {
 			toast.success('Berhasil Login!', { timeout: 2000 })
 			const roleRoutes: Record<number, string> = {
 				1: 'admin.beranda',
-				2: 'admin.beranda',
+				2: 'mo.beranda',
 				3: 'kasir.beranda'
 			}
 			router.push({ name: roleRoutes[data.id_role] ?? 'login' })
@@ -141,11 +145,11 @@ async function login() {
 	}
 }
 
-function roleFromId(id: number): 'admin' | 'kasir' | 'member' {
-	const map: Record<number, 'admin' | 'kasir' | 'member'> = {
-		1: 'admin', 2: 'admin', 3: 'kasir',
+function roleFromId(id: number): Role {
+	const map: Record<number, Role> = {
+		1: 'admin', 2: 'mo', 3: 'kasir',
 	}
-	return map[id] ?? 'member'
+	return map[id] ?? 'kasir'
 }
 </script>
 

@@ -1,58 +1,120 @@
 <?php
+
+use App\Http\Controllers\AktivasiController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingGymController;
+use App\Http\Controllers\BookingKelasController;
+use App\Http\Controllers\DepositKelasController;
+use App\Http\Controllers\DepositRegulerController;
+use App\Http\Controllers\HistoryController;
+use App\Http\Controllers\InstrukturController;
+use App\Http\Controllers\IzinController;
+use App\Http\Controllers\JadwalHarianController;
+use App\Http\Controllers\JadwalUmumController;
+use App\Http\Controllers\KelasController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PegawaiController;
+use App\Http\Controllers\PresensiGymController;
+use App\Http\Controllers\PresensiInstrukturController;
+use App\Http\Controllers\PresensiKelasController;
+use App\Http\Controllers\ResetController;
 use Illuminate\Support\Facades\Route;
 
-// ── Public routes ──
+// Roles (see App\Http\Middleware\EnsureRole):
+//   admin, mo, kasir  -> pegawai.id_role 1, 2, 3 (web, and mo on Android)
+//   member, instruktur -> Android
+
 Route::name('api.')->group(function () {
 
-    Route::post('loginAndroid', 'App\Http\Controllers\AuthController@loginAndroid')->name('loginAndroid');
-    Route::post('loginWeb', 'App\Http\Controllers\AuthController@loginWeb')->name('loginWeb');
+    // ── Public ──
+    Route::post('loginAndroid', [AuthController::class, 'loginAndroid'])->name('loginAndroid');
+    Route::post('loginWeb', [AuthController::class, 'loginWeb'])->name('loginWeb');
 
-    // ── Protected routes ──
     Route::middleware('auth:sanctum')->group(function () {
 
-        Route::post('logout', 'App\Http\Controllers\AuthController@logout')->name('logout');
+        Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
-        // Resources
-        Route::apiResource('/instruktur', App\Http\Controllers\InstrukturController::class);
-        Route::apiResource('/member', App\Http\Controllers\MemberController::class);
-        Route::apiResource('/pegawai', App\Http\Controllers\PegawaiController::class);
-        Route::apiResource('/kelas', App\Http\Controllers\KelasController::class);
-        Route::apiResource('/izin', App\Http\Controllers\IzinController::class);
-        Route::apiResource('/jadwalUmum', App\Http\Controllers\JadwalUmumController::class);
-        Route::apiResource('/jadwalHarian', App\Http\Controllers\JadwalHarianController::class);
-        Route::apiResource('/aktivasi', App\Http\Controllers\AktivasiController::class);
-        Route::apiResource('/depositReguler', App\Http\Controllers\DepositRegulerController::class);
-        Route::apiResource('/depositKelas', App\Http\Controllers\DepositKelasController::class);
-        Route::apiResource('/bookingGym', App\Http\Controllers\BookingGymController::class);
-        Route::apiResource('/presensiInstruktur', App\Http\Controllers\PresensiInstrukturController::class);
-        Route::apiResource('/presensiKelas', App\Http\Controllers\PresensiKelasController::class);
-        Route::apiResource('/presensiGym', App\Http\Controllers\PresensiGymController::class);
+        // ── Shared reads ──
+        Route::get('jadwalHarian', [JadwalHarianController::class, 'index'])->name('jadwalHarian.index');
+        Route::get('jadwalHarian/{jadwalHarian}', [JadwalHarianController::class, 'show'])->name('jadwalHarian.show');
 
-        // History
-        Route::get('historyInstruktur/{id}', 'App\Http\Controllers\HistoryController@historyInstruktur')->name('historyInstruktur');
-        Route::get('historyMemberPresensi/{id}', 'App\Http\Controllers\HistoryController@historyMemberPresensi')->name('historyMemberPresensi');
-        Route::get('historyMemberTransaksi/{id}', 'App\Http\Controllers\HistoryController@historyMemberTransaksi')->name('historyMemberTransaksi');
+        Route::middleware('role:admin,mo,kasir')->group(function () {
+            Route::get('instruktur', [InstrukturController::class, 'index'])->name('instruktur.index');
+            Route::get('instruktur/{instruktur}', [InstrukturController::class, 'show'])->name('instruktur.show');
+            Route::get('kelas', [KelasController::class, 'index'])->name('kelas.index');
+            Route::get('kelas/{kela}', [KelasController::class, 'show'])->name('kelas.show');
+            Route::get('profilePegawai/{id}', [PegawaiController::class, 'profilePegawai'])->name('profilePegawai');
+        });
 
-        // Profiles
-        Route::get('profilePegawai/{id}', 'App\Http\Controllers\PegawaiController@profilePegawai')->name('profilePegawai');
-        Route::get('profileMember/{id}', 'App\Http\Controllers\MemberController@profileMember')->name('profileMember');
-        Route::get('profileInstruktur/{id}', 'App\Http\Controllers\InstrukturController@profileInstruktur')->name('profileInstruktur');
+        // ── Admin ──
+        Route::middleware('role:admin')->group(function () {
+            Route::apiResource('pegawai', PegawaiController::class);
+            Route::apiResource('instruktur', InstrukturController::class)->only(['store', 'update', 'destroy']);
+            Route::apiResource('kelas', KelasController::class)->only(['store', 'update', 'destroy']);
+        });
 
-        // Laporan
-        Route::get('laporanKinerjaInstruktur/{bulan}/{tahun}', 'App\Http\Controllers\LaporanController@laporanKinerjaInstruktur')->name('laporanKinerjaInstruktur');
-        Route::get('laporanAktivitasGym/{bulan}/{tahun}', 'App\Http\Controllers\LaporanController@laporanAktivitasGym')->name('laporanAktivitasGym');
-        Route::get('dropdownAktivitasGym', 'App\Http\Controllers\LaporanController@dropdownAktivitasGym')->name('dropdownAktivitasGym');
-        Route::get('laporanAktivitasKelas/{bulan}/{tahun}', 'App\Http\Controllers\LaporanController@laporanAktivitasKelas')->name('laporanAktivitasKelas');
-        Route::get('dropdownAktivitasKelas', 'App\Http\Controllers\LaporanController@dropdownAktivitasKelas')->name('dropdownAktivitasKelas');
-        Route::get('laporanPendapatan/{tahun}', 'App\Http\Controllers\LaporanController@laporanPendapatan')->name('laporanPendapatan');
-        Route::get('dropdownPendapatan', 'App\Http\Controllers\LaporanController@dropdownPendapatan')->name('dropdownPendapatan');
+        // ── Manajer Operasional ──
+        Route::middleware('role:mo')->group(function () {
+            Route::apiResource('jadwalUmum', JadwalUmumController::class);
+            Route::post('jadwalHarian', [JadwalHarianController::class, 'store'])->name('jadwalHarian.store');
+            Route::put('jadwalHarian/{jadwalHarian}', [JadwalHarianController::class, 'update'])->name('jadwalHarian.update');
+            Route::get('izin', [IzinController::class, 'index'])->name('izin.index');
+            Route::put('izin/{izin}', [IzinController::class, 'update'])->name('izin.update');
 
-        // Others
-        Route::get('cetakStruk/{id}', 'App\Http\Controllers\PresensiKelasController@cetakStruk')->name('cetakStruk');
-        Route::delete('bookingGym/{id_member}/{tanggal}', 'App\Http\Controllers\BookingGymController@destroy')->name('bookingGym.customDestroy');
-        Route::get('indexAktivasi', 'App\Http\Controllers\ResetController@indexAktivasi')->name('indexAktivasi');
-        Route::get('indexDeposit', 'App\Http\Controllers\ResetController@indexDeposit')->name('indexDeposit');
-        Route::post('resetMember', 'App\Http\Controllers\ResetController@resetMember')->name('resetMember');
-        Route::post('resetInstruktur', 'App\Http\Controllers\ResetController@resetInstruktur')->name('resetInstruktur');
+            Route::get('laporanKinerjaInstruktur/{bulan}/{tahun}', [LaporanController::class, 'laporanKinerjaInstruktur'])->name('laporanKinerjaInstruktur');
+            Route::get('laporanAktivitasGym/{bulan}/{tahun}', [LaporanController::class, 'laporanAktivitasGym'])->name('laporanAktivitasGym');
+            Route::get('dropdownAktivitasGym', [LaporanController::class, 'dropdownAktivitasGym'])->name('dropdownAktivitasGym');
+            Route::get('laporanAktivitasKelas/{bulan}/{tahun}', [LaporanController::class, 'laporanAktivitasKelas'])->name('laporanAktivitasKelas');
+            Route::get('dropdownAktivitasKelas', [LaporanController::class, 'dropdownAktivitasKelas'])->name('dropdownAktivitasKelas');
+            Route::get('laporanPendapatan/{tahun}', [LaporanController::class, 'laporanPendapatan'])->name('laporanPendapatan');
+            Route::get('dropdownPendapatan', [LaporanController::class, 'dropdownPendapatan'])->name('dropdownPendapatan');
+        });
+
+        // MO marks instructor attendance from the Android app
+        Route::middleware('role:mo,admin')->group(function () {
+            Route::get('presensiInstruktur', [PresensiInstrukturController::class, 'index'])->name('presensiInstruktur.index');
+            Route::post('presensiInstruktur', [PresensiInstrukturController::class, 'store'])->name('presensiInstruktur.store');
+        });
+
+        // ── Kasir ──
+        Route::middleware('role:kasir')->group(function () {
+            Route::apiResource('member', MemberController::class);
+            Route::apiResource('aktivasi', AktivasiController::class)->only(['store', 'show']);
+            Route::apiResource('depositReguler', DepositRegulerController::class)->only(['store', 'show']);
+            Route::apiResource('depositKelas', DepositKelasController::class)->only(['store', 'show']);
+            Route::get('presensiGym', [PresensiGymController::class, 'index'])->name('presensiGym.index');
+            Route::get('presensiGym/{id}', [PresensiGymController::class, 'show'])->name('presensiGym.show');
+            Route::put('presensiGym/{id}', [PresensiGymController::class, 'update'])->name('presensiGym.update');
+            Route::get('presensiKelas', [PresensiKelasController::class, 'index'])->name('presensiKelas.index');
+            Route::get('cetakStruk/{id}', [PresensiKelasController::class, 'cetakStruk'])->name('cetakStruk');
+
+            Route::get('indexAktivasi', [ResetController::class, 'indexAktivasi'])->name('indexAktivasi');
+            Route::get('indexDeposit', [ResetController::class, 'indexDeposit'])->name('indexDeposit');
+            Route::post('resetMember', [ResetController::class, 'resetMember'])->name('resetMember');
+            Route::post('resetInstruktur', [ResetController::class, 'resetInstruktur'])->name('resetInstruktur');
+        });
+
+        // ── Instruktur ──
+        Route::middleware('role:instruktur')->group(function () {
+            Route::get('presensiKelas/{id}', [PresensiKelasController::class, 'show'])->name('presensiKelas.show');
+            Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])->name('presensiKelas.update');
+            Route::post('izin', [IzinController::class, 'store'])->name('izin.store');
+            Route::get('historyInstruktur/{id}', [HistoryController::class, 'historyInstruktur'])->name('historyInstruktur');
+            Route::get('profileInstruktur/{id}', [InstrukturController::class, 'profileInstruktur'])->name('profileInstruktur');
+        });
+
+        // ── Member ──
+        Route::middleware('role:member')->group(function () {
+            Route::post('bookingGym', [BookingGymController::class, 'store'])->name('bookingGym.store');
+            Route::get('bookingGym/{id}', [BookingGymController::class, 'show'])->name('bookingGym.show');
+            Route::delete('bookingGym/{id_member}/{tanggal}', [BookingGymController::class, 'destroy'])->name('bookingGym.customDestroy');
+            Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
+            Route::get('bookingKelas/{id_member}', [BookingKelasController::class, 'show'])->name('bookingKelas.show');
+            Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');
+            Route::get('historyMemberPresensi/{id}', [HistoryController::class, 'historyMemberPresensi'])->name('historyMemberPresensi');
+            Route::get('historyMemberTransaksi/{id}', [HistoryController::class, 'historyMemberTransaksi'])->name('historyMemberTransaksi');
+            Route::get('profileMember/{id}', [MemberController::class, 'profileMember'])->name('profileMember');
+        });
     });
 });

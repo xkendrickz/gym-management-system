@@ -9,6 +9,11 @@ class BookingGymController extends Controller
 {
     public function store(Request $request)
     {
+        // A member can only book for themselves
+        if ($request->user() instanceof Member) {
+            $request->merge(['id_member' => $request->user()->id_member]);
+        }
+
         // use $request->validate() for proper 422 instead of manual Validator
         $request->validate([
             'id_member'  => 'required|exists:member,id_member',
@@ -48,8 +53,10 @@ class BookingGymController extends Controller
         ], 201); // fix: was 200, should be 201 for resource creation
     }
 
-    public function show($id_member)
+    public function show(Request $request, $id_member)
     {
+        $this->abortUnlessSelf($request, $id_member);
+
         $bookingGyms = BookingGym::where('id_member', $id_member)
             ->where('status', 0)
             ->get();
@@ -60,8 +67,10 @@ class BookingGymController extends Controller
         ], 200);
     }
 
-    public function destroy($id_member, $tanggal)
+    public function destroy(Request $request, $id_member, $tanggal)
     {
+        $this->abortUnlessSelf($request, $id_member);
+
         $bookingGym = BookingGym::where('id_member', $id_member)
             ->where('tanggal', $tanggal)
             ->first();

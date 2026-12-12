@@ -1,7 +1,7 @@
 <template>
 	<div class="page-header">
-		<h2 class="page-title">Deposit Kelas</h2>
-		<p class="page-subtitle">Proses deposit paket kelas member</p>
+		<h2 class="page-title">Deposit Reguler</h2>
+		<p class="page-subtitle">Top up deposit uang member (bonus Rp 300.000 tiap Rp 3.000.000 bila sisa deposit minimal Rp 500.000)</p>
 	</div>
 
 	<v-card class="form-card" rounded="xl">
@@ -16,28 +16,20 @@
 					</div>
 					<div>
 						<p class="field-label">Kasir</p>
-						<v-select v-model="form.id_pegawai" :items="pegawais" item-title="nama_pegawai"
-							item-value="id_pegawai" placeholder="Pilih kasir" variant="outlined" density="comfortable"
-							color="orange" bg-color="#1a1a1a" :error-messages="errors.id_pegawai" />
+						<v-text-field :model-value="auth.user?.name" readonly variant="outlined" density="comfortable"
+							color="orange" bg-color="#1a1a1a" hint="Transaksi dicatat atas nama akun yang login" persistent-hint />
 					</div>
 					<div>
-						<p class="field-label">Kelas</p>
-						<v-select v-model="form.id_kelas" :items="kelass" item-title="nama_kelas" item-value="id_kelas"
-							placeholder="Pilih kelas" variant="outlined" density="comfortable" color="orange"
-							bg-color="#1a1a1a" :error-messages="errors.id_kelas" />
-					</div>
-					<div>
-						<p class="field-label">Jumlah Deposit</p>
-						<v-select v-model="form.deposit"
-							:items="[{ title: '5 sesi', value: '5' }, { title: '10 sesi', value: '10' }]"
-							item-title="title" item-value="value" placeholder="Pilih jumlah deposit" variant="outlined"
-							density="comfortable" color="orange" bg-color="#1a1a1a" :error-messages="errors.deposit" />
+						<p class="field-label">Jumlah Deposit (Rp)</p>
+						<v-text-field v-model.number="form.deposit" type="number" min="1" placeholder="Contoh: 3000000"
+							variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a"
+							:error-messages="errors.deposit" />
 					</div>
 				</div>
 				<v-divider class="my-6" style="border-color: rgba(255,255,255,0.06);" />
 				<div class="form-actions">
 					<v-btn type="submit" :loading="loading" rounded="lg" class="save-btn"
-						prepend-icon="mdi-cash-multiple">
+						prepend-icon="mdi-cash-plus">
 						Proses Deposit
 					</v-btn>
 				</div>
@@ -47,29 +39,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
+import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
 
 const toast = useToast()
+const auth = useAuthStore()
 const { printStruk } = useStruk()
 const loading = ref(false)
 const members = ref<any[]>([])
-const pegawais = ref<any[]>([])
-const kelass = ref<any[]>([])
 
-const form = ref({ id_member: '', id_pegawai: '', id_kelas: '', deposit: '' })
+const form = reactive<{ id_member: number | ''; deposit: number | '' }>({ id_member: '', deposit: '' })
 const errors = ref<Record<string, string[]>>({})
 
 onMounted(async () => {
 	try {
-		const [r1, r2, r3] = await Promise.all([
-			api.get('/member'), api.get('/pegawai'), api.get('/kelas')
-		])
-		members.value = r1.data.data
-		pegawais.value = r2.data.data
-		kelass.value = r3.data.data
+		const res = await api.get('/member')
+		members.value = res.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 })
 
@@ -77,11 +65,12 @@ async function store() {
 	loading.value = true
 	errors.value = {}
 	try {
-		const res = await api.post('/depositKelas', form.value)
-		const detail = await api.get(`/depositKelas/${res.data.data.id_deposit_paket}`)
-		printStruk('depositKelas', detail.data.data)
-		toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
-		form.value = { id_member: '', id_pegawai: '', id_kelas: '', deposit: '' }
+		const res = await api.post('/depositReguler', form)
+		const detail = await api.get(`/depositReguler/${res.data.data.id_deposit_reguler}`)
+		printStruk('depositReguler', detail.data.data)
+		toast.success('Berhasil Deposit Reguler!', { timeout: 2000 })
+		form.id_member = ''
+		form.deposit = ''
 	} catch (e: any) {
 		if (e.response?.data?.errors) errors.value = e.response.data.errors
 		else toast.error('Gagal memproses deposit.', { timeout: 2000 })

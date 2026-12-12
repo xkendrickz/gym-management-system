@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Izin;
+use App\Models\Instruktur;
 
 class IzinController extends Controller
 {
@@ -19,6 +20,11 @@ class IzinController extends Controller
 
     public function store(Request $request)
     {
+        // An instructor can only request leave for themselves
+        if ($request->user() instanceof Instruktur) {
+            $request->merge(['id_instruktur' => $request->user()->id_instruktur]);
+        }
+
         $request->validate([
             'id_instruktur'    => 'required|exists:instruktur,id_instruktur',
             'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
@@ -40,12 +46,20 @@ class IzinController extends Controller
         ], 201);
     }
 
-    public function update($id)
+    /**
+     * Approve (konfirmasi = 1, the default) or reject (konfirmasi = 2) a leave request.
+     */
+    public function update(Request $request, $id)
     {
+        $request->validate(['konfirmasi' => 'nullable|in:1,2']);
+
         $izin = Izin::findOrFail($id);
         $izin->timestamps = false;
-        $izin->konfirmasi = 1;
+        $izin->konfirmasi = (int) $request->input('konfirmasi', 1);
         $izin->save();
-        return response()->json(['message' => 'Izin berhasil dikonfirmasi.']);
+
+        return response()->json([
+            'message' => $izin->konfirmasi === 1 ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
+        ]);
     }
 }
