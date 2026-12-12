@@ -13,22 +13,27 @@ class JadwalUmumController extends Controller
 {
     private const DAYS = 'monday,tuesday,wednesday,thursday,friday,saturday,sunday';
 
-    public function index()
+    /**
+     * Weekly slots from Monday to Sunday, then by time.
+     */
+    public function index(Request $request)
     {
+        $weekday = 'CASE jadwal_umum.hari';
+        foreach (explode(',', self::DAYS) as $i => $day) {
+            $weekday .= " WHEN '{$day}' THEN {$i}";
+        }
+        $weekday .= ' END';
+
         $data = DB::table('jadwal_umum')
             ->select('jadwal_umum.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'kelas.tarif')
             ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
             ->whereNull('jadwal_umum.deleted_at')
-            ->orderBy('jadwal_umum.hari', 'asc')
-            ->orderBy('jadwal_umum.jam', 'asc')
-            ->get();
+            ->orderByRaw($weekday)
+            ->orderBy('jadwal_umum.jam')
+            ->orderBy('jadwal_umum.id_jadwal_umum');
 
-        return response()->json([
-            'status'    => 200,
-            'totaldata' => $data->count(),
-            'data'      => $data,
-        ]);
+        return $this->paginated($data, $request);
     }
 
     /**
@@ -121,7 +126,7 @@ class JadwalUmumController extends Controller
             return response()->json(['message' => 'Jadwal Umum tidak ditemukan.'], 404);
         }
 
-        return response()->json(['data' => $jadwal]);
+        return $this->ok($jadwal);
     }
 
     /**
@@ -186,6 +191,6 @@ class JadwalUmumController extends Controller
             $jadwal->delete();
         });
 
-        return response()->json(['message' => 'Jadwal Umum berhasil dihapus.']);
+        return $this->ok(null, 'Jadwal Umum berhasil dihapus.');
     }
 }

@@ -7,9 +7,11 @@ use App\Models\Kelas;
 
 class KelasController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(['data' => Kelas::all()]);
+        $query = $this->search(Kelas::orderBy('nama_kelas'), $request, ['nama_kelas']);
+
+        return $this->paginated($query, $request);
     }
 
     public function store(Request $request)
@@ -32,7 +34,7 @@ class KelasController extends Controller
 
     public function show($id)
     {
-        return response()->json(['data' => Kelas::findOrFail($id)]);
+        return $this->ok(Kelas::findOrFail($id));
     }
 
     public function update(Request $request, $id)
@@ -67,6 +69,6 @@ class KelasController extends Controller
 
         // Deactivated: packages, bookings and reports keep the class
         $kelas->delete();
-        return response()->json(['message' => 'Kelas berhasil dihapus.']);
+        return $this->ok(null, 'Kelas berhasil dihapus.');
     }
 }

@@ -15,6 +15,7 @@
         "laravel/tinker": "^2.10.1"
     },
     "require-dev": {
+        "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.23",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.18",
@@ -55,6 +56,11 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" --names='server,queue,vite'"
+        ],
+        "contract": [
+            "@php -r \"file_exists('/tmp/contract.sqlite') && unlink('/tmp/contract.sqlite'); touch('/tmp/contract.sqlite');\"",
+            "DB_CONNECTION=sqlite DB_DATABASE=/tmp/contract.sqlite php artisan migrate --force --quiet",
+            "DB_CONNECTION=sqlite DB_DATABASE=/tmp/contract.sqlite php artisan scramble:export --path=../../contracts/openapi.json"
         ]
     },
     "extra": {

@@ -50,8 +50,7 @@ describe('LoginPage', () => {
   it('redirects admin to admin dashboard on login', async () => {
     vi.mocked(api.post).mockResolvedValue({
       data: {
-        token: 'test-token',
-        data: { id_role: 1, id_pegawai: 1, nama_pegawai: 'Admin Test' },
+        data: { token: 'test-token', user: { id_role: 1, id_pegawai: 1, nama_pegawai: 'Admin Test' } },
       },
     })
 
@@ -74,8 +73,7 @@ describe('LoginPage', () => {
   it('redirects kasir to kasir dashboard on login', async () => {
     vi.mocked(api.post).mockResolvedValue({
       data: {
-        token: 'test-token',
-        data: { id_role: 3, id_pegawai: 2, nama_pegawai: 'Kasir Test' },
+        data: { token: 'test-token', user: { id_role: 3, id_pegawai: 2, nama_pegawai: 'Kasir Test' } },
       },
     })
 
@@ -96,8 +94,7 @@ describe('LoginPage', () => {
   it('redirects manajer operasional to MO dashboard on login', async () => {
     vi.mocked(api.post).mockResolvedValue({
       data: {
-        token: 'test-token',
-        data: { id_role: 2, id_pegawai: 3, nama_pegawai: 'MO Test' },
+        data: { token: 'test-token', user: { id_role: 2, id_pegawai: 3, nama_pegawai: 'MO Test' } },
       },
     })
 

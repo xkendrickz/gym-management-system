@@ -78,11 +78,8 @@ class JadwalHarianController extends Controller
             ->get()
             ->map(fn ($row) => $this->present($row));
 
-        return response()->json([
-            'status'    => 200,
-            'totaldata' => $data->count(),
-            'data'      => $data,
-        ]);
+        // Bounded by its 7-day window, so it is not paginated
+        return $this->ok($data, 'Jadwal Harian');
     }
 
     /**
@@ -103,19 +100,13 @@ class JadwalHarianController extends Controller
 
     public function show($id)
     {
-        $data = $this->sessions()
-            ->where('jadwal_harian.id_jadwal_harian', $id)
-            ->get()
-            ->map(fn ($row) => $this->present($row));
+        $row = $this->sessions()->where('jadwal_harian.id_jadwal_harian', $id)->first();
 
-        if ($data->isEmpty()) {
+        if (!$row) {
             return response()->json(['message' => 'Jadwal Harian tidak ditemukan.'], 404);
         }
 
-        return response()->json([
-            'status' => 200,
-            'data'   => $data,
-        ]);
+        return $this->ok($this->present($row), 'Jadwal Harian');
     }
 
     /**

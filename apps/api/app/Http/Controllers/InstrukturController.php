@@ -11,14 +11,11 @@ use App\Models\Instruktur;
 
 class InstrukturController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $instruktur = Instruktur::orderByDesc('id_instruktur')->get();
-        return response()->json([
-            'success' => true,
-            'message' => 'List Data Instruktur',
-            'data'    => $instruktur,
-        ]);
+        $query = $this->search(Instruktur::orderBy('nama_instruktur'), $request, ['nama_instruktur', 'username']);
+
+        return $this->paginated($query, $request, null, 'List Data Instruktur');
     }
 
     public function store(Request $request)
@@ -38,7 +35,6 @@ class InstrukturController extends Controller
         ]);
 
         return response()->json([
-            'success' => true,
             'message' => 'Data Instruktur Berhasil Ditambahkan!',
             'data'    => $instruktur,
         ], 201);
@@ -48,7 +44,6 @@ class InstrukturController extends Controller
     {
         $instruktur = Instruktur::findOrFail($id);
         return response()->json([
-            'success' => true,
             'message' => 'Data Instruktur Berhasil Ditampilkan!',
             'data'    => $instruktur,
         ]);
@@ -76,7 +71,6 @@ class InstrukturController extends Controller
         $instruktur->save();
 
         return response()->json([
-            'success' => true,
             'message' => 'Data Instruktur Berhasil Diubah!',
             'data'    => $instruktur,
         ]);
@@ -96,10 +90,7 @@ class InstrukturController extends Controller
         $instruktur->tokens()->delete();
         $instruktur->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Data Instruktur Berhasil Dihapus!',
-        ]);
+        return $this->ok(null, 'Data Instruktur Berhasil Dihapus!');
     }
 
     public function profileInstruktur(Request $request, $id)

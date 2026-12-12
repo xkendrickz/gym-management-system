@@ -32,7 +32,7 @@ import { rupiah } from '@/lib/format'
 const { form, dropdown, loading, cetak } = useLaporan(
 	'dropdownPendapatan',
 	(f) => `/laporanPendapatan/${f.tahun}`,
-	({ data, total_tahunan, tahun, tanggal }, { printLaporan }) => {
+	({ data, meta: { total_tahunan, tahun, tanggal } }, { printLaporan }) => {
 		printLaporan(
 			`LAPORAN PENDAPATAN — ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,

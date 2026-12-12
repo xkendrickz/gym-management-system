@@ -32,8 +32,8 @@ class AuthTest extends TestCase
             'password' => 'password123',
         ])
         ->assertStatus(200)
-        ->assertJsonStructure(['token', 'data'])
-        ->assertJsonPath('data.id_role', 1);
+        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at', 'userType', 'user']])
+        ->assertJsonPath('data.user.id_role', 1);
     }
 
     public function test_kasir_can_login_via_web()
@@ -45,7 +45,7 @@ class AuthTest extends TestCase
             'password' => 'password123',
         ])
         ->assertStatus(200)
-        ->assertJsonPath('data.id_role', 3);
+        ->assertJsonPath('data.user.id_role', 3);
     }
 
     public function test_login_fails_with_wrong_password()
@@ -80,7 +80,7 @@ class AuthTest extends TestCase
             'password' => 'password123',
         ])
         ->assertStatus(200)
-        ->assertJsonPath('userType', 'member');
+        ->assertJsonPath('data.userType', 'member');
     }
 
     public function test_instruktur_can_login_via_android()
@@ -96,7 +96,7 @@ class AuthTest extends TestCase
             'password' => 'password123',
         ])
         ->assertStatus(200)
-        ->assertJsonPath('userType', 'instruktur');
+        ->assertJsonPath('data.userType', 'instruktur');
     }
 
     public function test_authenticated_user_can_logout()
@@ -146,9 +146,9 @@ class AuthTest extends TestCase
         $this->makePegawai(1);
 
         $web = $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
-            ->assertOk()->json();
+            ->assertOk()->json('data');
         $mobile = $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
-            ->assertOk()->json();
+            ->assertOk()->json('data');
 
         $this->assertEqualsWithDelta(now()->addDays(7)->timestamp, \Carbon\Carbon::parse($web['expires_at'])->timestamp, 5);
         $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, \Carbon\Carbon::parse($mobile['expires_at'])->timestamp, 5);

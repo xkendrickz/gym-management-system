@@ -83,6 +83,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
 import { jam, rupiah } from '@/lib/format'
+import { namaHari, urutanHari } from '@/lib/hari'
 
 const toast = useToast()
 const jadwal = ref<any[]>([])
@@ -91,15 +92,8 @@ const deleteDialog = ref(false)
 const deleteLoading = ref(false)
 const toDeleteId = ref<number | null>(null)
 
-const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
-const NAMA_HARI: Record<string, string> = {
-	monday: 'Senin', tuesday: 'Selasa', wednesday: 'Rabu', thursday: 'Kamis',
-	friday: 'Jumat', saturday: 'Sabtu', sunday: 'Minggu',
-}
-const namaHari = (hari: string) => NAMA_HARI[hari] ?? hari
-
 const sorted = computed(() => [...jadwal.value].sort((a, b) =>
-	DAYS.indexOf(a.hari) - DAYS.indexOf(b.hari) || String(a.jam).localeCompare(String(b.jam))))
+	urutanHari(a.hari) - urutanHari(b.hari) || String(a.jam).localeCompare(String(b.jam))))
 
 const sections = computed(() => [
 	{ label: '🌅 KELAS PAGI (00:00 - 11:59)', items: sorted.value.filter(i => i.jam < '12:00') },
@@ -108,7 +102,7 @@ const sections = computed(() => [
 
 onMounted(async () => {
 	try {
-		const res = await api.get('/jadwalUmum')
+		const res = await api.get('/jadwalUmum', { params: { per_page: 100 } })
 		jadwal.value = res.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 	finally { loading.value = false }

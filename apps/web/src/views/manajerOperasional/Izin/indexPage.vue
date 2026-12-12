@@ -112,8 +112,13 @@ const unconfirmed = computed(() => izin.value.filter(i => i.konfirmasi === 0))
 
 onMounted(async () => {
 	try {
-		const [res, ins] = await Promise.all([api.get('/izin'), api.get('/instruktur')])
-		izin.value = res.data.data
+		// Every pending request, and the latest 50 decided ones
+		const [pending, decided, ins] = await Promise.all([
+			api.get('/izin', { params: { konfirmasi: '0', per_page: 100 } }),
+			api.get('/izin', { params: { konfirmasi: '1,2', per_page: 50 } }),
+			api.get('/instruktur', { params: { per_page: 100 } }),
+		])
+		izin.value = [...pending.data.data, ...decided.data.data]
 		instruktur.value = ins.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 	finally { loading.value = false }

@@ -16,7 +16,11 @@ class PresensiKelasController extends Controller
     {
     }
 
-    public function index()
+    /**
+     * Recorded class attendance, newest first; ?search= matches the
+     * receipt number, member, class or instructor.
+     */
+    public function index(Request $request)
     {
         $data = DB::table('presensi_kelas')
             ->join('booking_kelas', 'presensi_kelas.id_booking_kelas', '=', 'booking_kelas.id_booking_kelas')
@@ -36,12 +40,12 @@ class PresensiKelasController extends Controller
                 'member.nama_member'
             )
             ->orderBy('presensi_kelas.tanggal', 'desc')
-            ->get();
+            ->orderBy('presensi_kelas.id_presensi_kelas', 'desc');
 
-        return response()->json([
-            'message' => 'Data Presensi Kelas Berhasil Ditampilkan!',
-            'data'    => $data,
-        ]);
+        $data = $this->search($data, $request,
+            ['presensi_kelas.no_struk', 'member.nama_member', 'kelas.nama_kelas', 'instruktur.nama_instruktur']);
+
+        return $this->paginated($data, $request, null, 'Data Presensi Kelas Berhasil Ditampilkan!');
     }
 
     /**
@@ -84,7 +88,7 @@ class PresensiKelasController extends Controller
         $user = $request->user();
         $attendance->markKelas((int) $id, $user instanceof Instruktur ? (int) $user->id_instruktur : null);
 
-        return response()->json(['message' => 'Presensi Kelas berhasil dicatat.']);
+        return $this->ok(null, 'Presensi Kelas berhasil dicatat.');
     }
 
     /**

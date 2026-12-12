@@ -29,7 +29,7 @@ class InstrukturTest extends TestCase
 
         $this->getJson('/api/instruktur')
              ->assertStatus(200)
-             ->assertJsonStructure(['success', 'data']);
+             ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
     }
 
     public function test_can_create_instruktur()
@@ -43,7 +43,7 @@ class InstrukturTest extends TestCase
             'password'        => 'password123',
         ])
         ->assertStatus(201)
-        ->assertJsonPath('success', true);
+        ->assertJsonStructure(['message', 'data']);
 
         $this->assertDatabaseHas('instruktur', ['username' => 'andi01']);
     }
@@ -110,7 +110,7 @@ class InstrukturTest extends TestCase
             'username'        => $instruktur->username,
         ])
         ->assertStatus(200)
-        ->assertJsonPath('success', true);
+        ->assertJsonStructure(['message', 'data']);
 
         $this->assertDatabaseHas('instruktur', [
             'id_instruktur'   => $instruktur->id_instruktur,
@@ -141,7 +141,7 @@ class InstrukturTest extends TestCase
 
         $this->deleteJson("/api/instruktur/{$instruktur->id_instruktur}")
              ->assertStatus(200)
-             ->assertJsonPath('success', true);
+             ->assertJsonStructure(['message', 'data']);
 
         $this->assertSoftDeleted('instruktur', [
             'id_instruktur' => $instruktur->id_instruktur,

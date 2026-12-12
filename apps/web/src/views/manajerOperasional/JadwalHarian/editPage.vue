@@ -57,13 +57,13 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
 })
 
 fetchData(`/jadwalHarian/${id}`, data => ({
-	status: data[0]?.label_status ?? 'Normal',
-	id_instruktur_pengganti: data[0]?.id_instruktur_pengganti ?? null,
+	status: data?.label_status ?? 'Normal',
+	id_instruktur_pengganti: data?.id_instruktur_pengganti ?? null,
 }))
 
 onMounted(async () => {
 	try {
-		const res = await api.get('/instruktur')
+		const res = await api.get('/instruktur', { params: { per_page: 100 } })
 		instrukturItems.value = res.data.data
 	} catch { /* the select stays empty */ }
 })

@@ -29,26 +29,21 @@ class HistoryController extends Controller
             ->where('id_member', $id);
 
         // UNION ALL: two top-ups of the same amount on one day are two rows
-        $data = $aktivasi
+        $rows = $aktivasi
             ->unionAll($depositKelas)
             ->unionAll($depositReguler)
             ->orderBy('tanggal', 'desc')
-            ->orderBy('no_struk', 'desc')
-            ->get()
-            ->map(function ($row) {
-                $row->nominal = (float) $row->nominal;
-                $row->sesi = $row->sesi === null ? null : (int) $row->sesi;
-                // Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)"
-                $row->harga = $row->sesi === null
-                    ? Rupiah::format($row->nominal)
-                    : "{$row->sesi} sesi (" . Rupiah::format($row->nominal) . ')';
-                return $row;
-            });
+            ->orderBy('no_struk', 'desc');
 
-        return response()->json([
-            'status' => 200,
-            'data'   => $data,
-        ]);
+        return $this->paginated($rows, $request, function ($row) {
+            $row->nominal = (float) $row->nominal;
+            $row->sesi = $row->sesi === null ? null : (int) $row->sesi;
+            // Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)"
+            $row->harga = $row->sesi === null
+                ? Rupiah::format($row->nominal)
+                : "{$row->sesi} sesi (" . Rupiah::format($row->nominal) . ')';
+            return $row;
+        });
     }
 
     public function historyMemberPresensi(Request $request, $id)
@@ -77,12 +72,7 @@ class HistoryController extends Controller
             )
             ->where('booking_kelas.id_member', $id);
 
-        $data = $gyms->unionAll($kelass)->orderBy('tanggal', 'desc')->get();
-
-        return response()->json([
-            'status' => 200,
-            'data'   => $data,
-        ]);
+        return $this->paginated($gyms->unionAll($kelass)->orderBy('tanggal', 'desc')->orderBy('nama_aktivitas'), $request);
     }
 
     public function historyInstruktur(Request $request, $id)
@@ -109,11 +99,6 @@ class HistoryController extends Controller
             ->where('izin.id_instruktur', $id)
             ->where('izin.konfirmasi', 1);
 
-        $data = $presensis->unionAll($izins)->orderBy('hari', 'desc')->get();
-
-        return response()->json([
-            'status' => 200,
-            'data'   => $data,
-        ]);
+        return $this->paginated($presensis->unionAll($izins)->orderBy('hari', 'desc')->orderBy('nama_kelas'), $request);
     }
 }

@@ -26,8 +26,6 @@ class AktivasiController extends Controller
 		$result = $this->membership->activate((int) $request->input('id_member'), $this->cashierId($request));
 
 		return response()->json([
-			'status'  => 201,
-			'error'   => false,
 			'message' => 'Berhasil Transaksi Aktivasi',
 			'data'    => $result,
 		], 201);
@@ -44,6 +42,6 @@ class AktivasiController extends Controller
 			return response()->json(['message' => 'Aktivasi not found.'], 404);
 		}
 
-		return response()->json(['data' => $aktivasi], 200);
+		return $this->ok($aktivasi);
 	}
 }

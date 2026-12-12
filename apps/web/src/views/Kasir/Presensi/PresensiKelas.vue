@@ -6,6 +6,10 @@
 
 	<v-card class="table-card" rounded="xl">
 		<v-card-text class="pa-6">
+			<v-text-field v-model="search" prepend-inner-icon="mdi-magnify" placeholder="Cari no struk, member, kelas..."
+				variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a" class="mb-4"
+				style="max-width: 400px;" hide-details />
+
 			<div v-if="loading" class="d-flex justify-center pa-8">
 				<v-progress-circular indeterminate color="orange" />
 			</div>
@@ -47,19 +51,36 @@
 						</tr>
 					</tbody>
 				</table>
+				<TablePager v-model="page" :length="lastPage" :total="total" />
 			</div>
 		</v-card-text>
 	</v-card>
 </template>
 
 <script setup lang="ts">
-import { usePresensi } from '@/composables/usePresensi'
+import { ref } from 'vue'
+import { useToast } from 'vue-toastification'
+import { useTable } from '@/composables/useTable'
 import { useStruk } from '@/composables/useStruk'
+import TablePager from '@/components/TablePager.vue'
 import { tanggal } from '@/lib/format'
 import api from '@/lib/axios'
 
-const { bookings, loading, processingId, run } = usePresensi('presensiKelas')
+const toast = useToast()
+const { items: bookings, search, page, lastPage, total, loading } = useTable<any>('/presensiKelas')
 const { printStruk } = useStruk()
+const processingId = ref<number | null>(null)
+
+async function run(id: number, action: () => Promise<void>, failMessage: string) {
+	processingId.value = id
+	try {
+		await action()
+	} catch (e: any) {
+		toast.error(e?.response?.data?.message ?? failMessage, { timeout: 3000 })
+	} finally {
+		processingId.value = null
+	}
+}
 
 const isPaket = (jenis: string) => String(jenis).toLowerCase() === 'paket'
 
