@@ -81,6 +81,15 @@ php artisan app:create-admin
 
 For local development only, `SEED_DEMO=true php artisan db:seed` creates demo `admin`, `mo` and `kasir` accounts (see `database/seeders/PegawaiSeeder.php`). Never set `SEED_DEMO` in production.
 
+## Scheduled Jobs
+
+| Command | When (WIB) | What it does |
+|---|---|---|
+| `members:expire` | Every day at 00:05 | Deactivates members whose `masa_aktif` ended before today |
+| `jadwal:generate` | Every Sunday at 00:10 | Creates the coming week's sessions from the weekly schedule; existing ones are kept |
+
+On Railway, add a cron service with the schedule `* * * * *` that runs `php artisan schedule:run`.
+
 ## Project Structure
 ```
 app/
@@ -114,15 +123,6 @@ DB_CONNECTION=pgsql DB_DATABASE=gymflow_test DB_USERNAME=postgres DB_SSLMODE=dis
 php artisan migrate --force
 php artisan app:create-admin   # once, for the first admin
 ```
-
-## Scheduled Jobs
-
-| Command | When (WIB) | What it does |
-|---|---|---|
-| `members:expire` | Every day at 00:05 | Deactivates members whose `masa_aktif` ended before today |
-| `jadwal:generate` | Every Sunday at 00:10 | Creates the coming week's sessions from the weekly schedule; existing ones are kept |
-
-On Railway, add a cron service with the schedule `* * * * *` that runs `php artisan schedule:run`.
 
 ## Related Repositories
 
