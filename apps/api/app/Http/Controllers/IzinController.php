@@ -1,65 +1,88 @@
 <?php
+
 namespace App\Http\Controllers;
-use Illuminate\Http\Request;
-use App\Models\Izin;
+
 use App\Models\Instruktur;
+use App\Models\Izin;
+use App\Models\Pegawai;
+use App\Services\LeaveService;
+use Illuminate\Http\Request;
 
 class IzinController extends Controller
 {
+    public function __construct(private LeaveService $leave)
+    {
+    }
+
     public function index()
     {
-        $izin = Izin::select('izin.*', 'instruktur.nama_instruktur')
+        $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_umum.jam',
+                'pegawai.nama_pegawai as diputuskan_oleh')
             ->join('instruktur', 'izin.id_instruktur', '=', 'instruktur.id_instruktur')
+            ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
+            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
+            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->leftJoin('pegawai', 'izin.decided_by', '=', 'pegawai.id_pegawai')
+            ->orderBy('izin.konfirmasi')
             ->orderBy('izin.tanggal_izin', 'desc')
             ->get();
+
         return response()->json([
             'success' => true,
             'data'    => $izin,
         ]);
     }
 
+    /**
+     * An instructor asks leave for one of their own sessions, at least H-1.
+     * The date comes from the session; tanggal_izin in the body is ignored.
+     */
     public function store(Request $request)
     {
-        // An instructor can only request leave for themselves
-        if ($request->user() instanceof Instruktur) {
-            $request->merge(['id_instruktur' => $request->user()->id_instruktur]);
-        }
-
         $request->validate([
-            'id_instruktur'    => 'required|exists:instruktur,id_instruktur',
             'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
             'detail_izin'      => 'required|string|max:500',
-            'tanggal_izin'     => 'required|date',
         ]);
 
-        $izin = Izin::create([
-            'id_instruktur'    => $request->id_instruktur,
-            'id_jadwal_harian' => $request->id_jadwal_harian,
-            'detail_izin'      => $request->detail_izin,
-            'tanggal_izin'     => $request->tanggal_izin,
-            'konfirmasi'       => 0,
-        ]);
+        $user = $request->user();
+        if (!$user instanceof Instruktur) {
+            abort(403);
+        }
+
+        $id = $this->leave->request((int) $user->id_instruktur, (int) $request->id_jadwal_harian, $request->detail_izin);
 
         return response()->json([
             'message' => 'Izin berhasil diajukan.',
-            'data'    => $izin,
+            'data'    => Izin::find($id),
         ], 201);
     }
 
     /**
-     * Approve (konfirmasi = 1, the default) or reject (konfirmasi = 2) a leave request.
+     * Approve (konfirmasi = 1, the default) or reject (konfirmasi = 2) a
+     * pending request. On approval, id_instruktur_pengganti names a
+     * substitute; without one the session becomes Libur and its bookings are
+     * refunded.
      */
     public function update(Request $request, $id)
     {
-        $request->validate(['konfirmasi' => 'nullable|in:1,2']);
+        $request->validate([
+            'konfirmasi'              => 'nullable|in:1,2',
+            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur',
+        ]);
 
-        $izin = Izin::findOrFail($id);
-        $izin->timestamps = false;
-        $izin->konfirmasi = (int) $request->input('konfirmasi', 1);
-        $izin->save();
+        Izin::findOrFail($id);
+        $konfirmasi = (int) $request->input('konfirmasi', LeaveService::APPROVED);
+        $user = $request->user();
+
+        $this->leave->decide(
+            (int) $id,
+            $konfirmasi,
+            $user instanceof Pegawai ? $user->id_pegawai : null,
+            $request->filled('id_instruktur_pengganti') ? (int) $request->id_instruktur_pengganti : null
+        );
 
         return response()->json([
-            'message' => $izin->konfirmasi === 1 ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
+            'message' => $konfirmasi === LeaveService::APPROVED ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
         ]);
     }
 }

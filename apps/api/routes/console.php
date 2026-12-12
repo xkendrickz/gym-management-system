@@ -43,3 +43,11 @@ Artisan::command('members:expire', function (\App\Services\MembershipService $me
 
 // Railway runs `php artisan schedule:run` every minute (see README)
 \Illuminate\Support\Facades\Schedule::command('members:expire')->dailyAt('00:05');
+
+Artisan::command('jadwal:generate', function (\App\Services\ScheduleService $schedule) {
+    $created = $schedule->generateWeek();
+    $this->info("{$created} jadwal harian dibuat.");
+})->purpose('Create the sessions of the coming week from the weekly schedule');
+
+// Sunday 00:10 WIB: the sessions for Monday to Sunday of the coming week
+\Illuminate\Support\Facades\Schedule::command('jadwal:generate')->weeklyOn(0, '00:10');

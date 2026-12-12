@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\PresensiInstruktur;
 use Carbon\Carbon;
+use App\Services\ScheduleService;
 
 class PresensiInstrukturController extends Controller
 {
@@ -13,18 +14,22 @@ class PresensiInstrukturController extends Controller
     {
         $today = Carbon::today()->toDateString();
 
-        $data = DB::table('instruktur')
+        // Today's sessions that take place, with the instructor who teaches them
+        $data = DB::table('jadwal_harian')
+            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
+            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
             ->select(
                 'instruktur.id_instruktur',
                 'instruktur.nama_instruktur',
                 'kelas.id_kelas',
                 'kelas.nama_kelas',
-                'jadwal_harian.id_jadwal_harian'
+                'jadwal_harian.id_jadwal_harian',
+                'jadwal_umum.jam'
             )
-            ->join('jadwal_umum', 'instruktur.id_instruktur', '=', 'jadwal_umum.id_instruktur')
-            ->join('jadwal_harian', 'jadwal_umum.id_jadwal_umum', '=', 'jadwal_harian.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
             ->where('jadwal_harian.hari', $today)
+            ->where('jadwal_harian.status', '!=', ScheduleService::LIBUR)
+            ->orderBy('jadwal_umum.jam')
             ->get();
 
         return response()->json([
