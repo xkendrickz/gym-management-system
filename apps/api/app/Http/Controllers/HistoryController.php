@@ -49,7 +49,7 @@ class HistoryController extends Controller
                 DB::raw("'Gym' as nama_aktivitas"),
                 'tanggal',
                 'slot_waktu as jenis',
-                DB::raw("CASE WHEN status = 1 THEN 'Hadir' ELSE 'Tidak Hadir' END as status"),
+                DB::raw("CASE WHEN status = 1 THEN 'Hadir' WHEN status = 2 THEN 'Dibatalkan' ELSE 'Tidak Hadir' END as status"),
                 DB::raw('NULL as kelas')
             )
             ->where('id_member', $id);

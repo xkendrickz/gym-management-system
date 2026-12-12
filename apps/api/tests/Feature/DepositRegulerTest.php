@@ -36,7 +36,6 @@ class DepositRegulerTest extends TestCase
             'email'                => 'member@test.com',
             'status'               => 1,
             'sisa_deposit_reguler' => $sisa,
-            'sisa_deposit_paket'   => 0,
             'username'             => 'member01',
             'password'             => Hash::make('password'),
         ]);

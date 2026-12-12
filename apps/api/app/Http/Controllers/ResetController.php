@@ -2,62 +2,60 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Member;
 use App\Models\Instruktur;
-use App\Models\Aktivasi;
-use App\Models\DepositKelas;
+use App\Services\MembershipService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ResetController extends Controller
 {
+    /**
+     * Active members whose membership has ended and who the next expiry
+     * run will deactivate.
+     */
     public function indexAktivasi()
     {
-        $today = Carbon::today();
-
-        $data = Member::join('aktivasi', 'member.id_member', '=', 'aktivasi.id_member')
-            ->where('member.status', 1)
-            ->whereDate('aktivasi.masa_aktif', '<=', $today)
-            ->select('member.nama_member', 'aktivasi.masa_aktif')
+        $data = DB::table('member')
+            ->where('status', 1)
+            ->whereNotNull('masa_aktif')
+            ->where('masa_aktif', '<', Carbon::today()->toDateString())
+            ->select('id_member', 'member_id', 'nama_member', 'masa_aktif')
+            ->orderBy('masa_aktif')
             ->get();
 
         return response()->json(['success' => true, 'data' => $data]);
     }
 
+    /**
+     * Packages that expired with sessions left. They are not usable any more;
+     * the rows are kept as history.
+     */
     public function indexDeposit()
     {
-        $today = Carbon::today();
-
-        $data = Member::join('deposit_paket', 'member.id_member', '=', 'deposit_paket.id_member')
-            ->where('member.sisa_deposit_paket', '>', 0)
-            ->whereDate('deposit_paket.berlaku_sampai', '<=', $today)
-            ->select('member.nama_member', 'deposit_paket.berlaku_sampai')
+        $data = DB::table('deposit_paket')
+            ->join('member', 'deposit_paket.id_member', '=', 'member.id_member')
+            ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
+            ->where('deposit_paket.jumlah_deposit_paket', '>', 0)
+            ->where('deposit_paket.berlaku_sampai', '<', Carbon::today()->toDateString())
+            ->select('member.nama_member', 'kelas.nama_kelas',
+                'deposit_paket.jumlah_deposit_paket', 'deposit_paket.berlaku_sampai')
+            ->orderByDesc('deposit_paket.berlaku_sampai')
             ->get();
 
         return response()->json(['success' => true, 'data' => $data]);
     }
 
-    public function resetMember()
+    /**
+     * Run the nightly expiry now (FR-EXP-01).
+     */
+    public function resetMember(MembershipService $membership)
     {
-        $today = Carbon::today()->toDateString();
+        $count = $membership->expire();
 
-        Member::where('status', 1)
-            ->whereHas('aktivasi', fn ($q) => $q->where('masa_aktif', '<=', $today))
-            ->each(function (Member $member) {
-                $member->timestamps = false;
-                $member->status = 0;
-                $member->save();
-            });
-
-        Member::where('sisa_deposit_paket', '>', 0)
-            ->whereHas('depositPaket', fn ($q) => $q->where('berlaku_sampai', '<=', now()))
-            ->each(function (Member $member) {
-                $member->timestamps = false;
-                $member->sisa_deposit_paket = 0;
-                $member->save();
-            });
-
-        return response()->json(['message' => 'Member berhasil di-reset.']);
+        return response()->json([
+            'message' => "Member berhasil di-reset. {$count} member dinonaktifkan.",
+            'data'    => ['dinonaktifkan' => $count],
+        ]);
     }
 
     public function resetInstruktur()

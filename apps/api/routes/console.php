@@ -35,3 +35,11 @@ Artisan::command('app:create-admin {username?}', function (?string $username = n
     $this->info("Admin {$username} dibuat.");
     return 0;
 })->purpose('Create an admin account with a password typed at the prompt');
+
+Artisan::command('members:expire', function (\App\Services\MembershipService $membership) {
+    $count = $membership->expire();
+    $this->info("{$count} member dinonaktifkan.");
+})->purpose('Deactivate members whose masa_aktif ended before today');
+
+// Railway runs `php artisan schedule:run` every minute (see README)
+\Illuminate\Support\Facades\Schedule::command('members:expire')->dailyAt('00:05');

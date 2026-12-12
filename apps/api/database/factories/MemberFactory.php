@@ -17,8 +17,8 @@ class MemberFactory extends Factory
             'telepon'                => $this->faker->phoneNumber(),
             'email'                  => $this->faker->unique()->safeEmail(),
             'status'                 => 1,
+            'masa_aktif'             => now()->addYear()->toDateString(),
             'sisa_deposit_reguler'   => 0,
-            'sisa_deposit_paket'     => 0,
             'username'               => $this->faker->unique()->userName(),
             'password'               => Hash::make('password'),
         ];
