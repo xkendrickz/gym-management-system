@@ -108,4 +108,118 @@ class AuthTest extends TestCase
              ->assertStatus(200)
              ->assertJsonPath('message', 'Logout berhasil.');
     }
+
+    // NFR-SEC-04: five failed attempts per username and IP, then 429
+    public function test_login_is_locked_after_five_failed_attempts()
+    {
+        $this->makePegawai(1);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong'])
+                ->assertStatus(401);
+        }
+
+        // Even the right password is refused while locked out
+        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+
+        $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertStatus(429);
+    }
+
+    public function test_successful_login_resets_the_failed_attempt_count()
+    {
+        $this->makePegawai(1);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong']);
+        }
+        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
+        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong'])->assertStatus(401);
+        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
+    }
+
+    // NFR-SEC-05: web tokens last 7 days, Android tokens 30
+    public function test_tokens_expire()
+    {
+        $this->makePegawai(1);
+
+        $web = $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertOk()->json();
+        $mobile = $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertOk()->json();
+
+        $this->assertEqualsWithDelta(now()->addDays(7)->timestamp, \Carbon\Carbon::parse($web['expires_at'])->timestamp, 5);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, \Carbon\Carbon::parse($mobile['expires_at'])->timestamp, 5);
+
+        $this->withToken($web['token'])->getJson('/api/pegawai')->assertOk();
+
+        $this->travel(8)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($web['token'])->getJson('/api/pegawai')->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($mobile['token'])->getJson('/api/pegawai')->assertOk();
+    }
+
+    public function test_deleting_a_staff_account_revokes_its_tokens()
+    {
+        $admin = $this->makePegawai(1);
+        $kasir = Pegawai::create([
+            'nama_pegawai' => 'Kasir', 'username' => 'kasir2',
+            'password' => Hash::make('password123'), 'id_role' => 3,
+        ]);
+        $kasir->createToken('web');
+
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/pegawai/{$kasir->id_pegawai}")->assertOk();
+
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_type' => Pegawai::class, 'tokenable_id' => $kasir->id_pegawai,
+        ]);
+    }
+
+    // FR-AUT-02: one username space across members, instructors and staff
+    public function test_username_must_be_unique_across_account_types()
+    {
+        Sanctum::actingAs($this->makePegawai(1));
+        Member::factory()->create(['username' => 'budi']);
+
+        $this->postJson('/api/pegawai', [
+            'nama_pegawai' => 'Budi', 'username' => 'Budi',
+            'password' => 'password123', 'id_role' => 3,
+        ])->assertStatus(422)->assertJsonValidationErrors('username');
+
+        $this->postJson('/api/instruktur', [
+            'nama_instruktur' => 'Budi', 'tanggal_lahir' => '1990-01-01',
+            'username' => 'budi', 'password' => 'password123',
+        ])->assertStatus(422)->assertJsonValidationErrors('username');
+    }
+
+    public function test_password_needs_eight_characters()
+    {
+        Sanctum::actingAs($this->makePegawai(1));
+
+        $this->postJson('/api/pegawai', [
+            'nama_pegawai' => 'Short', 'username' => 'short',
+            'password' => '1234567', 'id_role' => 3,
+        ])->assertStatus(422)->assertJsonValidationErrors('password');
+    }
+
+    public function test_seeder_skips_demo_accounts_unless_asked()
+    {
+        config(['gym.seed_demo' => false]);
+        $this->seed();
+        $this->assertDatabaseMissing('pegawai', ['username' => 'admin']);
+
+        config(['gym.seed_demo' => true]);
+        $this->seed();
+        $this->assertDatabaseHas('pegawai', ['username' => 'admin']);
+    }
+
+    public function test_app_runs_on_jakarta_time()
+    {
+        $this->assertSame('Asia/Jakarta', config('app.timezone'));
+        $this->assertSame('Asia/Jakarta', now()->tzName);
+    }
 }

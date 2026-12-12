@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UsernameAvailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Instruktur;
@@ -23,8 +24,8 @@ class InstrukturController extends Controller
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
             'tanggal_lahir'   => 'required|date',
-            'username'        => 'required|string|unique:instruktur,username',
-            'password'        => 'required|string|min:6',
+            'username'        => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'password'        => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $instruktur = Instruktur::create([
@@ -59,8 +60,8 @@ class InstrukturController extends Controller
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
             'tanggal_lahir'   => 'required|date',
-            'username'        => 'required|string|unique:instruktur,username,' . $id . ',id_instruktur',
-            'password'        => 'nullable|string|min:6',
+            'username'        => ['required', 'string', 'max:255', new UsernameAvailable('instruktur', $id)],
+            'password'        => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $instruktur->nama_instruktur = $validated['nama_instruktur'];
@@ -83,6 +84,7 @@ class InstrukturController extends Controller
     public function destroy($id)
     {
         $instruktur = Instruktur::findOrFail($id);
+        $instruktur->tokens()->delete();
         $instruktur->delete();
 
         return response()->json([
