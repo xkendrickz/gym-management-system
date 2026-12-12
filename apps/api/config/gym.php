@@ -28,4 +28,37 @@ return [
         'password_min' => 8,
     ],
 
+
+    'membership' => [
+        // Aktivasi price in rupiah and the length of one membership period
+        'price'  => 3000000,
+        'months' => 12,
+    ],
+
+    'deposit_reguler' => [
+        // Rp 300.000 bonus for each full Rp 3.000.000 topped up, when the
+        // balance before the top-up is at least Rp 500.000 (BR-06)
+        'bonus_step'        => 3000000,
+        'bonus_per_step'    => 300000,
+        'bonus_min_balance' => 500000,
+    ],
+
+    'paket' => [
+        // Sessions paid => sessions given (BR-08)
+        'sessions' => [5 => 6, 10 => 13],
+        // A package is valid for one month and one day from purchase
+        'valid_months' => 1,
+        'valid_days'   => 1,
+    ],
+
+    'gym' => [
+        'capacity' => 10,
+        // Start of each 2-hour slot (BR-11)
+        'slots' => ['07:00:00', '09:00:00', '11:00:00', '13:00:00', '15:00:00', '17:00:00', '19:00:00'],
+    ],
+
+    'kelas' => [
+        'capacity' => 10,
+    ],
+
 ];

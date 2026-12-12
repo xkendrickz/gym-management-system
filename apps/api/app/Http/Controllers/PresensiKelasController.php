@@ -104,7 +104,6 @@ class PresensiKelasController extends Controller
             ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
             ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
-            ->leftJoin('deposit_paket', 'member.id_member', '=', 'deposit_paket.id_member')
             ->select(
                 'presensi_kelas.no_struk',
                 'presensi_kelas.tanggal',
@@ -114,9 +113,9 @@ class PresensiKelasController extends Controller
                 'kelas.nama_kelas',
                 'instruktur.nama_instruktur',
                 'kelas.tarif',
-                'member.sisa_deposit_reguler',
-                'member.sisa_deposit_paket',
-                'deposit_paket.berlaku_sampai'
+                'member.id_member',
+                'kelas.id_kelas',
+                'member.sisa_deposit_reguler'
             )
             ->where('presensi_kelas.id_presensi_kelas', $id)
             ->first();
@@ -124,6 +123,16 @@ class PresensiKelasController extends Controller
         if (!$data) {
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
+
+        // The member's package for this class, if any
+        $paket = DB::table('deposit_paket')
+            ->where('id_member', $data->id_member)
+            ->where('id_kelas', $data->id_kelas)
+            ->orderByDesc('berlaku_sampai')
+            ->first();
+        $data->sisa_deposit_paket = $paket ? (int) $paket->jumlah_deposit_paket : 0;
+        $data->berlaku_sampai = $paket?->berlaku_sampai;
+        unset($data->id_member, $data->id_kelas);
 
         // The tanggal column is a date, so there is no time to show
         $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y');

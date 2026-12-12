@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\DepositReguler;
-use App\Models\Member;
-use App\Support\Struk;
-use Carbon\Carbon;
+use App\Services\DepositService;
 
 class DepositRegulerController extends Controller
 {
+    public function __construct(private DepositService $deposits)
+    {
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -19,37 +20,15 @@ class DepositRegulerController extends Controller
             'deposit'    => 'required|numeric|min:1',
         ]);
 
-        $member        = Member::findOrFail($validated['id_member']);
-        $sisaDeposit   = $member->sisa_deposit_reguler;
-        $deposit       = $validated['deposit'];
-
-        $bonus = 0;
-        if ($sisaDeposit >= 500000 && $deposit >= 3000000) {
-            $bonus = floor($deposit / 3000000) * 300000;
-        }
-
-        $totalDepositBaru = $sisaDeposit + $deposit + $bonus;
-
-        $id = DB::transaction(function () use ($request, $validated, $member, $deposit, $bonus, $totalDepositBaru) {
-            [$id] = Struk::insert('deposit_reguler', 'id_deposit_reguler', [
-                'id_member'             => $validated['id_member'],
-                'id_pegawai'            => $this->cashierId($request),
-                'tanggal'               => Carbon::now()->toDateString(),
-                'deposit'               => $deposit,
-                'bonus'                 => $bonus,
-                'total_deposit_reguler' => $totalDepositBaru,
-            ]);
-
-            $member->timestamps = false;
-            $member->sisa_deposit_reguler = $totalDepositBaru;
-            $member->save();
-
-            return $id;
-        });
+        $result = $this->deposits->topUp(
+            (int) $validated['id_member'],
+            $this->cashierId($request),
+            (float) $validated['deposit']
+        );
 
         return response()->json([
             'message' => 'Deposit reguler berhasil disimpan.',
-            'data'    => ['id_deposit_reguler' => $id],
+            'data'    => $result,
         ], 201);
     }
 

@@ -215,8 +215,8 @@ class SpecAuditTest extends TestCase
         // Same class, same month: used to collide on the unique no_struk
         $this->postJson('/api/depositKelas', ['id_member' => $b->id_member, 'id_kelas' => $idKelas, 'deposit' => 10])->assertStatus(201);
 
-        $this->assertEquals(6, (int) $a->fresh()->sisa_deposit_paket);
-        $this->assertEquals(13, (int) $b->fresh()->sisa_deposit_paket);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $a->id_member, 'jumlah_deposit_paket' => 6]);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $b->id_member, 'jumlah_deposit_paket' => 13]);
     }
 
     // ── Manajer Operasional ──
@@ -270,7 +270,7 @@ class SpecAuditTest extends TestCase
 
     public function test_member_books_class_from_package_first()
     {
-        $member = $this->member(['sisa_deposit_reguler' => 0, 'sisa_deposit_paket' => 6]);
+        $member = $this->member(['sisa_deposit_reguler' => 0]);
         [$harian, $idKelas] = $this->jadwal();
         DB::table('deposit_paket')->insert([
             'id_member' => $member->id_member, 'id_pegawai' => $this->pegawai(3)->id_pegawai,
@@ -281,7 +281,7 @@ class SpecAuditTest extends TestCase
 
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])
             ->assertStatus(201)->assertJsonPath('data.jenis', 'paket');
-        $this->assertEquals(5, (int) $member->fresh()->sisa_deposit_paket);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $member->id_member, 'jumlah_deposit_paket' => 5]);
     }
 
     public function test_inactive_or_broke_member_cannot_book_class()

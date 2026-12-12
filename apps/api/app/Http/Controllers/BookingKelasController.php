@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\MembershipService;
 use App\Models\Member;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -34,10 +35,6 @@ class BookingKelasController extends Controller
         return DB::transaction(function () use ($idMember, $validated) {
             $member = DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
 
-            if ((int) $member->status !== 1) {
-                return response()->json(['message' => 'Member belum aktif.'], 400);
-            }
-
             $jadwal = DB::table('jadwal_harian')
                 ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
                 ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
@@ -47,6 +44,10 @@ class BookingKelasController extends Controller
 
             if (Carbon::parse($jadwal->hari)->lt(Carbon::today())) {
                 return response()->json(['message' => 'Jadwal kelas sudah lewat.'], 400);
+            }
+
+            if (!app(MembershipService::class)->isActiveOn($member, $jadwal->hari)) {
+                return response()->json(['message' => 'Member tidak aktif pada tanggal kelas.'], 400);
             }
 
             $libur = DB::table('izin')
@@ -74,7 +75,7 @@ class BookingKelasController extends Controller
                 ->where('id_member', $idMember)
                 ->where('id_kelas', $jadwal->id_kelas)
                 ->where('jumlah_deposit_paket', '>', 0)
-                ->whereDate('berlaku_sampai', '>=', Carbon::today())
+                ->whereDate('berlaku_sampai', '>=', Carbon::parse($jadwal->hari)->toDateString())
                 ->orderBy('berlaku_sampai')
                 ->lockForUpdate()
                 ->first();
@@ -83,9 +84,6 @@ class BookingKelasController extends Controller
                 $jenis = 'paket';
                 DB::table('deposit_paket')->where('id_deposit_paket', $paket->id_deposit_paket)
                     ->decrement('jumlah_deposit_paket');
-                DB::table('member')->where('id_member', $idMember)
-                    ->where('sisa_deposit_paket', '>', 0)
-                    ->decrement('sisa_deposit_paket');
             } elseif ($member->sisa_deposit_reguler >= $jadwal->tarif) {
                 $jenis = 'reguler';
                 DB::table('member')->where('id_member', $idMember)
@@ -188,7 +186,6 @@ class BookingKelasController extends Controller
                     DB::table('deposit_paket')->where('id_deposit_paket', $paket->id_deposit_paket)
                         ->increment('jumlah_deposit_paket');
                 }
-                DB::table('member')->where('id_member', $booking->id_member)->increment('sisa_deposit_paket');
             } else {
                 DB::table('member')->where('id_member', $booking->id_member)
                     ->increment('sisa_deposit_reguler', $booking->tarif);

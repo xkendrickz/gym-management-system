@@ -19,6 +19,7 @@ class PresensiGymController extends Controller
                 'booking_gym.slot_waktu',
                 'booking_gym.status'
             )
+            ->where('booking_gym.status', '!=', 2) // cancelled
             ->orderBy('booking_gym.tanggal', 'asc')
             ->get();
 

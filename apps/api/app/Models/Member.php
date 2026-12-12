@@ -31,7 +31,7 @@ class Member extends Authenticatable
         'email',
         'status',
         'sisa_deposit_reguler',
-        'sisa_deposit_paket',
+        'masa_aktif',
         'username',
         'password',
     ];
