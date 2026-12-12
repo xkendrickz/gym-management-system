@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UsernameAvailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -34,8 +35,8 @@ class MemberController extends Controller
             'tanggal_lahir' => 'required|date',
             'telepon'       => 'required|string|max:20',
             'email'         => 'required|email|unique:member,email',
-            'username'      => 'required|string|unique:member,username',
-            'password'      => 'required|string|min:6',
+            'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'password'      => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $now         = Carbon::now();
@@ -112,8 +113,8 @@ class MemberController extends Controller
             'tanggal_lahir' => 'required|date',
             'telepon'       => 'required|string|max:20',
             'email'         => 'required|email|unique:member,email,' . $member->id_member . ',id_member',
-            'username'      => 'sometimes|required|string|unique:member,username,' . $member->id_member . ',id_member',
-            'password'      => 'nullable|string|min:6',
+            'username'      => ['sometimes', 'required', 'string', 'max:255', new UsernameAvailable('member', $member->id_member)],
+            'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);
 
         if (!empty($validated['password'])) {

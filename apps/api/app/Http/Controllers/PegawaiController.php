@@ -1,5 +1,7 @@
 <?php
 namespace App\Http\Controllers;
+
+use App\Rules\UsernameAvailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Pegawai;
@@ -20,8 +22,8 @@ class PegawaiController extends Controller
         $request->validate([
             'nama_pegawai'  => 'required|string|max:255',
             'tanggal_lahir' => 'nullable|date',
-            'username'      => 'required|string|unique:pegawai,username',
-            'password'      => 'required|string|min:6',
+            'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'password'      => 'required|string|min:' . config('gym.auth.password_min'),
             'id_role'       => 'required|in:1,2,3',
         ]);
 
@@ -53,8 +55,8 @@ class PegawaiController extends Controller
         $request->validate([
             'nama_pegawai'  => 'required|string|max:255',
             'tanggal_lahir' => 'nullable|date',
-            'username'      => 'required|string|unique:pegawai,username,' . $id . ',id_pegawai',
-            'password'      => 'nullable|string|min:6',
+            'username'      => ['required', 'string', 'max:255', new UsernameAvailable('pegawai', $id)],
+            'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
             'id_role'       => 'required|in:1,2,3',
         ]);
 
@@ -79,7 +81,9 @@ class PegawaiController extends Controller
 
     public function destroy($id)
     {
-        Pegawai::findOrFail($id)->delete();
+        $pegawai = Pegawai::findOrFail($id);
+        $pegawai->tokens()->delete();
+        $pegawai->delete();
         return response()->json(['message' => 'Akun berhasil dihapus.']);
     }
 

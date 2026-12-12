@@ -63,8 +63,8 @@ SESSION_DRIVER=database
 CACHE_STORE=database
 ```
 ```bash
-# Run migrations and seed default accounts
-php artisan migrate --seed
+# Run migrations
+php artisan migrate
 
 # Start development server
 php artisan serve
@@ -72,15 +72,14 @@ php artisan serve
 
 API runs at `http://localhost:8000`
 
-## Default Accounts
+## Accounts
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | `admin123` |
-| Manajer Operasional | `mo` | `mo123` |
-| Kasir | `kasir` | `kasir123` |
+Create the first admin with a password typed at the prompt:
+```bash
+php artisan app:create-admin
+```
 
-> Change these passwords before deploying to production.
+For local development only, `SEED_DEMO=true php artisan db:seed` creates demo `admin`, `mo` and `kasir` accounts (see `database/seeders/PegawaiSeeder.php`). Never set `SEED_DEMO` in production.
 
 ## Project Structure
 ```
@@ -112,9 +111,9 @@ DB_CONNECTION=pgsql DB_DATABASE=gymflow_test DB_USERNAME=postgres DB_SSLMODE=dis
 ## Deployment (Railway)
 ```bash
 # Set environment variables on Railway dashboard
-# Run migrations automatically via railway.toml
+# railway.toml runs migrations on every deploy; it never seeds
 php artisan migrate --force
-php artisan db:seed --force
+php artisan app:create-admin   # once, for the first admin
 ```
 
 ## Related Repositories
