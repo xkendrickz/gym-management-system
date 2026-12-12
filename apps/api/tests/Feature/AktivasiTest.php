@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class AktivasiTest extends TestCase
 {
@@ -42,6 +43,7 @@ class AktivasiTest extends TestCase
         ]);
     }
 
+    #[Group('FR-MEM-04')]
     public function test_can_create_aktivasi()
     {
         $kasir  = $this->actingAsKasir();
@@ -55,6 +57,7 @@ class AktivasiTest extends TestCase
         ->assertJsonPath('message', 'Berhasil Transaksi Aktivasi');
     }
 
+    #[Group('FR-MEM-04')]
     public function test_aktivasi_sets_member_status_to_active()
     {
         $kasir  = $this->actingAsKasir();
@@ -71,6 +74,7 @@ class AktivasiTest extends TestCase
         ]);
     }
 
+    #[Group('FR-MEM-04')]
     public function test_aktivasi_creates_masa_aktif_one_year_from_now()
     {
         $kasir  = $this->actingAsKasir();

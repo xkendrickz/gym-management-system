@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Group;
 
 class PresensiKelasTest extends TestCase
 {
@@ -62,6 +63,7 @@ class PresensiKelasTest extends TestCase
              ->assertJsonStructure(['message', 'data']);
     }
 
+    #[Group('FR-ATT-02')]
     public function test_instruktur_can_mark_member_hadir()
     {
         $instruktur = Instruktur::factory()->create();

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Group;
 
 class JadwalHarianTest extends TestCase
 {
@@ -43,6 +44,7 @@ class JadwalHarianTest extends TestCase
         ], 'id_jadwal_harian');
     }
 
+    #[Group('FR-SCH-04')]
     public function test_returns_todays_jadwal_when_no_filter()
     {
         $this->actingAsAdmin();
@@ -79,6 +81,7 @@ class JadwalHarianTest extends TestCase
              ->assertJsonPath('data.0.hari', $today);
     }
 
+    #[Group('FR-SCH-04')]
     public function test_filters_by_id_instruktur()
     {
         $this->actingAsAdmin();

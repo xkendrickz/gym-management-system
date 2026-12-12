@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class KelasTest extends TestCase
 {
@@ -35,6 +36,7 @@ class KelasTest extends TestCase
              ->assertJsonCount(2, 'data');
     }
 
+    #[Group('FR-ADM-03')]
     public function test_can_create_kelas()
     {
         $this->actingAsAdmin();
@@ -57,6 +59,7 @@ class KelasTest extends TestCase
              ->assertJsonValidationErrors(['nama_kelas']);
     }
 
+    #[Group('FR-ADM-03')]
     public function test_can_update_kelas()
     {
         $this->actingAsAdmin();
@@ -71,6 +74,7 @@ class KelasTest extends TestCase
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'Yoga Advanced']);
     }
 
+    #[Group('FR-ADM-03')]
     public function test_can_delete_kelas()
     {
         $this->actingAsAdmin();
@@ -82,6 +86,7 @@ class KelasTest extends TestCase
         $this->assertSoftDeleted('kelas', ['id_kelas' => $kelas->id_kelas]);
     }
 
+    #[Group('NFR-SEC-01')]
     public function test_unauthenticated_user_cannot_access_kelas()
     {
         $this->getJson('/api/kelas')->assertStatus(401);

@@ -151,7 +151,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Aktivasi not found."
+                                            "const": "Aktivasi tidak ditemukan."
                                         }
                                     },
                                     "required": [
@@ -529,7 +529,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Add Booking Gym Success"
+                                            "const": "Booking gym berhasil."
                                         },
                                         "data": {
                                             "type": "object"
@@ -634,8 +634,8 @@
                                         "message": {
                                             "type": "string",
                                             "enum": [
-                                                "No Booking Gym Found",
-                                                "Retrieve Booking Gym Success"
+                                                "Belum ada booking gym.",
+                                                "Booking gym"
                                             ]
                                         },
                                         "data": {
@@ -686,7 +686,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Cancel Booking Gym Success"
+                                            "const": "Booking gym dibatalkan."
                                         },
                                         "data": {
                                             "type": [
@@ -712,7 +712,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Booking Gym Not Found"
+                                            "const": "Booking gym tidak ditemukan."
                                         },
                                         "data": {
                                             "type": "null"
@@ -767,7 +767,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Cancel Booking Gym Success"
+                                            "const": "Booking gym dibatalkan."
                                         },
                                         "data": {
                                             "type": [
@@ -793,7 +793,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Booking Gym Not Found"
+                                            "const": "Booking gym tidak ditemukan."
                                         },
                                         "data": {
                                             "type": "null"
@@ -999,7 +999,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Forbidden."
+                                            "const": "Anda tidak memiliki akses ke data ini."
                                         }
                                     },
                                     "required": [
@@ -2038,7 +2038,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Retrieve Instruktur Success"
+                                            "const": "Data instruktur"
                                         },
                                         "data": {
                                             "type": "object",
@@ -4130,7 +4130,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Register Success"
+                                            "const": "Member berhasil didaftarkan."
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/Member"
@@ -4278,7 +4278,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Update Member Success"
+                                            "const": "Data member berhasil diupdate."
                                         },
                                         "data": {
                                             "anyOf": [
@@ -4332,7 +4332,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Delete Member Success"
+                                            "const": "Member berhasil dihapus."
                                         },
                                         "data": {
                                             "type": "null"
@@ -4382,7 +4382,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Retrieve Member Success"
+                                            "const": "Data member"
                                         },
                                         "data": {
                                             "type": "object",

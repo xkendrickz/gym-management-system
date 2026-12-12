@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Group;
 
 class BookingGymTest extends TestCase
 {
@@ -21,6 +22,7 @@ class BookingGymTest extends TestCase
         return $member;
     }
 
+    #[Group('FR-BKG-01')]
     public function test_member_can_create_booking()
     {
         $member = $this->actingAsMember();
@@ -38,6 +40,7 @@ class BookingGymTest extends TestCase
         ]);
     }
 
+    #[Group('FR-BKG-02')]
     public function test_member_can_get_their_bookings()
     {
         $member = $this->actingAsMember();
@@ -54,6 +57,7 @@ class BookingGymTest extends TestCase
              ->assertJsonCount(1, 'data');
     }
 
+    #[Group('FR-BKG-02')]
     public function test_member_can_delete_booking()
     {
         $member  = $this->actingAsMember();

@@ -7,6 +7,7 @@ use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class DepositRegulerTest extends TestCase
 {
@@ -41,6 +42,7 @@ class DepositRegulerTest extends TestCase
         ]);
     }
 
+    #[Group('FR-DEP-01')]
     public function test_can_create_deposit_reguler()
     {
         $kasir  = $this->actingAsKasir();
@@ -72,6 +74,7 @@ class DepositRegulerTest extends TestCase
         ]);
     }
 
+    #[Group('FR-DEP-01')]
     public function test_deposit_gives_bonus_when_eligible()
     {
         $kasir  = $this->actingAsKasir();

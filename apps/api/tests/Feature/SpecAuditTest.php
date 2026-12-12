@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Covers the gaps found in the user-spec audit: role checks, the reports and
@@ -58,11 +59,13 @@ class SpecAuditTest extends TestCase
 
     // ── Auth and roles ──
 
+    #[Group('NFR-SEC-01')]
     public function test_unauthenticated_request_gets_json_401_without_accept_header()
     {
         $this->get('/api/member')->assertStatus(401)->assertJson(['message' => 'Unauthenticated.']);
     }
 
+    #[Group('NFR-SEC-02')]
     public function test_member_cannot_call_admin_endpoints()
     {
         Sanctum::actingAs($this->member());
@@ -73,6 +76,7 @@ class SpecAuditTest extends TestCase
         $this->assertDatabaseHas('pegawai', ['id_pegawai' => $target->id_pegawai]);
     }
 
+    #[Group('NFR-SEC-02')]
     public function test_kasir_cannot_manage_staff_or_reports()
     {
         Sanctum::actingAs($this->pegawai(3));
@@ -82,6 +86,7 @@ class SpecAuditTest extends TestCase
         $this->getJson('/api/member')->assertStatus(200);
     }
 
+    #[Group('NFR-SEC-03')]
     public function test_member_cannot_read_another_members_history()
     {
         $me = $this->member();
@@ -93,6 +98,7 @@ class SpecAuditTest extends TestCase
         $this->getJson("/api/profileMember/{$other->id_member}")->assertStatus(403);
     }
 
+    #[Group('FR-ADM-01')]
     public function test_admin_can_create_mo_account()
     {
         Sanctum::actingAs($this->pegawai(1));
@@ -110,6 +116,10 @@ class SpecAuditTest extends TestCase
 
     // ── Reports (MySQL-only SQL before) ──
 
+    #[Group('FR-RPT-01')]
+    #[Group('FR-RPT-02')]
+    #[Group('FR-RPT-03')]
+    #[Group('FR-RPT-04')]
     public function test_all_reports_and_dropdowns_work()
     {
         Sanctum::actingAs($this->pegawai(2));
@@ -144,6 +154,8 @@ class SpecAuditTest extends TestCase
 
     // ── Receipts (MySQL-only SQL before) ──
 
+    #[Group('FR-ATT-01')]
+    #[Group('FR-ATT-03')]
     public function test_gym_and_class_receipts_print()
     {
         Sanctum::actingAs($this->pegawai(3));
@@ -172,6 +184,7 @@ class SpecAuditTest extends TestCase
 
     // ── Kasir ──
 
+    #[Group('FR-MEM-02')]
     public function test_kasir_can_edit_and_delete_member()
     {
         Sanctum::actingAs($this->pegawai(3));
@@ -190,6 +203,7 @@ class SpecAuditTest extends TestCase
         $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
     }
 
+    #[Group('FR-DEP-01')]
     public function test_regular_deposit_records_logged_in_cashier_and_prints()
     {
         $kasir = $this->pegawai(3);
@@ -205,6 +219,7 @@ class SpecAuditTest extends TestCase
         $this->assertEquals(3900000, (float) $member->fresh()->sisa_deposit_reguler);
     }
 
+    #[Group('FR-DEP-02')]
     public function test_class_deposit_receipt_numbers_are_unique_and_balance_updates()
     {
         Sanctum::actingAs($this->pegawai(3));
@@ -222,6 +237,7 @@ class SpecAuditTest extends TestCase
 
     // ── Manajer Operasional ──
 
+    #[Group('FR-LEV-02')]
     public function test_mo_can_reject_leave_request()
     {
         Sanctum::actingAs($this->pegawai(2));
@@ -235,6 +251,7 @@ class SpecAuditTest extends TestCase
         $this->assertDatabaseHas('izin', ['id_izin' => $izin, 'konfirmasi' => 2]);
     }
 
+    #[Group('FR-ATT-04')]
     public function test_instructor_attendance_records_lateness()
     {
         Sanctum::actingAs($this->pegawai(2));
@@ -255,6 +272,8 @@ class SpecAuditTest extends TestCase
 
     // ── Member class booking ──
 
+    #[Group('FR-BKG-03')]
+    #[Group('FR-BKG-04')]
     public function test_member_books_class_with_regular_deposit_and_cancels_with_refund()
     {
         $member = $this->member(['sisa_deposit_reguler' => 100000]);
@@ -273,6 +292,7 @@ class SpecAuditTest extends TestCase
         $this->assertEquals(100000, (float) $member->fresh()->sisa_deposit_reguler);
     }
 
+    #[Group('FR-BKG-03')]
     public function test_member_books_class_from_package_first()
     {
         $member = $this->member(['sisa_deposit_reguler' => 0]);
@@ -289,6 +309,7 @@ class SpecAuditTest extends TestCase
         $this->assertDatabaseHas('deposit_paket', ['id_member' => $member->id_member, 'jumlah_deposit_paket' => 5]);
     }
 
+    #[Group('FR-BKG-03')]
     public function test_inactive_or_broke_member_cannot_book_class()
     {
         [$harian] = $this->jadwal();
@@ -300,6 +321,8 @@ class SpecAuditTest extends TestCase
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
     }
 
+    #[Group('FR-ATT-05')]
+    #[Group('FR-DEP-03')]
     public function test_member_history_works()
     {
         $member = $this->member();
@@ -318,6 +341,8 @@ class SpecAuditTest extends TestCase
         $this->getJson("/api/historyMemberTransaksi/{$member->id_member}")->assertOk();
     }
 
+    #[Group('FR-ATT-06')]
+    #[Group('FR-SCH-04')]
     public function test_instructor_history_and_schedule_work()
     {
         [$harian, , $instruktur] = $this->jadwal();

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class DepositKelasTest extends TestCase
 {
@@ -43,6 +44,7 @@ class DepositKelasTest extends TestCase
         ]);
     }
 
+    #[Group('FR-DEP-02')]
     public function test_can_create_deposit_kelas()
     {
         $kasir  = $this->actingAsKasir();
@@ -59,6 +61,7 @@ class DepositKelasTest extends TestCase
         ->assertJsonPath('message', 'Deposit kelas berhasil disimpan.');
     }
 
+    #[Group('FR-DEP-02')]
     public function test_deposit_5_gives_6_sessions()
     {
         $kasir  = $this->actingAsKasir();
@@ -78,6 +81,7 @@ class DepositKelasTest extends TestCase
         ]);
     }
 
+    #[Group('FR-DEP-02')]
     public function test_deposit_10_gives_13_sessions()
     {
         $kasir  = $this->actingAsKasir();
@@ -97,6 +101,7 @@ class DepositKelasTest extends TestCase
         ]);
     }
 
+    #[Group('FR-DEP-02')]
     public function test_rejects_duplicate_active_deposit()
     {
         $kasir  = $this->actingAsKasir();

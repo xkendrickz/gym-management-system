@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Group;
 
 class PresensiGymTest extends TestCase
 {
@@ -45,6 +46,7 @@ class PresensiGymTest extends TestCase
              ->assertJsonStructure(['data']);
     }
 
+    #[Group('FR-ATT-01')]
     public function test_can_mark_member_as_hadir()
     {
         $this->actingAsKasir();

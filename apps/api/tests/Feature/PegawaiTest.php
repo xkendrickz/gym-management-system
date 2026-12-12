@@ -6,6 +6,7 @@ use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class PegawaiTest extends TestCase
 {
@@ -38,6 +39,7 @@ class PegawaiTest extends TestCase
              ->assertJsonStructure(['data']);
     }
 
+    #[Group('FR-ADM-01')]
     public function test_can_create_kasir_account()
     {
         $this->actingAsAdmin();
@@ -57,6 +59,7 @@ class PegawaiTest extends TestCase
         ]);
     }
 
+    #[Group('NFR-SEC-06')]
     public function test_password_is_hashed_on_create()
     {
         $this->actingAsAdmin();
@@ -93,6 +96,7 @@ class PegawaiTest extends TestCase
         ->assertJsonValidationErrors(['username']);
     }
 
+    #[Group('FR-ADM-01')]
     public function test_can_update_pegawai_without_changing_password()
     {
         $admin   = $this->actingAsAdmin();
@@ -117,6 +121,7 @@ class PegawaiTest extends TestCase
         $this->assertEquals($oldHash, $updated->password);
     }
 
+    #[Group('FR-ADM-01')]
     public function test_can_delete_pegawai()
     {
         $this->actingAsAdmin();

@@ -83,7 +83,7 @@ class BookingKelasController extends Controller
 
         $user = $request->user();
         if ($user instanceof Member && $user->id_member != $booking->id_member) {
-            return response()->json(['message' => 'Forbidden.'], 403);
+            return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
         }
 
         $this->bookings->cancelKelas((int) $id);

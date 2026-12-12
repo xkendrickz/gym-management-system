@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * FR-MEM, FR-EXP, FR-DEP and FR-BKG rules from the DPPL review.
@@ -51,6 +52,7 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Aktivasi ──
 
+    #[Group('FR-MEM-04')]
     public function test_first_activation_runs_a_year_from_today()
     {
         Sanctum::actingAs($this->kasir());
@@ -65,6 +67,7 @@ class MembershipLifecycleTest extends TestCase
         $this->assertSame(Carbon::today()->addYear()->toDateString(), Carbon::parse($member->masa_aktif)->toDateString());
     }
 
+    #[Group('FR-MEM-04')]
     public function test_early_renewal_extends_from_the_current_end()
     {
         Sanctum::actingAs($this->kasir());
@@ -76,6 +79,7 @@ class MembershipLifecycleTest extends TestCase
             ->assertJsonPath('data.masa_aktif', $end->copy()->addYear()->toDateString());
     }
 
+    #[Group('FR-MEM-04')]
     public function test_renewal_after_expiry_starts_today()
     {
         Sanctum::actingAs($this->kasir());
@@ -90,6 +94,7 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Expiry ──
 
+    #[Group('FR-EXP-01')]
     public function test_expire_deactivates_only_members_whose_period_ended()
     {
         $ended   = Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::yesterday()->toDateString()]);
@@ -109,6 +114,7 @@ class MembershipLifecycleTest extends TestCase
         $this->assertSame(1, (int) $renewed->fresh()->status);
     }
 
+    #[Group('FR-EXP-01')]
     public function test_reset_member_endpoint_runs_the_expiry()
     {
         Sanctum::actingAs($this->kasir());
@@ -125,6 +131,7 @@ class MembershipLifecycleTest extends TestCase
         $this->getJson('/api/expiring')->assertJsonPath('data.member.0.status', 0);
     }
 
+    #[Group('FR-EXP-01')]
     public function test_expiry_is_scheduled_nightly()
     {
         $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
@@ -136,6 +143,8 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Booking needs a membership that covers the date ──
 
+    #[Group('FR-BKG-01')]
+    #[Group('FR-BKG-03')]
     public function test_member_whose_period_ended_cannot_book()
     {
         $member = Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::yesterday()->toDateString()]);
@@ -150,6 +159,7 @@ class MembershipLifecycleTest extends TestCase
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
     }
 
+    #[Group('FR-BKG-01')]
     public function test_booking_after_masa_aktif_is_refused()
     {
         $member = Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::tomorrow()->toDateString()]);
@@ -166,6 +176,8 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Gym booking ──
 
+    #[Group('FR-BKG-01')]
+    #[Group('NFR-MNT-01')]
     public function test_gym_booking_accepts_only_configured_slots_and_future_dates()
     {
         Sanctum::actingAs(Member::factory()->create());
@@ -182,6 +194,8 @@ class MembershipLifecycleTest extends TestCase
             ->assertJsonPath('data.slot_waktu', '09:00:00');
     }
 
+    #[Group('FR-BKG-02')]
+    #[Group('NFR-DAT-01')]
     public function test_cancelled_gym_booking_keeps_its_row_and_frees_the_place()
     {
         $member = Member::factory()->create();
@@ -198,6 +212,7 @@ class MembershipLifecycleTest extends TestCase
         $this->getJson("/api/bookingGym/{$member->id_member}")->assertJsonCount(1, 'data');
     }
 
+    #[Group('FR-BKG-01')]
     public function test_gym_capacity_ignores_cancelled_bookings()
     {
         $tomorrow = Carbon::tomorrow()->toDateString();
@@ -217,6 +232,7 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Class packages ──
 
+    #[Group('FR-DEP-02')]
     public function test_new_package_is_allowed_once_the_old_one_expired_with_sessions_left()
     {
         Sanctum::actingAs($kasir = $this->kasir());
@@ -244,6 +260,7 @@ class MembershipLifecycleTest extends TestCase
         ]);
     }
 
+    #[Group('FR-MEM-05')]
     public function test_profile_lists_each_usable_package_by_class()
     {
         $member = Member::factory()->create(['masa_aktif' => '2027-06-30']);
@@ -270,6 +287,7 @@ class MembershipLifecycleTest extends TestCase
 
     // ── Regular top-up ──
 
+    #[Group('FR-DEP-01')]
     public function test_top_up_bonus_follows_the_dppl_example()
     {
         Sanctum::actingAs($this->kasir());

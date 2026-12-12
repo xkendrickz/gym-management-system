@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * NFR-DAT-01/02 (history is kept, receipts store their values), FR-RPT and
@@ -47,6 +48,8 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Deletes keep history ──
 
+    #[Group('FR-ADM-04')]
+    #[Group('NFR-DAT-01')]
     public function test_deleting_a_member_keeps_their_transactions()
     {
         Sanctum::actingAs($kasir = $this->pegawai(3));
@@ -64,6 +67,9 @@ class HistoryAndReportsTest extends TestCase
         $this->postJson('/api/aktivasi', ['id_member' => $member->id_member])->assertStatus(422);
     }
 
+    #[Group('FR-ADM-04')]
+    #[Group('NFR-DAT-01')]
+    #[Group('FR-RPT-01')]
     public function test_deleting_a_kasir_keeps_the_revenue_they_took()
     {
         $kasir = $this->pegawai(3);
@@ -78,6 +84,7 @@ class HistoryAndReportsTest extends TestCase
             ->assertJsonPath('meta.total_tahunan', 3000000);
     }
 
+    #[Group('FR-ADM-04')]
     public function test_class_or_instructor_with_weekly_slots_cannot_be_deleted()
     {
         [$umum, , $instruktur, $kelas] = $this->slot(Carbon::today()->addDays(3));
@@ -93,6 +100,8 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Weekly schedule ──
 
+    #[Group('FR-SCH-01')]
+    #[Group('NFR-DAT-01')]
     public function test_removing_a_weekly_slot_with_paid_bookings_needs_libur_first()
     {
         [$umum, $harian] = $this->slot(Carbon::today()->addDays(3));
@@ -119,6 +128,7 @@ class HistoryAndReportsTest extends TestCase
         $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 0);
     }
 
+    #[Group('FR-SCH-01')]
     public function test_weekly_slot_refuses_an_instructor_clash_and_accepts_seconds()
     {
         $instruktur = Instruktur::factory()->create();
@@ -138,6 +148,7 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Reports ──
 
+    #[Group('FR-RPT-03')]
     public function test_class_report_counts_attendance_and_only_approved_libur()
     {
         $date = Carbon::today()->startOfMonth()->addDays(2);
@@ -162,6 +173,7 @@ class HistoryAndReportsTest extends TestCase
             ->assertJsonPath('meta.bulan', $date->locale('id')->translatedFormat('F'));
     }
 
+    #[Group('FR-RPT-04')]
     public function test_performance_report_sums_lateness_per_month_and_counts_approved_leave()
     {
         $this->travelTo(Carbon::create(2026, 11, 10, 8, 0));
@@ -194,6 +206,7 @@ class HistoryAndReportsTest extends TestCase
         $this->getJson("/api/historyInstruktur/{$instruktur->id_instruktur}")->assertOk()->assertJsonCount(3, 'data');
     }
 
+    #[Group('FR-ATT-04')]
     public function test_instructor_attendance_only_on_the_session_day()
     {
         [, $harian] = $this->slot(Carbon::today()->addDay());
@@ -203,6 +216,7 @@ class HistoryAndReportsTest extends TestCase
             ->assertStatus(400);
     }
 
+    #[Group('FR-RPT-02')]
     public function test_gym_report_counts_check_ins_not_bookings()
     {
         $date = Carbon::today();
@@ -219,6 +233,8 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Receipts ──
 
+    #[Group('FR-ATT-03')]
+    #[Group('NFR-DAT-02')]
     public function test_class_receipt_prints_the_values_stored_at_attendance()
     {
         $this->travelTo(Carbon::today()->setTime(8, 0));
@@ -240,6 +256,7 @@ class HistoryAndReportsTest extends TestCase
         $this->assertEquals(50000, (float) $struk['tarif']);
     }
 
+    #[Group('FR-ATT-01')]
     public function test_gym_check_in_only_on_the_booking_date_and_records_the_kasir()
     {
         $member = Member::factory()->create();
@@ -260,6 +277,7 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Leftovers ──
 
+    #[Group('NFR-SEC-01')]
     public function test_reset_instruktur_is_gone_and_the_root_answers_json()
     {
         Sanctum::actingAs($this->pegawai(3));

@@ -7,6 +7,7 @@ use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class MemberTest extends TestCase
 {
@@ -59,6 +60,7 @@ class MemberTest extends TestCase
              ->assertJsonStructure(['data']);
     }
 
+    #[Group('FR-MEM-01')]
     public function test_can_create_member()
     {
         $this->actingAsKasir();
@@ -73,11 +75,12 @@ class MemberTest extends TestCase
             'password'      => 'password123',
         ])
         ->assertStatus(201)
-        ->assertJsonPath('message', 'Register Success');
+        ->assertJsonPath('message', 'Member berhasil didaftarkan.');
 
         $this->assertDatabaseHas('member', ['username' => 'budi01']);
     }
 
+    #[Group('NFR-SEC-06')]
     public function test_member_password_is_hashed()
     {
         $this->actingAsKasir();
@@ -109,6 +112,7 @@ class MemberTest extends TestCase
              ]);
     }
 
+    #[Group('FR-MEM-01')]
     public function test_email_must_be_unique()
     {
         $this->actingAsKasir();
@@ -163,6 +167,7 @@ class MemberTest extends TestCase
         $this->assertNotNull($member->member_id);
     }
 
+    #[Group('FR-MEM-01')]
     public function test_new_member_status_is_inactive()
     {
         $this->actingAsKasir();

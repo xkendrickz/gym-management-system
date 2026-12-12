@@ -8,6 +8,7 @@ use App\Models\Member;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class AuthTest extends TestCase
 {
@@ -23,6 +24,7 @@ class AuthTest extends TestCase
         ]);
     }
 
+    #[Group('FR-AUT-01')]
     public function test_admin_can_login_via_web()
     {
         $this->makePegawai(1);
@@ -36,6 +38,7 @@ class AuthTest extends TestCase
         ->assertJsonPath('data.user.id_role', 1);
     }
 
+    #[Group('FR-AUT-01')]
     public function test_kasir_can_login_via_web()
     {
         $this->makePegawai(3);
@@ -48,6 +51,7 @@ class AuthTest extends TestCase
         ->assertJsonPath('data.user.id_role', 3);
     }
 
+    #[Group('FR-AUT-01')]
     public function test_login_fails_with_wrong_password()
     {
         $this->makePegawai(3);
@@ -67,6 +71,7 @@ class AuthTest extends TestCase
              ->assertJsonValidationErrors(['username', 'password']);
     }
 
+    #[Group('FR-AUT-02')]
     public function test_member_can_login_via_android()
     {
         Member::create([
@@ -83,6 +88,7 @@ class AuthTest extends TestCase
         ->assertJsonPath('data.userType', 'member');
     }
 
+    #[Group('FR-AUT-02')]
     public function test_instruktur_can_login_via_android()
     {
         Instruktur::create([
@@ -99,6 +105,7 @@ class AuthTest extends TestCase
         ->assertJsonPath('data.userType', 'instruktur');
     }
 
+    #[Group('FR-AUT-03')]
     public function test_authenticated_user_can_logout()
     {
         $pegawai = $this->makePegawai(3);
@@ -110,6 +117,7 @@ class AuthTest extends TestCase
     }
 
     // NFR-SEC-04: five failed attempts per username and IP, then 429
+    #[Group('NFR-SEC-04')]
     public function test_login_is_locked_after_five_failed_attempts()
     {
         $this->makePegawai(1);
@@ -128,6 +136,7 @@ class AuthTest extends TestCase
             ->assertStatus(429);
     }
 
+    #[Group('NFR-SEC-04')]
     public function test_successful_login_resets_the_failed_attempt_count()
     {
         $this->makePegawai(1);
@@ -141,6 +150,7 @@ class AuthTest extends TestCase
     }
 
     // NFR-SEC-05: web tokens last 7 days, Android tokens 30
+    #[Group('NFR-SEC-05')]
     public function test_tokens_expire()
     {
         $this->makePegawai(1);
@@ -162,6 +172,7 @@ class AuthTest extends TestCase
         $this->withToken($mobile['token'])->getJson('/api/pegawai')->assertOk();
     }
 
+    #[Group('NFR-SEC-05')]
     public function test_deleting_a_staff_account_revokes_its_tokens()
     {
         $admin = $this->makePegawai(1);
@@ -196,6 +207,7 @@ class AuthTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('username');
     }
 
+    #[Group('NFR-SEC-06')]
     public function test_password_needs_eight_characters()
     {
         Sanctum::actingAs($this->makePegawai(1));
@@ -206,6 +218,7 @@ class AuthTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('password');
     }
 
+    #[Group('NFR-SEC-06')]
     public function test_seeder_skips_demo_accounts_unless_asked()
     {
         config(['gym.seed_demo' => false]);
@@ -217,6 +230,7 @@ class AuthTest extends TestCase
         $this->assertDatabaseHas('pegawai', ['username' => 'admin']);
     }
 
+    #[Group('NFR-TIM-01')]
     public function test_app_runs_on_jakarta_time()
     {
         $this->assertSame('Asia/Jakarta', config('app.timezone'));

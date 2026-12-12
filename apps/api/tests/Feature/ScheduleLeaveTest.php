@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * FR-SCH, FR-LEV, FR-BKG and FR-ATT rules from the DPPL review.
@@ -73,6 +74,7 @@ class ScheduleLeaveTest extends TestCase
 
     // ── Generating sessions ──
 
+    #[Group('FR-SCH-02')]
     public function test_generating_the_week_twice_adds_nothing()
     {
         Sanctum::actingAs($this->mo());
@@ -85,6 +87,7 @@ class ScheduleLeaveTest extends TestCase
         $this->assertSame(Carbon::MONDAY, Carbon::parse(DB::table('jadwal_harian')->value('hari'))->dayOfWeek);
     }
 
+    #[Group('FR-SCH-02')]
     public function test_generation_is_scheduled_on_sunday()
     {
         $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
@@ -95,6 +98,8 @@ class ScheduleLeaveTest extends TestCase
 
     // ── Leave requests ──
 
+    #[Group('FR-LEV-01')]
+    #[Group('NFR-SEC-03')]
     public function test_instructor_can_ask_leave_only_for_own_future_sessions()
     {
         $other = Instruktur::factory()->create();
@@ -115,6 +120,7 @@ class ScheduleLeaveTest extends TestCase
         $this->postJson('/api/izin', ['id_jadwal_harian' => $future, 'detail_izin' => 'Lagi'])->assertStatus(409);
     }
 
+    #[Group('FR-LEV-03')]
     public function test_approved_leave_without_substitute_cancels_and_refunds_bookings()
     {
         $date = Carbon::today()->addDays(3);
@@ -158,6 +164,7 @@ class ScheduleLeaveTest extends TestCase
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
     }
 
+    #[Group('FR-LEV-03')]
     public function test_approved_leave_with_substitute_hands_the_session_over()
     {
         $harian = $this->sessionOn(Carbon::today());
@@ -198,6 +205,7 @@ class ScheduleLeaveTest extends TestCase
 
     // ── Setting a session's status directly ──
 
+    #[Group('FR-SCH-03')]
     public function test_mo_sets_libur_and_digantikan_on_a_session()
     {
         $harian = $this->sessionOn(Carbon::today()->addDays(2));
@@ -230,6 +238,7 @@ class ScheduleLeaveTest extends TestCase
         $this->putJson("/api/jadwalHarian/{$harian}", ['status' => 'Normal'])->assertStatus(409);
     }
 
+    #[Group('FR-SCH-03')]
     public function test_substitute_cannot_teach_two_classes_at_once()
     {
         $date = Carbon::today()->addDays(2);
@@ -249,6 +258,8 @@ class ScheduleLeaveTest extends TestCase
 
     // ── Class bookings ──
 
+    #[Group('FR-BKG-04')]
+    #[Group('NFR-DAT-01')]
     public function test_cancelled_class_booking_keeps_its_row_and_can_be_booked_again()
     {
         $harian = $this->sessionOn(Carbon::today()->addDays(2));
@@ -263,6 +274,7 @@ class ScheduleLeaveTest extends TestCase
         $this->book($member, $harian);
     }
 
+    #[Group('FR-BKG-04')]
     public function test_package_is_refunded_to_the_package_that_paid()
     {
         $harian = $this->sessionOn(Carbon::today()->addDays(2));
@@ -278,6 +290,7 @@ class ScheduleLeaveTest extends TestCase
         $this->assertSame(4, (int) DB::table('deposit_paket')->where('id_deposit_paket', $second)->value('jumlah_deposit_paket'));
     }
 
+    #[Group('FR-BKG-03')]
     public function test_package_must_still_be_valid_on_the_session_date()
     {
         $harian = $this->sessionOn(Carbon::today()->addDays(10));
@@ -288,6 +301,7 @@ class ScheduleLeaveTest extends TestCase
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
     }
 
+    #[Group('FR-BKG-03')]
     public function test_session_that_already_started_cannot_be_booked()
     {
         $this->travelTo(Carbon::today()->setTime(10, 0));
@@ -299,6 +313,8 @@ class ScheduleLeaveTest extends TestCase
 
     // ── Attendance ──
 
+    #[Group('FR-ATT-02')]
+    #[Group('NFR-SEC-03')]
     public function test_attendance_only_on_the_session_day_by_its_instructor()
     {
         $harian = $this->sessionOn(Carbon::today()->addDays(2));
