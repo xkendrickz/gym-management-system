@@ -1,17 +1,19 @@
 import { defineStore } from 'pinia'
 
+export type Role = 'admin' | 'mo' | 'kasir'
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as null | { name: string; email: string },
     token: null as null | string,
-    role: null as null | 'admin' | 'kasir' | 'mo' | 'member',
+    role: null as null | Role,
   }),
 
   actions: {
     login(
       userData: { name: string; email: string },
       token: string,
-      role: 'admin' | 'kasir' | 'mo' | 'member',
+      role: Role,
     ) {
       this.user = userData
       this.token = token
@@ -32,7 +34,7 @@ export const useAuthStore = defineStore('auth', {
 
     init() {
       const token = localStorage.getItem('token')
-      const role = localStorage.getItem('role') as 'admin' | 'kasir' | 'mo' | 'member' | null
+      const role = localStorage.getItem('role') as Role | null
       const user = localStorage.getItem('user')
       if (token) this.token = token
       if (role) this.role = role

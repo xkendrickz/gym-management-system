@@ -1,10 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, type Role } from '@/stores/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
     requiresAuth?: boolean
-    role?: 'admin' | 'kasir' | 'member' // remove 'mo'
+    role?: Role
   }
 }
 
@@ -66,54 +66,63 @@ const routes = [
         name: 'admin.kelas.edit',
         component: () => import('@/views/Admin/Kelas/editPage.vue'),
       },
+    ],
+  },
+
+  {
+    path: '/mo',
+    name: 'mo.beranda',
+    component: () => import('@/components/MODashboard.vue'),
+    meta: { requiresAuth: true, role: 'mo' as const },
+    children: [
       {
         path: 'jadwalUmum',
-        name: 'admin.jadwalUmum.index',
+        name: 'mo.jadwalUmum.index',
         component: () => import('@/views/manajerOperasional/JadwalUmum/indexPage.vue'),
       },
       {
         path: 'jadwalUmum/create',
-        name: 'admin.jadwalUmum.create',
+        name: 'mo.jadwalUmum.create',
         component: () => import('@/views/manajerOperasional/JadwalUmum/createPage.vue'),
       },
       {
         path: 'jadwalUmum/edit/:id',
-        name: 'admin.jadwalUmum.edit',
+        name: 'mo.jadwalUmum.edit',
         component: () => import('@/views/manajerOperasional/JadwalUmum/editPage.vue'),
       },
       {
         path: 'jadwalHarian',
-        name: 'admin.jadwalHarian.index',
+        name: 'mo.jadwalHarian.index',
         component: () => import('@/views/manajerOperasional/JadwalHarian/indexPage.vue'),
       },
       {
         path: 'jadwalHarian/edit/:id',
-        name: 'admin.jadwalHarian.edit',
+        name: 'mo.jadwalHarian.edit',
         component: () => import('@/views/manajerOperasional/JadwalHarian/editPage.vue'),
       },
       {
         path: 'izin',
-        name: 'admin.izin.index',
+        name: 'mo.izin.index',
         component: () => import('@/views/manajerOperasional/Izin/indexPage.vue'),
       },
       {
         path: 'laporan/pendapatan',
-        name: 'admin.laporan.pendapatan',
+        name: 'mo.laporan.pendapatan',
         component: () => import('@/views/manajerOperasional/Laporan/laporanPendapatanPage.vue'),
       },
       {
         path: 'laporan/aktivitasKelas',
-        name: 'admin.laporan.aktivitasKelas',
+        name: 'mo.laporan.aktivitasKelas',
         component: () => import('@/views/manajerOperasional/Laporan/laporanAktivitasKelasPage.vue'),
       },
       {
         path: 'laporan/aktivitasGym',
-        name: 'admin.laporan.aktivitasGym',
+        name: 'mo.laporan.aktivitasGym',
         component: () => import('@/views/manajerOperasional/Laporan/laporanAktivitasGymPage.vue'),
       },
       {
         path: 'laporan/kinerja',
-        name: 'admin.laporan.kinerja',
+        name: 'mo.laporan.kinerja',
         component: () =>
           import('@/views/manajerOperasional/Laporan/laporanKinerjaInstrukturPage.vue'),
       },

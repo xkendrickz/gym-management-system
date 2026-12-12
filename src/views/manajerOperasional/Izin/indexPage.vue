@@ -68,6 +68,10 @@
 										:loading="processingId === item.id_izin" @click="konfirmasi(item.id_izin)">
 										Konfirmasi
 									</v-btn>
+									<v-btn size="small" rounded="lg" variant="text" color="red" class="ml-1"
+										:disabled="processingId === item.id_izin" @click="tolak(item.id_izin)">
+										Tolak
+									</v-btn>
 								</td>
 							</tr>
 						</tbody>
@@ -107,6 +111,17 @@ async function konfirmasi(id: number) {
 		if (item) item.konfirmasi = 1
 		toast.success('Izin berhasil dikonfirmasi!', { timeout: 2000 })
 	} catch { toast.error('Gagal konfirmasi izin.', { timeout: 2000 }) }
+	finally { processingId.value = null }
+}
+
+async function tolak(id: number) {
+	processingId.value = id
+	try {
+		await api.put(`/izin/${id}`, { konfirmasi: 2 })
+		const item = izin.value.find(i => i.id_izin === id)
+		if (item) item.konfirmasi = 2
+		toast.success('Izin ditolak.', { timeout: 2000 })
+	} catch { toast.error('Gagal menolak izin.', { timeout: 2000 }) }
 	finally { processingId.value = null }
 }
 </script>

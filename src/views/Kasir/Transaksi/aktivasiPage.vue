@@ -16,9 +16,8 @@
 					</div>
 					<div>
 						<p class="field-label">Kasir</p>
-						<v-select v-model="form.id_pegawai" :items="pegawais" item-title="nama_pegawai"
-							item-value="id_pegawai" placeholder="Pilih kasir" variant="outlined" density="comfortable"
-							color="orange" bg-color="#1a1a1a" :error-messages="errors.id_pegawai" />
+						<v-text-field :model-value="auth.user?.name" readonly variant="outlined" density="comfortable"
+							color="orange" bg-color="#1a1a1a" hint="Transaksi dicatat atas nama akun yang login" persistent-hint />
 					</div>
 				</div>
 				<v-divider class="my-6" style="border-color: rgba(255,255,255,0.06);" />
@@ -33,37 +32,38 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
+import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
 
 const toast = useToast()
+const auth = useAuthStore()
 const { printStruk } = useStruk()
 const loading = ref(false)
 const members = ref<any[]>([])
-const pegawais = ref<any[]>([])
-const form = { id_member: '', id_pegawai: '' }
-const errors = {} as Record<string, string[]>
+const form = reactive({ id_member: '' })
+const errors = ref<Record<string, string[]>>({})
 
 onMounted(async () => {
 	try {
-		const [r1, r2] = await Promise.all([api.get('/member'), api.get('/pegawai')])
-		members.value = r1.data.data
-		pegawais.value = r2.data.data
+		const res = await api.get('/member')
+		members.value = res.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 })
 
 async function store() {
 	loading.value = true
+	errors.value = {}
 	try {
 		const res = await api.post('/aktivasi', form)
 		const detail = await api.get(`/aktivasi/${res.data.data.id_aktivasi}`)
 		printStruk('aktivasi', detail.data.data)
 		toast.success('Berhasil Aktivasi Member!', { timeout: 2000 })
-		form.id_member = ''; form.id_pegawai = ''
+		form.id_member = ''
 	} catch (e: any) {
-		if (e.response?.data?.errors) Object.assign(errors, e.response.data.errors)
+		if (e.response?.data?.errors) errors.value = e.response.data.errors
 		else toast.error('Gagal memproses aktivasi.', { timeout: 2000 })
 	} finally { loading.value = false }
 }

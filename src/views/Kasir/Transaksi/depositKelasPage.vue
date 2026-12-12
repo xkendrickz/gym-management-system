@@ -16,9 +16,8 @@
 					</div>
 					<div>
 						<p class="field-label">Kasir</p>
-						<v-select v-model="form.id_pegawai" :items="pegawais" item-title="nama_pegawai"
-							item-value="id_pegawai" placeholder="Pilih kasir" variant="outlined" density="comfortable"
-							color="orange" bg-color="#1a1a1a" :error-messages="errors.id_pegawai" />
+						<v-text-field :model-value="auth.user?.name" readonly variant="outlined" density="comfortable"
+							color="orange" bg-color="#1a1a1a" hint="Transaksi dicatat atas nama akun yang login" persistent-hint />
 					</div>
 					<div>
 						<p class="field-label">Jumlah Deposit (Rp)</p>
@@ -39,41 +38,40 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
+import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
 
 const toast = useToast()
+const auth = useAuthStore()
 const { printStruk } = useStruk()
 const loading = ref(false)
 const members = ref<any[]>([])
-const pegawais = ref<any[]>([])
 const kelass = ref<any[]>([])
-const form = { id_member: '', id_pegawai: '', id_kelas: '', deposit: '' }
-const errors = {} as Record<string, string[]>
+const form = reactive({ id_member: '', id_kelas: '', deposit: '' })
+const errors = ref<Record<string, string[]>>({})
 
 onMounted(async () => {
 	try {
-		const [r1, r2, r3] = await Promise.all([
-			api.get('/member'), api.get('/pegawai'), api.get('/kelas')
-		])
+		const [r1, r2] = await Promise.all([api.get('/member'), api.get('/kelas')])
 		members.value = r1.data.data
-		pegawais.value = r2.data.data
-		kelass.value = r3.data.data
+		kelass.value = r2.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 })
 
 async function store() {
 	loading.value = true
+	errors.value = {}
 	try {
 		const res = await api.post('/depositKelas', form)
 		const detail = await api.get(`/depositKelas/${res.data.data.id_deposit_paket}`)
 		printStruk('depositKelas', detail.data.data)
 		toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
-		form.id_member = ''; form.id_pegawai = ''; form.id_kelas = ''; form.deposit = ''
+		form.id_member = ''; form.id_kelas = ''; form.deposit = ''
 	} catch (e: any) {
-		if (e.response?.data?.errors) Object.assign(errors, e.response.data.errors)
+		if (e.response?.data?.errors) errors.value = e.response.data.errors
 		else toast.error('Gagal memproses deposit.', { timeout: 2000 })
 	} finally { loading.value = false }
 }
