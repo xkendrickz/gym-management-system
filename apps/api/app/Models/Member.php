@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
@@ -46,4 +47,12 @@ class Member extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    /**
+     * Emails are stored in lower case, so uniqueness ignores letter case.
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => $value === null ? null : mb_strtolower(trim($value)));
+    }
 }

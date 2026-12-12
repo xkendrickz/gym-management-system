@@ -34,22 +34,14 @@ class ScheduleService
     }
 
     /**
-     * A session with its weekly slot, class and instructor ids.
+     * A session with its class, price and scheduled instructor.
      */
     public function find(int $idJadwalHarian): ?object
     {
         return DB::table('jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->where('jadwal_harian.id_jadwal_harian', $idJadwalHarian)
-            ->select(
-                'jadwal_harian.*',
-                'jadwal_umum.jam',
-                'jadwal_umum.id_instruktur',
-                'jadwal_umum.id_kelas',
-                'kelas.tarif',
-                'kelas.nama_kelas'
-            )
+            ->select('jadwal_harian.*', 'kelas.tarif', 'kelas.nama_kelas')
             ->first();
     }
 
@@ -69,20 +61,21 @@ class ScheduleService
     }
 
     /**
-     * SQL for the instructor who teaches a session, for queries that join
-     * jadwal_harian and jadwal_umum.
+     * SQL for the instructor who teaches a session, for queries on
+     * jadwal_harian.
      */
     public static function teacherSql(): string
     {
         return 'CASE WHEN jadwal_harian.status = ' . self::DIGANTIKAN
             . ' AND jadwal_harian.id_instruktur_pengganti IS NOT NULL'
-            . ' THEN jadwal_harian.id_instruktur_pengganti ELSE jadwal_umum.id_instruktur END';
+            . ' THEN jadwal_harian.id_instruktur_pengganti ELSE jadwal_harian.id_instruktur END';
     }
 
     /**
      * Create the sessions of the next seven days after $from, one per weekly
-     * slot. Sessions that already exist are skipped, so running it twice adds
-     * nothing (BR-24).
+     * slot. Each session copies the slot's class, instructor and time, so a
+     * later edit of the slot does not move it. Sessions that already exist
+     * are skipped, so running it twice adds nothing (BR-24).
      *
      * @return int the number of sessions created
      */
@@ -99,6 +92,9 @@ class ScheduleService
             $rows[] = [
                 'id_jadwal_umum' => $slot->id_jadwal_umum,
                 'hari'           => $from->copy()->next($day)->toDateString(),
+                'id_kelas'       => $slot->id_kelas,
+                'id_instruktur'  => $slot->id_instruktur,
+                'jam'            => $slot->jam,
                 'status'         => self::NORMAL,
                 'created_at'     => Carbon::now(),
                 'updated_at'     => Carbon::now(),
@@ -180,9 +176,8 @@ class ScheduleService
     private function assertFree(int $idInstruktur, object $session): void
     {
         $busy = DB::table('jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
             ->where('jadwal_harian.hari', Carbon::parse($session->hari)->toDateString())
-            ->where('jadwal_umum.jam', $session->jam)
+            ->where('jadwal_harian.jam', $session->jam)
             ->where('jadwal_harian.id_jadwal_harian', '!=', $session->id_jadwal_harian)
             ->where('jadwal_harian.status', '!=', self::LIBUR)
             ->whereRaw(self::teacherSql() . ' = ?', [$idInstruktur])

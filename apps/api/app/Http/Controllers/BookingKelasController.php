@@ -44,8 +44,7 @@ class BookingKelasController extends Controller
 
         $data = DB::table('booking_kelas')
             ->join('jadwal_harian', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
             ->where('booking_kelas.id_member', $id_member)
             ->where('booking_kelas.status', BookingService::KELAS_BOOKED)
@@ -57,12 +56,12 @@ class BookingKelasController extends Controller
                 'booking_kelas.harga',
                 'jadwal_harian.id_jadwal_harian',
                 'jadwal_harian.hari',
-                'jadwal_umum.jam',
+                'jadwal_harian.jam',
                 'kelas.nama_kelas',
                 'instruktur.nama_instruktur'
             )
             ->orderBy('jadwal_harian.hari')
-            ->orderBy('jadwal_umum.jam')
+            ->orderBy('jadwal_harian.jam')
             ->get();
 
         return response()->json(['data' => $data]);

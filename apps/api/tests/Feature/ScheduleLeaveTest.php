@@ -48,7 +48,7 @@ class ScheduleLeaveTest extends TestCase
 
     private function sessionOn(Carbon $date, ?int $umum = null): int
     {
-        return DB::table('jadwal_harian')->insertGetId([
+        return $this->insertSession([
             'id_jadwal_umum' => $umum ?? $this->umum,
             'hari'           => $date->toDateString(),
         ], 'id_jadwal_harian');

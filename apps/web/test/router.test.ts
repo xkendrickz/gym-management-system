@@ -15,25 +15,33 @@ describe('router', () => {
     'mo.jadwalUmum.index', 'mo.jadwalUmum.create', 'mo.jadwalUmum.edit',
     'mo.jadwalHarian.index', 'mo.jadwalHarian.edit', 'mo.izin.index',
     'mo.laporan.pendapatan', 'mo.laporan.kinerja',
-    'admin.pegawai.index', 'kasir.depositreguler',
+    'admin.pegawai.index', 'kasir.depositreguler', 'kasir.masaAktif',
   ])('defines %s', (name) => {
     expect(router.hasRoute(name)).toBe(true)
   })
 
-  it('lets MO into MO pages and keeps them out of admin pages', async () => {
+  it('FR-AUT-04 lets MO into MO pages and sends them home from admin pages', async () => {
     useAuthStore().login({ name: 'MO', email: '' }, 'token', 'mo')
 
     await router.push({ name: 'mo.jadwalUmum.index' })
     expect(router.currentRoute.value.name).toBe('mo.jadwalUmum.index')
 
     await router.push({ name: 'admin.pegawai.index' })
-    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.name).toBe('mo.beranda')
   })
 
-  it('keeps admin out of MO pages', async () => {
+  it('FR-AUT-04 sends admin from MO pages and the login page to the admin dashboard', async () => {
     useAuthStore().login({ name: 'Admin', email: '' }, 'token', 'admin')
 
     await router.push({ name: 'mo.izin.index' })
+    expect(router.currentRoute.value.name).toBe('admin.beranda')
+
+    await router.push('/')
+    expect(router.currentRoute.value.name).toBe('admin.beranda')
+  })
+
+  it('FR-AUT-04 sends a signed-out user to the login page', async () => {
+    await router.push({ name: 'kasir.member.index' })
     expect(router.currentRoute.value.name).toBe('login')
   })
 })

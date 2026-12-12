@@ -166,9 +166,9 @@ const routes = [
         component: () => import('@/views/Kasir/Transaksi/depositKelasPage.vue'),
       },
       {
-        path: 'reset',
-        name: 'kasir.reset',
-        component: () => import('@/views/Kasir/resetPage.vue'),
+        path: 'masaAktif',
+        name: 'kasir.masaAktif',
+        component: () => import('@/views/Kasir/masaAktifPage.vue'),
       },
       {
         path: 'presensi/gym',
@@ -196,16 +196,19 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from, next) => {
+// FR-AUT-04: a signed-in user who opens another role's page, or the login
+// page, lands on their own dashboard
+router.beforeEach((to) => {
   const auth = useAuthStore()
+  const home = auth.isLoggedIn && auth.role ? { name: `${auth.role}.beranda` } : null
 
   if (to.meta.requiresAuth && !auth.isLoggedIn) {
-    next({ name: 'login' })
-  } else if (to.meta.role && auth.role !== to.meta.role) {
-    next({ name: 'login' })
-  } else {
-    next()
+    return { name: 'login' }
   }
+  if (home && (to.name === 'login' || (to.meta.role && auth.role !== to.meta.role))) {
+    return home
+  }
+  return true
 })
 
 export default router

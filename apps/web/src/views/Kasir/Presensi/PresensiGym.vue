@@ -1,7 +1,7 @@
 <template>
 	<div class="page-header">
 		<h2 class="page-title">Presensi Gym</h2>
-		<p class="page-subtitle">Daftar booking gym hari ini</p>
+		<p class="page-subtitle">Booking gym hari ini. Presensi hanya bisa dicatat pada tanggal booking.</p>
 	</div>
 
 	<v-card class="table-card" rounded="xl">
@@ -22,12 +22,12 @@
 					</thead>
 					<tbody>
 						<tr v-if="bookings.length === 0">
-							<td colspan="5" class="empty-row">Tidak ada data booking.</td>
+							<td colspan="5" class="empty-row">Tidak ada booking gym hari ini.</td>
 						</tr>
 						<tr v-for="item in bookings" :key="item.id_booking_gym">
 							<td>{{ item.nama_member }}</td>
-							<td>{{ item.tanggal }}</td>
-							<td>{{ item.slot_waktu }}</td>
+							<td>{{ tanggal(item.tanggal) }}</td>
+							<td>{{ jam(item.slot_waktu) }}</td>
 							<td>
 								<span :class="['status-badge', item.status == 1 ? 'status-active' : 'status-inactive']">
 									{{ item.status == 1 ? 'Hadir' : 'Belum' }}
@@ -39,7 +39,11 @@
 									@click="presensi(item.id_booking_gym)">
 									Presensi
 								</v-btn>
-								<span v-else style="color: #22c55e; font-size: 0.8rem;">✓ Tercatat</span>
+								<v-btn v-else size="small" rounded="lg" variant="outlined" color="orange"
+									prepend-icon="mdi-printer" :loading="processingId === item.id_booking_gym"
+									@click="cetak(item.id_booking_gym, item.id_presensi_gym)">
+									Cetak Struk
+								</v-btn>
 							</td>
 						</tr>
 					</tbody>
@@ -52,17 +56,27 @@
 <script setup lang="ts">
 import { usePresensi } from '@/composables/usePresensi'
 import { useStruk } from '@/composables/useStruk'
+import { jam, tanggal } from '@/lib/format'
 import api from '@/lib/axios'
 
-const { bookings, loading, processingId, markPresent } = usePresensi('presensiGym')
+const { bookings, loading, processingId, markPresent, run } = usePresensi('presensiGym')
 const { printStruk } = useStruk()
+
+async function print(idPresensi: number) {
+	const detail = await api.get(`/presensiGym/${idPresensi}`)
+	printStruk('gym', detail.data.data)
+}
 
 async function presensi(id: number) {
 	await markPresent(id, 'id_booking_gym', async () => {
 		const res = await api.put(`/presensiGym/${id}`)
 		const idPresensi = res.data.data.id_presensi_gym
-		const detail = await api.get(`/presensiGym/${idPresensi}`)
-		printStruk('gym', detail.data.data)
+		await print(idPresensi)
+		return { id_presensi_gym: idPresensi }
 	})
+}
+
+function cetak(idBooking: number, idPresensi: number) {
+	run(idBooking, () => print(idPresensi), 'Gagal mencetak struk.')
 }
 </script>

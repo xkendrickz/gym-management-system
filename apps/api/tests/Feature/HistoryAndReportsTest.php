@@ -38,7 +38,7 @@ class HistoryAndReportsTest extends TestCase
             'id_instruktur' => $instruktur->id_instruktur, 'id_kelas' => $kelas->id_kelas,
             'hari' => strtolower($date->englishDayOfWeek), 'jam' => $jam,
         ], 'id_jadwal_umum');
-        $harian = DB::table('jadwal_harian')->insertGetId([
+        $harian = $this->insertSession([
             'id_jadwal_umum' => $umum, 'hari' => $date->toDateString(),
         ], 'id_jadwal_harian');
 
@@ -96,7 +96,7 @@ class HistoryAndReportsTest extends TestCase
     public function test_removing_a_weekly_slot_with_paid_bookings_needs_libur_first()
     {
         [$umum, $harian] = $this->slot(Carbon::today()->addDays(3));
-        $past = DB::table('jadwal_harian')->insertGetId([
+        $past = $this->insertSession([
             'id_jadwal_umum' => $umum, 'hari' => Carbon::today()->subDays(4)->toDateString(),
         ], 'id_jadwal_harian');
         $member = Member::factory()->create(['sisa_deposit_reguler' => 50000]);
@@ -142,8 +142,8 @@ class HistoryAndReportsTest extends TestCase
     {
         $date = Carbon::today()->startOfMonth()->addDays(2);
         [$umum, $a, $instruktur] = $this->slot($date);
-        $b = DB::table('jadwal_harian')->insertGetId(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(7)->toDateString(), 'status' => 1], 'id_jadwal_harian');
-        $c = DB::table('jadwal_harian')->insertGetId(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(14)->toDateString()], 'id_jadwal_harian');
+        $b = $this->insertSession(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(7)->toDateString(), 'status' => 1], 'id_jadwal_harian');
+        $c = $this->insertSession(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(14)->toDateString()], 'id_jadwal_harian');
         // Rejected leave on c does not make it libur
         DB::table('izin')->insert(['id_instruktur' => $instruktur->id_instruktur, 'id_jadwal_harian' => $c,
             'detail_izin' => 'x', 'tanggal_izin' => $date->toDateString(), 'konfirmasi' => 2]);
@@ -260,10 +260,10 @@ class HistoryAndReportsTest extends TestCase
 
     // ── Leftovers ──
 
-    public function test_reset_instruktur_is_a_no_op_and_the_root_answers_json()
+    public function test_reset_instruktur_is_gone_and_the_root_answers_json()
     {
         Sanctum::actingAs($this->pegawai(3));
-        $this->postJson('/api/resetInstruktur')->assertOk();
+        $this->postJson('/api/resetInstruktur')->assertNotFound();
 
         $this->get('/')->assertOk()->assertJsonPath('status', 'ok');
     }

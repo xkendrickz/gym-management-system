@@ -39,7 +39,7 @@ class PresensiKelasTest extends TestCase
             'jam'           => '07:00:00',
         ], 'id_jadwal_umum');
 
-        $jadwalHarian = DB::table('jadwal_harian')->insertGetId([
+        $jadwalHarian = $this->insertSession([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => Carbon::today()->toDateString(),
         ], 'id_jadwal_harian');

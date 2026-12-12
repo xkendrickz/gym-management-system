@@ -14,17 +14,48 @@
 	</div>
 
 	<template v-else>
-		<v-card class="table-card mb-4" rounded="xl">
+		<v-card v-for="section in sections" :key="section.label" class="table-card mb-4" rounded="xl">
 			<v-card-text class="pa-6">
-				<p class="section-label">🌅 MORNING CLASS (00:00 - 11:59)</p>
-				<ScheduleTable :groups="morningGroups" @delete="confirmDelete" />
-			</v-card-text>
-		</v-card>
-
-		<v-card class="table-card" rounded="xl">
-			<v-card-text class="pa-6">
-				<p class="section-label">🌆 EVENING CLASS (12:00 - 23:59)</p>
-				<ScheduleTable :groups="eveningGroups" @delete="confirmDelete" />
+				<p class="section-label">{{ section.label }}</p>
+				<div class="table-wrapper">
+					<table class="data-table">
+						<thead>
+							<tr>
+								<th>Hari</th>
+								<th>Jam</th>
+								<th>Kelas</th>
+								<th>Instruktur</th>
+								<th>Tarif</th>
+								<th>Aksi</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr v-if="section.items.length === 0">
+								<td colspan="6" class="empty-row">Tidak ada jadwal.</td>
+							</tr>
+							<!-- One row per weekly slot, so two slots of a class on one day both show -->
+							<tr v-for="item in section.items" :key="item.id_jadwal_umum">
+								<td>{{ namaHari(item.hari) }}</td>
+								<td>{{ jam(item.jam) }}</td>
+								<td>{{ item.nama_kelas }}</td>
+								<td>{{ item.nama_instruktur }}</td>
+								<td>{{ rupiah(item.tarif) }}</td>
+								<td>
+									<div class="action-btns">
+										<v-btn :to="{ name: 'mo.jadwalUmum.edit', params: { id: item.id_jadwal_umum } }"
+											icon variant="text" color="blue" size="small" aria-label="Ubah">
+											<v-icon size="18">mdi-pencil</v-icon>
+										</v-btn>
+										<v-btn icon variant="text" color="red" size="small" aria-label="Hapus"
+											@click="confirmDelete(item.id_jadwal_umum)">
+											<v-icon size="18">mdi-trash-can-outline</v-icon>
+										</v-btn>
+									</div>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</v-card-text>
 		</v-card>
 	</template>
@@ -33,7 +64,9 @@
 		<v-card rounded="xl" style="background: #111111; border: 1px solid rgba(255,255,255,0.06);">
 			<v-card-text class="pa-6">
 				<p style="color: #f1f5f9; font-weight: 700; margin-bottom: 8px;">Hapus Jadwal?</p>
-				<p style="color: #9ca3af; font-size: 0.875rem;">Tindakan ini tidak dapat dibatalkan.</p>
+				<p style="color: #9ca3af; font-size: 0.875rem;">
+					Kelas yang sudah lewat tetap tersimpan. Jika ada kelas mendatang yang sudah dibooking, liburkan dulu di Jadwal Harian.
+				</p>
 			</v-card-text>
 			<v-card-actions class="px-6 pb-6 pt-0">
 				<v-spacer />
@@ -46,9 +79,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, defineComponent, h } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import { jam, rupiah } from '@/lib/format'
 
 const toast = useToast()
 const jadwal = ref<any[]>([])
@@ -57,21 +91,20 @@ const deleteDialog = ref(false)
 const deleteLoading = ref(false)
 const toDeleteId = ref<number | null>(null)
 
-function groupBy(data: any[]) {
-	const groups: Record<string, any[]> = {}
-	data.forEach(item => {
-		const key = `${item.hari}-${item.nama_kelas}`
-		if (!groups[key]) groups[key] = []
-		groups[key].push(item)
-	})
-	return Object.values(groups)
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+const NAMA_HARI: Record<string, string> = {
+	monday: 'Senin', tuesday: 'Selasa', wednesday: 'Rabu', thursday: 'Kamis',
+	friday: 'Jumat', saturday: 'Sabtu', sunday: 'Minggu',
 }
+const namaHari = (hari: string) => NAMA_HARI[hari] ?? hari
 
-const morningGroups = computed(() => groupBy(jadwal.value.filter(i => i.jam < '12:00')))
-const eveningGroups = computed(() => groupBy(jadwal.value.filter(i => i.jam >= '12:00')))
+const sorted = computed(() => [...jadwal.value].sort((a, b) =>
+	DAYS.indexOf(a.hari) - DAYS.indexOf(b.hari) || String(a.jam).localeCompare(String(b.jam))))
 
-const formatDay = (date: string) =>
-	new Date(date).toLocaleDateString('id-ID', { weekday: 'long' }).toUpperCase()
+const sections = computed(() => [
+	{ label: '🌅 KELAS PAGI (00:00 - 11:59)', items: sorted.value.filter(i => i.jam < '12:00') },
+	{ label: '🌆 KELAS SORE (12:00 - 23:59)', items: sorted.value.filter(i => i.jam >= '12:00') },
+])
 
 onMounted(async () => {
 	try {
@@ -91,42 +124,8 @@ async function deleteJadwal() {
 		jadwal.value = jadwal.value.filter(j => j.id_jadwal_umum !== toDeleteId.value)
 		toast.success('Berhasil Hapus Jadwal!', { timeout: 2000 })
 		deleteDialog.value = false
-	} catch { toast.error('Gagal menghapus jadwal.', { timeout: 2000 }) }
-	finally { deleteLoading.value = false }
+	} catch (e: any) {
+		toast.error(e?.response?.data?.message ?? 'Gagal menghapus jadwal.', { timeout: 4000 })
+	} finally { deleteLoading.value = false }
 }
-
-const ScheduleTable = defineComponent({
-	props: { groups: Array },
-	emits: ['delete'],
-	setup(props, { emit }) {
-		return () => h('div', { class: 'table-wrapper' },
-			h('table', { class: 'data-table' }, [
-				h('thead', h('tr', [
-					h('th', 'Hari'), h('th', 'Jam'), h('th', 'Kelas'), h('th', 'Instruktur'), h('th', 'Aksi')
-				])),
-				h('tbody', (props.groups as any[]).length === 0
-					? [h('tr', h('td', { colspan: 5, class: 'empty-row' }, 'Tidak ada jadwal.'))]
-					: (props.groups as any[]).map(group =>
-						h('tr', { key: group[0].id_jadwal_umum }, [
-							h('td', formatDay(group[0].hari)),
-							h('td', group[0].jam),
-							h('td', group[0].nama_kelas),
-							h('td', group[0].nama_instruktur),
-							h('td', h('div', { class: 'action-btns' }, [
-								h('v-btn', {
-									to: { name: 'mo.jadwalUmum.edit', params: { id: group[0].id_jadwal_umum } },
-									icon: true, variant: 'text', color: 'blue', size: 'small'
-								}, h('v-icon', { size: 18 }, 'mdi-pencil')),
-								h('v-btn', {
-									icon: true, variant: 'text', color: 'red', size: 'small',
-									onClick: () => emit('delete', group[0].id_jadwal_umum)
-								}, h('v-icon', { size: 18 }, 'mdi-trash-can-outline'))
-							]))
-						])
-					)
-				)
-			])
-		)
-	}
-})
 </script>

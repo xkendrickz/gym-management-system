@@ -30,18 +30,17 @@ class JadwalHarianController extends Controller
             ->limit(1);
 
         return DB::table('jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
-            ->join('instruktur as jadwal_instruktur', 'jadwal_umum.id_instruktur', '=', 'jadwal_instruktur.id_instruktur')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
+            ->join('instruktur as jadwal_instruktur', 'jadwal_harian.id_instruktur', '=', 'jadwal_instruktur.id_instruktur')
             ->leftJoin('instruktur as pengganti', 'jadwal_harian.id_instruktur_pengganti', '=', 'pengganti.id_instruktur')
             ->select(
                 'jadwal_harian.id_jadwal_harian',
                 'jadwal_harian.hari',
-                'jadwal_umum.jam',
+                'jadwal_harian.jam',
                 'kelas.id_kelas',
                 'kelas.nama_kelas',
                 'kelas.tarif',
-                'jadwal_umum.id_instruktur',
+                'jadwal_harian.id_instruktur',
                 DB::raw('COALESCE(pengganti.nama_instruktur, jadwal_instruktur.nama_instruktur) as nama_instruktur'),
                 'jadwal_instruktur.nama_instruktur as nama_instruktur_jadwal',
                 'jadwal_harian.id_instruktur_pengganti',
@@ -75,7 +74,7 @@ class JadwalHarianController extends Controller
 
         $data = $query
             ->orderBy('jadwal_harian.hari')
-            ->orderBy('jadwal_umum.jam')
+            ->orderBy('jadwal_harian.jam')
             ->get()
             ->map(fn ($row) => $this->present($row));
 
@@ -108,6 +107,10 @@ class JadwalHarianController extends Controller
             ->where('jadwal_harian.id_jadwal_harian', $id)
             ->get()
             ->map(fn ($row) => $this->present($row));
+
+        if ($data->isEmpty()) {
+            return response()->json(['message' => 'Jadwal Harian tidak ditemukan.'], 404);
+        }
 
         return response()->json([
             'status' => 200,

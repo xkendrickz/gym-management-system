@@ -48,7 +48,7 @@ class SpecAuditTest extends TestCase
             'hari'          => 'monday',
             'jam'           => $jam,
         ], 'id_jadwal_umum');
-        $harian = DB::table('jadwal_harian')->insertGetId([
+        $harian = $this->insertSession([
             'id_jadwal_umum' => $umum,
             'hari'           => $date ?? Carbon::tomorrow()->toDateString(),
         ], 'id_jadwal_harian');
@@ -181,7 +181,7 @@ class SpecAuditTest extends TestCase
             'nama_member'   => 'Nama Baru',
             'alamat'        => 'Jl. Baru',
             'tanggal_lahir' => '1995-01-01',
-            'telepon'       => '0811',
+            'telepon'       => '081234567890',
             'email'         => 'baru@example.com',
         ])->assertOk()->assertJsonPath('data.nama_member', 'Nama Baru');
 

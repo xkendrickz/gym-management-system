@@ -16,12 +16,11 @@ class IzinController extends Controller
 
     public function index()
     {
-        $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_umum.jam',
+        $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_harian.jam',
                 'pegawai.nama_pegawai as diputuskan_oleh')
             ->join('instruktur', 'izin.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->leftJoin('pegawai', 'izin.decided_by', '=', 'pegawai.id_pegawai')
             ->orderBy('izin.konfirmasi')
             ->orderBy('izin.tanggal_izin', 'desc')

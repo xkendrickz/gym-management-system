@@ -6,6 +6,7 @@ use App\Http\Controllers\BookingGymController;
 use App\Http\Controllers\BookingKelasController;
 use App\Http\Controllers\DepositKelasController;
 use App\Http\Controllers\DepositRegulerController;
+use App\Http\Controllers\ExpiryController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\InstrukturController;
 use App\Http\Controllers\IzinController;
@@ -18,7 +19,6 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PresensiGymController;
 use App\Http\Controllers\PresensiInstrukturController;
 use App\Http\Controllers\PresensiKelasController;
-use App\Http\Controllers\ResetController;
 use Illuminate\Support\Facades\Route;
 
 // Roles (see App\Http\Middleware\EnsureRole):
@@ -30,6 +30,8 @@ Route::name('api.')->group(function () {
     // ── Public ──
     Route::post('loginAndroid', [AuthController::class, 'loginAndroid'])->name('loginAndroid');
     Route::post('loginWeb', [AuthController::class, 'loginWeb'])->name('loginWeb');
+    // Weekly schedule and prices for the app's guest screen (no personal data)
+    Route::get('jadwalPublik', [JadwalUmumController::class, 'publik'])->middleware('throttle:60,1')->name('jadwalPublik');
 
     Route::middleware('auth:sanctum')->group(function () {
 
@@ -89,10 +91,8 @@ Route::name('api.')->group(function () {
             Route::get('presensiKelas', [PresensiKelasController::class, 'index'])->name('presensiKelas.index');
             Route::get('cetakStruk/{id}', [PresensiKelasController::class, 'cetakStruk'])->name('cetakStruk');
 
-            Route::get('indexAktivasi', [ResetController::class, 'indexAktivasi'])->name('indexAktivasi');
-            Route::get('indexDeposit', [ResetController::class, 'indexDeposit'])->name('indexDeposit');
-            Route::post('resetMember', [ResetController::class, 'resetMember'])->name('resetMember');
-            Route::post('resetInstruktur', [ResetController::class, 'resetInstruktur'])->name('resetInstruktur');
+            Route::get('expiring', [ExpiryController::class, 'expiring'])->name('expiring');
+            Route::post('resetMember', [ExpiryController::class, 'expireNow'])->name('resetMember');
         });
 
         // ── Instruktur ──
@@ -107,8 +107,10 @@ Route::name('api.')->group(function () {
         // ── Member ──
         Route::middleware('role:member')->group(function () {
             Route::post('bookingGym', [BookingGymController::class, 'store'])->name('bookingGym.store');
+            Route::get('slotGym', [BookingGymController::class, 'slots'])->name('slotGym');
             Route::get('bookingGym/{id}', [BookingGymController::class, 'show'])->name('bookingGym.show');
-            Route::delete('bookingGym/{id_member}/{tanggal}', [BookingGymController::class, 'destroy'])->name('bookingGym.customDestroy');
+            Route::delete('bookingGym/{id}', [BookingGymController::class, 'destroy'])->name('bookingGym.destroy');
+            Route::delete('bookingGym/{id_member}/{tanggal}', [BookingGymController::class, 'destroyByDate'])->name('bookingGym.customDestroy');
             Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
             Route::get('bookingKelas/{id_member}', [BookingKelasController::class, 'show'])->name('bookingKelas.show');
             Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');

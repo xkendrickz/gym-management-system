@@ -41,7 +41,7 @@ class MembershipLifecycleTest extends TestCase
             'hari'          => 'monday',
             'jam'           => '09:00:00',
         ], 'id_jadwal_umum');
-        $harian = DB::table('jadwal_harian')->insertGetId([
+        $harian = $this->insertSession([
             'id_jadwal_umum' => $umum,
             'hari'           => $date,
         ], 'id_jadwal_harian');
@@ -114,14 +114,15 @@ class MembershipLifecycleTest extends TestCase
         Sanctum::actingAs($this->kasir());
         $ended = Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::yesterday()->toDateString()]);
 
-        $this->getJson('/api/indexAktivasi')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/expiring')->assertOk()->assertJsonCount(1, 'data.member')
+            ->assertJsonPath('data.member.0.sudah_berakhir', true);
 
         $this->postJson('/api/resetMember')
             ->assertOk()
             ->assertJsonPath('data.dinonaktifkan', 1);
 
         $this->assertSame(0, (int) $ended->fresh()->status);
-        $this->getJson('/api/indexAktivasi')->assertJsonCount(0, 'data');
+        $this->getJson('/api/expiring')->assertJsonPath('data.member.0.status', 0);
     }
 
     public function test_expiry_is_scheduled_nightly()

@@ -21,7 +21,7 @@ class PegawaiController extends Controller
     {
         $request->validate([
             'nama_pegawai'  => 'required|string|max:255',
-            'tanggal_lahir' => 'nullable|date',
+            'tanggal_lahir' => 'nullable|date|before:today|after:1900-01-01',
             'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
             'password'      => 'required|string|min:' . config('gym.auth.password_min'),
             'id_role'       => 'required|in:1,2,3',
@@ -54,7 +54,7 @@ class PegawaiController extends Controller
 
         $request->validate([
             'nama_pegawai'  => 'required|string|max:255',
-            'tanggal_lahir' => 'nullable|date',
+            'tanggal_lahir' => 'nullable|date|before:today|after:1900-01-01',
             'username'      => ['required', 'string', 'max:255', new UsernameAvailable('pegawai', $id)],
             'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
             'id_role'       => 'required|in:1,2,3',
@@ -87,8 +87,16 @@ class PegawaiController extends Controller
         return response()->json(['message' => 'Akun berhasil dihapus.']);
     }
 
-    public function profilePegawai($id)
+    /**
+     * A staff member's own profile; an admin may read anyone's.
+     */
+    public function profilePegawai(Request $request, $id)
     {
+        $user = $request->user();
+        if ((int) $user->id_role !== 1 && (int) $user->id_pegawai !== (int) $id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
+        }
+
         $pegawai = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
             ->findOrFail($id);
         return response()->json(['data' => $pegawai]);

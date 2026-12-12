@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\EmailAvailable;
 use App\Rules\UsernameAvailable;
 use App\Services\DepositService;
 use Illuminate\Http\Request;
@@ -31,9 +32,9 @@ class MemberController extends Controller
         $validated = $request->validate([
             'nama_member'   => 'required|string|max:255',
             'alamat'        => 'required|string',
-            'tanggal_lahir' => 'required|date',
-            'telepon'       => 'required|string|max:20',
-            'email'         => 'required|email|unique:member,email',
+            'tanggal_lahir' => 'required|date|before:today|after:1900-01-01',
+            'telepon'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 -]{5,19}$/'],
+            'email'         => ['required', 'email', 'max:255', new EmailAvailable()],
             'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
             'password'      => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
@@ -98,9 +99,9 @@ class MemberController extends Controller
         $validated = $request->validate([
             'nama_member'   => 'required|string|max:255',
             'alamat'        => 'required|string',
-            'tanggal_lahir' => 'required|date',
-            'telepon'       => 'required|string|max:20',
-            'email'         => 'required|email|unique:member,email,' . $member->id_member . ',id_member',
+            'tanggal_lahir' => 'required|date|before:today|after:1900-01-01',
+            'telepon'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 -]{5,19}$/'],
+            'email'         => ['required', 'email', 'max:255', new EmailAvailable($member->id_member)],
             'username'      => ['sometimes', 'required', 'string', 'max:255', new UsernameAvailable('member', $member->id_member)],
             'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);

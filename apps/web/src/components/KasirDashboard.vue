@@ -30,7 +30,7 @@ const navGroups = [
 	{
 		label: 'Lainnya',
 		items: [
-			{ name: 'kasir.reset', label: 'Reset', icon: 'mdi-refresh', route: 'kasir.reset' },
+			{ name: 'kasir.masaAktif', label: 'Masa Aktif & Paket', icon: 'mdi-calendar-alert', route: 'kasir.masaAktif' },
 		],
 	},
 ]

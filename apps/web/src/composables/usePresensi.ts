@@ -8,7 +8,9 @@ export function usePresensi(endpoint: string) {
   const loading = ref(true)
   const processingId = ref<number | null>(null)
 
-  onMounted(async () => {
+
+  async function load() {
+    loading.value = true
     try {
       const res = await api.get(`/${endpoint}`)
       bookings.value = res.data.data
@@ -17,21 +19,34 @@ export function usePresensi(endpoint: string) {
     } finally {
       loading.value = false
     }
-  })
+  }
 
-  async function markPresent(id: number, idKey: string, action: () => Promise<void>) {
+  async function markPresent(id: number, idKey: string, action: () => Promise<Record<string, unknown> | void>) {
     processingId.value = id
     try {
-      await action()
+      const changes = await action()
       const item = bookings.value.find((b) => b[idKey] === id)
-      if (item) item.status = 1
+      if (item) Object.assign(item, { status: 1 }, changes ?? {})
       toast.success('Presensi berhasil!', { timeout: 2000 })
-    } catch {
-      toast.error('Gagal mencatat presensi.', { timeout: 2000 })
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? 'Gagal mencatat presensi.', { timeout: 3000 })
     } finally {
       processingId.value = null
     }
   }
 
-  return { bookings, loading, processingId, markPresent }
+  async function run(id: number, action: () => Promise<void>, failMessage: string) {
+    processingId.value = id
+    try {
+      await action()
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? failMessage, { timeout: 3000 })
+    } finally {
+      processingId.value = null
+    }
+  }
+
+  onMounted(load)
+
+  return { bookings, loading, processingId, load, markPresent, run }
 }

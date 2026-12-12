@@ -32,6 +32,11 @@ class AuthController extends Controller
         foreach ($accounts as $userType => $model) {
             $user = $model::where('username', $request->username)->first();
             if ($user && Hash::check($request->password, $user->password)) {
+                // The app's staff screens are for the MO (and admin); the kasir works on the web
+                if ($user instanceof Pegawai && (int) $user->id_role === 3) {
+                    RateLimiter::clear($this->throttleKey($request));
+                    return response()->json(['message' => 'Kasir menggunakan portal web, bukan aplikasi.'], 403);
+                }
                 return $this->loggedIn($request, $user, $userType, 'mobile');
             }
         }

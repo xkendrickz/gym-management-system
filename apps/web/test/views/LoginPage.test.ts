@@ -32,6 +32,13 @@ describe('LoginPage', () => {
     await router.isReady()
   })
 
+  it('NFR-SEC-06 shows no account names or passwords', () => {
+    const wrapper = mount(LoginPage, {
+      global: { plugins: [router, createPinia()] },
+    })
+    expect(wrapper.text()).not.toMatch(/admin123|mo123|kasir123|Demo Credentials/i)
+  })
+
   it('renders login form', () => {
     const wrapper = mount(LoginPage, {
       global: { plugins: [router, createPinia()] },
