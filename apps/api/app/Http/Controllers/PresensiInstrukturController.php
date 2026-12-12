@@ -38,6 +38,11 @@ class PresensiInstrukturController extends Controller
         ]);
     }
 
+    /**
+     * The MO records when a session started and ended, once, on the session
+     * date. Lateness is stored on the row and credited to the instructor who
+     * taught: the substitute when the session is Digantikan (BR-22).
+     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -46,44 +51,39 @@ class PresensiInstrukturController extends Controller
             'selesai_kelas'    => 'required|date_format:H:i|after:mulai_kelas',
         ]);
 
-        $jadwal = DB::table('jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->where('jadwal_harian.id_jadwal_harian', $validated['id_jadwal_harian'])
-            ->select('jadwal_harian.hari', 'jadwal_umum.jam', 'jadwal_umum.id_instruktur')
-            ->first();
+        return DB::transaction(function () use ($validated) {
+            DB::table('jadwal_harian')->where('id_jadwal_harian', $validated['id_jadwal_harian'])->lockForUpdate()->first();
+            $session = app(ScheduleService::class)->find((int) $validated['id_jadwal_harian']);
 
-        if (DB::table('presensi_instruktur')->where('id_jadwal_harian', $validated['id_jadwal_harian'])->exists()) {
-            return response()->json(['message' => 'Presensi instruktur untuk jadwal ini sudah dicatat.'], 409);
-        }
-
-        // The columns are timestamps, so anchor the H:i times to the class date
-        $tanggal   = Carbon::parse($jadwal->hari)->toDateString();
-        $mulai     = Carbon::parse("{$tanggal} {$validated['mulai_kelas']}");
-        $selesai   = Carbon::parse("{$tanggal} {$validated['selesai_kelas']}");
-        $jadwalJam = Carbon::parse("{$tanggal} {$jadwal->jam}");
-
-        $terlambat = $mulai->greaterThan($jadwalJam) ? (int) $jadwalJam->diffInMinutes($mulai) : 0;
-
-        $presensi = DB::transaction(function () use ($validated, $mulai, $selesai, $terlambat, $jadwal) {
-            $presensi = PresensiInstruktur::create([
-                'id_jadwal_harian' => $validated['id_jadwal_harian'],
-                'mulai_kelas'      => $mulai,
-                'selesai_kelas'    => $selesai,
-            ]);
-
-            if ($terlambat > 0) {
-                DB::table('instruktur')->where('id_instruktur', $jadwal->id_instruktur)
-                    ->increment('waktu_terlambat', $terlambat);
+            if ((int) $session->status === ScheduleService::LIBUR) {
+                return response()->json(['message' => 'Kelas ini diliburkan.'], 400);
+            }
+            if (Carbon::parse($session->hari)->toDateString() !== Carbon::today()->toDateString()) {
+                return response()->json(['message' => 'Presensi instruktur hanya bisa dicatat pada hari kelas.'], 400);
+            }
+            if (DB::table('presensi_instruktur')->where('id_jadwal_harian', $session->id_jadwal_harian)->exists()) {
+                return response()->json(['message' => 'Presensi instruktur untuk jadwal ini sudah dicatat.'], 409);
             }
 
-            return $presensi;
+            // The columns are timestamps, so anchor the H:i times to the class date
+            $tanggal   = Carbon::parse($session->hari)->toDateString();
+            $mulai     = Carbon::parse("{$tanggal} {$validated['mulai_kelas']}");
+            $selesai   = Carbon::parse("{$tanggal} {$validated['selesai_kelas']}");
+            $jadwalJam = ScheduleService::startsAt($session);
+            $terlambat = $mulai->greaterThan($jadwalJam) ? (int) $jadwalJam->diffInMinutes($mulai) : 0;
+
+            $presensi = PresensiInstruktur::create([
+                'id_jadwal_harian' => $session->id_jadwal_harian,
+                'id_instruktur'    => ScheduleService::teacher($session),
+                'mulai_kelas'      => $mulai,
+                'selesai_kelas'    => $selesai,
+                'terlambat_menit'  => $terlambat,
+            ]);
+
+            return response()->json([
+                'message' => 'Presensi Instruktur berhasil dicatat.',
+                'data'    => $presensi,
+            ], 201);
         });
-
-        $presensi->terlambat_menit = $terlambat;
-
-        return response()->json([
-            'message' => 'Presensi Instruktur berhasil dicatat.',
-            'data'    => $presensi,
-        ], 201);
     }
 }

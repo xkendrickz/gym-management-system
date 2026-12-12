@@ -143,7 +143,7 @@ class InstrukturTest extends TestCase
              ->assertStatus(200)
              ->assertJsonPath('success', true);
 
-        $this->assertDatabaseMissing('instruktur', [
+        $this->assertSoftDeleted('instruktur', [
             'id_instruktur' => $instruktur->id_instruktur,
         ]);
     }

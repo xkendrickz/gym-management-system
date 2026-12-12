@@ -20,7 +20,7 @@ class BookingKelasController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'id_member'        => $user instanceof Member ? 'nullable' : 'required|exists:member,id_member',
+            'id_member'        => $user instanceof Member ? 'nullable' : 'required|exists:member,id_member,deleted_at,NULL',
             'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
         ]);
 

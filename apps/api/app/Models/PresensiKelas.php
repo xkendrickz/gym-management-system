@@ -23,5 +23,9 @@ class PresensiKelas extends Model
         'id_booking_kelas',
 		'no_struk',
 		'tanggal',
+		'harga',
+		'sisa_deposit_reguler',
+		'sisa_paket',
+		'berlaku_sampai',
     ];
 }

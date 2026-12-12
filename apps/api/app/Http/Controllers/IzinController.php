@@ -67,7 +67,7 @@ class IzinController extends Controller
     {
         $request->validate([
             'konfirmasi'              => 'nullable|in:1,2',
-            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur',
+            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur,deleted_at,NULL',
         ]);
 
         Izin::findOrFail($id);

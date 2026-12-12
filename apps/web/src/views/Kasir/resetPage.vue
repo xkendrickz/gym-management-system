@@ -1,15 +1,11 @@
 <template>
 	<div class="page-header">
 		<h2 class="page-title">Reset & Expired</h2>
-		<p class="page-subtitle">Kelola status kadaluarsa member dan instruktur</p>
+		<p class="page-subtitle">Member dinonaktifkan otomatis setiap malam; tombol ini menjalankannya sekarang</p>
 	</div>
 
 	<!-- Action buttons -->
 	<div class="d-flex gap-3 mb-6">
-		<v-btn :loading="loadingReset1" rounded="lg" class="reset-btn-danger" prepend-icon="mdi-refresh"
-			@click="resetInstruktur">
-			Reset Terlambat Instruktur
-		</v-btn>
 		<v-btn :loading="loadingReset2" rounded="lg" class="reset-btn-danger" prepend-icon="mdi-account-off"
 			@click="resetMember">
 			Deaktivasi Member Expired
@@ -90,7 +86,6 @@ const toast = useToast()
 const aktivasi = ref<any[]>([])
 const deposit = ref<any[]>([])
 const loading = ref(true)
-const loadingReset1 = ref(false)
 const loadingReset2 = ref(false)
 
 async function loadData() {
@@ -107,7 +102,7 @@ async function loadData() {
 
 onMounted(loadData)
 
-async function runReset(endpoint: string, loadingRef: typeof loadingReset1, msg: string) {
+async function runReset(endpoint: string, loadingRef: typeof loadingReset2, msg: string) {
     loadingRef.value = true
     try {
         await api.post(`/${endpoint}`)
@@ -117,6 +112,5 @@ async function runReset(endpoint: string, loadingRef: typeof loadingReset1, msg:
     finally { loadingRef.value = false }
 }
 
-const resetInstruktur = () => runReset('resetInstruktur', loadingReset1, 'Berhasil Reset Waktu Terlambat Instruktur!')
 const resetMember = () => runReset('resetMember', loadingReset2, 'Member yang masa aktifnya habis sudah dinonaktifkan.')
 </script>

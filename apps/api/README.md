@@ -81,21 +81,29 @@ php artisan app:create-admin
 
 For local development only, `SEED_DEMO=true php artisan db:seed` creates demo `admin`, `mo` and `kasir` accounts (see `database/seeders/PegawaiSeeder.php`). Never set `SEED_DEMO` in production.
 
+## Scheduled Jobs
+
+| Command | When (WIB) | What it does |
+|---|---|---|
+| `members:expire` | Every day at 00:05 | Deactivates members whose `masa_aktif` ended before today |
+| `jadwal:generate` | Every Sunday at 00:10 | Creates the coming week's sessions from the weekly schedule; existing ones are kept |
+
+On Railway, add a cron service with the schedule `* * * * *` that runs `php artisan schedule:run`.
+
 ## Project Structure
 ```
 app/
 ├── Http/
 │   └── Controllers/     # API controllers
 ├── Models/              # Eloquent models
-│   ├── Pegawai.php
-│   ├── Member.php
-│   ├── Instruktur.php
-│   └── ...
+├── Services/            # Business rules: membership, deposits, bookings, schedule, leave
+config/gym.php           # Prices, bonus rule, package sizes, capacities, gym slots
 database/
 ├── migrations/          # Database schema
 └── seeders/             # Default data
 routes/
-└── api.php              # API routes
+├── api.php              # API routes
+└── console.php          # Commands and the schedule
 ```
 
 ## Running Tests

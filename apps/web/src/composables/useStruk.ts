@@ -67,7 +67,7 @@ export function useStruk() {
                         <p class="label">Kelas</p><p class="value">${data.nama_kelas}</p>
                         <p class="label">Instruktur</p><p class="value">${data.nama_instruktur}</p>
                         ${
-                          data.jenis === 'Reguler'
+                          String(data.jenis).toLowerCase() === 'reguler'
                             ? `<p class="label">Tarif</p><p class="value">Rp ${data.tarif}</p>
                                <p class="label">Sisa Deposit</p><p class="value">${data.sisa_deposit_reguler}</p>`
                             : `<p class="label">Sisa Deposit Paket</p><p class="value">${data.sisa_deposit_paket}x</p>

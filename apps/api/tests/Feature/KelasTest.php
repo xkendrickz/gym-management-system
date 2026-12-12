@@ -79,7 +79,7 @@ class KelasTest extends TestCase
         $this->deleteJson("/api/kelas/{$kelas->id_kelas}")
              ->assertStatus(200);
 
-        $this->assertDatabaseMissing('kelas', ['id_kelas' => $kelas->id_kelas]);
+        $this->assertSoftDeleted('kelas', ['id_kelas' => $kelas->id_kelas]);
     }
 
     public function test_unauthenticated_user_cannot_access_kelas()

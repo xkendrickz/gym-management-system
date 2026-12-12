@@ -126,7 +126,7 @@ class JadwalHarianController extends Controller
         $statuses = ['Libur' => ScheduleService::LIBUR, 'Digantikan' => ScheduleService::DIGANTIKAN, 'Normal' => ScheduleService::NORMAL];
         $request->validate([
             'status'                  => ['required', Rule::in(array_merge(array_keys($statuses), ['0', '1', '2', 0, 1, 2]))],
-            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur',
+            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur,deleted_at,NULL',
         ]);
 
         $status = $statuses[$request->status] ?? (int) $request->status;

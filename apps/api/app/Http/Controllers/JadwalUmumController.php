@@ -2,19 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JadwalUmum;
+use App\Services\BookingService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\JadwalUmum;
+use Illuminate\Validation\Rule;
 
 class JadwalUmumController extends Controller
 {
+    private const DAYS = 'monday,tuesday,wednesday,thursday,friday,saturday,sunday';
+
     public function index()
     {
         $data = DB::table('jadwal_umum')
             ->select('jadwal_umum.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'kelas.tarif')
             ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->whereNull('jadwal_umum.deleted_at')
             ->orderBy('jadwal_umum.hari', 'asc')
+            ->orderBy('jadwal_umum.jam', 'asc')
             ->get();
 
         return response()->json([
@@ -24,14 +31,49 @@ class JadwalUmumController extends Controller
         ]);
     }
 
+    private function rules(): array
+    {
+        return [
+            'hari'          => 'required|in:' . self::DAYS,
+            'id_kelas'      => ['required', Rule::exists('kelas', 'id_kelas')->whereNull('deleted_at')],
+            'id_instruktur' => ['required', Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
+            'jam'           => 'required|date_format:H:i,H:i:s',
+        ];
+    }
+
+    /**
+     * An instructor cannot teach two weekly slots at the same day and time.
+     */
+    private function clashes(array $data, ?int $ignoreId = null): bool
+    {
+        return JadwalUmum::where('id_instruktur', $data['id_instruktur'])
+            ->where('hari', $data['hari'])
+            ->where('jam', $data['jam'])
+            ->when($ignoreId, fn ($q) => $q->where('id_jadwal_umum', '!=', $ignoreId))
+            ->exists();
+    }
+
+    private function normalise(array $data): array
+    {
+        $data['jam'] = Carbon::parse($data['jam'])->format('H:i:s');
+        return $data;
+    }
+
+    private function clashResponse()
+    {
+        return response()->json([
+            'message' => 'Instruktur sudah memiliki jadwal pada hari dan jam tersebut.',
+            'errors'  => ['jam' => ['Instruktur sudah memiliki jadwal pada hari dan jam tersebut.']],
+        ], 422);
+    }
+
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'hari'          => 'required|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
-            'id_kelas'      => 'required|exists:kelas,id_kelas',
-            'id_instruktur' => 'required|exists:instruktur,id_instruktur',
-            'jam'           => 'required|date_format:H:i',
-        ]);
+        $validated = $this->normalise($request->validate($this->rules()));
+
+        if ($this->clashes($validated)) {
+            return $this->clashResponse();
+        }
 
         $jadwal = JadwalUmum::create($validated);
 
@@ -48,19 +90,33 @@ class JadwalUmumController extends Controller
             ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
             ->where('jadwal_umum.id_jadwal_umum', $id)
-            ->firstOrFail();
+            ->whereNull('jadwal_umum.deleted_at')
+            ->first();
+
+        if (!$jadwal) {
+            return response()->json(['message' => 'Jadwal Umum tidak ditemukan.'], 404);
+        }
 
         return response()->json(['data' => $jadwal]);
     }
 
+    /**
+     * Change the day, time, class or instructor of a weekly slot. Sessions
+     * already generated keep their date and time.
+     */
     public function update(Request $request, $id)
     {
         $jadwal = JadwalUmum::findOrFail($id);
 
-        $validated = $request->validate([
-            'hari' => 'required|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
-            'jam'  => 'required|date_format:H:i',
-        ]);
+        $rules = $this->rules();
+        $rules['id_kelas'][0] = 'sometimes';
+        $rules['id_instruktur'][0] = 'sometimes';
+        $validated = $this->normalise($request->validate($rules));
+        $validated += ['id_kelas' => $jadwal->id_kelas, 'id_instruktur' => $jadwal->id_instruktur];
+
+        if ($this->clashes($validated, (int) $id)) {
+            return $this->clashResponse();
+        }
 
         $jadwal->update($validated);
 
@@ -70,10 +126,41 @@ class JadwalUmumController extends Controller
         ]);
     }
 
+    /**
+     * Remove a weekly slot. Its past sessions stay as history. Upcoming
+     * sessions with bookings must be set Libur first, which refunds them;
+     * upcoming sessions without bookings are removed with the slot.
+     */
     public function destroy($id)
     {
         $jadwal = JadwalUmum::findOrFail($id);
-        $jadwal->delete();
+        $today = Carbon::today()->toDateString();
+
+        $booked = DB::table('jadwal_harian')
+            ->join('booking_kelas', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
+            ->where('jadwal_harian.id_jadwal_umum', $id)
+            ->where('jadwal_harian.hari', '>=', $today)
+            ->where('booking_kelas.status', BookingService::KELAS_BOOKED)
+            ->exists();
+
+        if ($booked) {
+            return response()->json([
+                'message' => 'Jadwal ini masih punya kelas mendatang yang sudah dibooking. Liburkan kelas tersebut dulu agar deposit member dikembalikan.',
+            ], 409);
+        }
+
+        DB::transaction(function () use ($jadwal, $id, $today) {
+            $upcoming = DB::table('jadwal_harian')
+                ->where('id_jadwal_umum', $id)
+                ->where('hari', '>=', $today)
+                ->whereNotExists(fn ($q) => $q->from('booking_kelas')->whereColumn('booking_kelas.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian'))
+                ->whereNotExists(fn ($q) => $q->from('izin')->whereColumn('izin.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian'))
+                ->whereNotExists(fn ($q) => $q->from('presensi_instruktur')->whereColumn('presensi_instruktur.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian'))
+                ->pluck('id_jadwal_harian');
+
+            DB::table('jadwal_harian')->whereIn('id_jadwal_harian', $upcoming)->delete();
+            $jadwal->delete();
+        });
 
         return response()->json(['message' => 'Jadwal Umum berhasil dihapus.']);
     }
