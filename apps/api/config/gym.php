@@ -61,4 +61,21 @@ return [
         'capacity' => 10,
     ],
 
+    'booking' => [
+        // Members can book the gym and classes up to this many days ahead (Q-4)
+        'days_ahead' => 7,
+    ],
+
+    'expiring' => [
+        // The kasir's list shows memberships and packages that end within
+        // this many days, and those that ended in the last lookback_days
+        'days'          => 7,
+        'lookback_days' => 30,
+    ],
+
+    'input' => [
+        // Largest amount accepted for a tarif or a top-up, in rupiah
+        'max_amount' => 1000000000,
+    ],
+
 ];

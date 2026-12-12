@@ -31,6 +31,30 @@ class JadwalUmumController extends Controller
         ]);
     }
 
+    /**
+     * The weekly schedule and class prices for guests of the app, without
+     * logging in (Q-7). Only public facts: no ids of people, no bookings.
+     */
+    public function publik()
+    {
+        $order = array_flip(explode(',', self::DAYS));
+
+        $data = DB::table('jadwal_umum')
+            ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
+            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->whereNull('jadwal_umum.deleted_at')
+            ->select('jadwal_umum.hari', 'jadwal_umum.jam', 'kelas.nama_kelas', 'kelas.tarif', 'instruktur.nama_instruktur')
+            ->get()
+            ->sortBy(fn ($row) => sprintf('%d %s', $order[$row->hari] ?? 9, $row->jam))
+            ->values()
+            ->map(function ($row) {
+                $row->tarif = (float) $row->tarif;
+                return $row;
+            });
+
+        return response()->json(['message' => 'Jadwal Umum', 'data' => $data]);
+    }
+
     private function rules(): array
     {
         return [

@@ -10,7 +10,7 @@
 				<div class="form-grid">
 					<div>
 						<p class="field-label">Tahun</p>
-						<v-select v-model="form.tahun" :items="dropdown" placeholder="Pilih tahun" variant="outlined"
+						<v-select v-model="form.tahun" :items="dropdown.years" item-title="year" item-value="year" placeholder="Pilih tahun" variant="outlined"
 							density="comfortable" color="orange" bg-color="#1a1a1a" />
 					</div>
 				</div>
@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import { useLaporan } from '@/composables/useLaporan'
+import { rupiah } from '@/lib/format'
 
 const { form, dropdown, loading, cetak } = useLaporan(
 	'dropdownPendapatan',
@@ -36,8 +37,8 @@ const { form, dropdown, loading, cetak } = useLaporan(
 			`LAPORAN PENDAPATAN — ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,
 			['Bulan', 'Aktivasi', 'Deposit', 'Total'],
-			data.map((i: any) => [i.nama_bulan, i.total_aktivasi, i.total_deposit, i.total_bulanan]),
-			['TOTAL', String(total_tahunan)]
+			data.map((i: any) => [i.nama_bulan, rupiah(i.total_aktivasi), rupiah(i.total_deposit), rupiah(i.total_bulanan)]),
+			['TOTAL', rupiah(total_tahunan)]
 		)
 	},
 	false  // ← no bulan needed

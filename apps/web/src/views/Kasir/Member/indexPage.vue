@@ -52,8 +52,8 @@
 							</td>
 							<td>{{ item.telepon ?? '—' }}</td>
 							<td>{{ item.email ?? '—' }}</td>
-							<td>{{ item.tanggal_lahir ?? '—' }}</td>
-							<td>{{ item.tanggal_daftar ?? '—' }}</td>
+							<td>{{ tanggal(item.tanggal_lahir) }}</td>
+							<td>{{ tanggal(item.tanggal_daftar) }}</td>
 							<td>
 								<div class="action-btns">
 									<v-btn :to="{ name: 'kasir.member.edit', params: { id: item.id_member } }" icon
@@ -105,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+import { tanggal } from '@/lib/format'
 import { useToast } from 'vue-toastification'
 import { useTable } from '@/composables/useTable'
 import api from '@/lib/axios'

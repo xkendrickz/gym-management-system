@@ -17,7 +17,7 @@ class DepositRegulerController extends Controller
         $validated = $request->validate([
             'id_member'  => 'required|exists:member,id_member,deleted_at,NULL',
             'id_pegawai' => 'nullable|exists:pegawai,id_pegawai',
-            'deposit'    => 'required|numeric|min:1',
+            'deposit'    => 'required|numeric|multiple_of:1|min:1|max:' . config('gym.input.max_amount'),
         ]);
 
         $result = $this->deposits->topUp(

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Rupiah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,27 +13,37 @@ class HistoryController extends Controller
         $this->abortUnlessSelf($request, $id);
 
         $aktivasi = DB::table('aktivasi')
-            ->select(DB::raw("'Aktivasi' as nama_aktivitas"), 'tanggal_aktivasi as tanggal',
-                DB::raw("CONCAT('Rp.', harga) as harga"), DB::raw('NULL as kelas'))
+            ->select(DB::raw("'Aktivasi' as nama_aktivitas"), 'no_struk', 'tanggal_aktivasi as tanggal',
+                'harga as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'))
             ->where('id_member', $id);
 
         $depositKelas = DB::table('deposit_paket')
             ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
-            ->select(DB::raw("'Deposit Paket' as nama_aktivitas"), 'deposit_paket.tanggal',
-                DB::raw("CONCAT(deposit_paket.deposit, '(Rp.', deposit_paket.harga, ')') as harga"),
-                'kelas.nama_kelas as kelas')
+            ->select(DB::raw("'Deposit Paket' as nama_aktivitas"), 'deposit_paket.no_struk', 'deposit_paket.tanggal',
+                'deposit_paket.harga as nominal', 'deposit_paket.deposit as sesi', 'kelas.nama_kelas as kelas')
             ->where('deposit_paket.id_member', $id);
 
         $depositReguler = DB::table('deposit_reguler')
-            ->select(DB::raw("'Deposit Reguler' as nama_aktivitas"), 'tanggal',
-                DB::raw("CONCAT('Rp.', deposit) as harga"), DB::raw('NULL as kelas'))
+            ->select(DB::raw("'Deposit Reguler' as nama_aktivitas"), 'no_struk', 'tanggal',
+                'deposit as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'))
             ->where('id_member', $id);
 
+        // UNION ALL: two top-ups of the same amount on one day are two rows
         $data = $aktivasi
-            ->union($depositKelas)
-            ->union($depositReguler)
+            ->unionAll($depositKelas)
+            ->unionAll($depositReguler)
             ->orderBy('tanggal', 'desc')
-            ->get();
+            ->orderBy('no_struk', 'desc')
+            ->get()
+            ->map(function ($row) {
+                $row->nominal = (float) $row->nominal;
+                $row->sesi = $row->sesi === null ? null : (int) $row->sesi;
+                // Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)"
+                $row->harga = $row->sesi === null
+                    ? Rupiah::format($row->nominal)
+                    : "{$row->sesi} sesi (" . Rupiah::format($row->nominal) . ')';
+                return $row;
+            });
 
         return response()->json([
             'status' => 200,
@@ -56,8 +67,7 @@ class HistoryController extends Controller
 
         $kelass = DB::table('booking_kelas')
             ->join('jadwal_harian', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->select(
                 DB::raw("'Kelas' as nama_aktivitas"),
                 'jadwal_harian.hari as tanggal',
@@ -67,7 +77,7 @@ class HistoryController extends Controller
             )
             ->where('booking_kelas.id_member', $id);
 
-        $data = $gyms->union($kelass)->orderBy('tanggal', 'desc')->get();
+        $data = $gyms->unionAll($kelass)->orderBy('tanggal', 'desc')->get();
 
         return response()->json([
             'status' => 200,
@@ -82,8 +92,7 @@ class HistoryController extends Controller
         // Sessions this instructor taught, with minutes late per session
         $presensis = DB::table('presensi_instruktur')
             ->join('jadwal_harian', 'presensi_instruktur.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->select('kelas.nama_kelas', 'jadwal_harian.hari',
                 'presensi_instruktur.mulai_kelas', 'presensi_instruktur.selesai_kelas',
                 'presensi_instruktur.terlambat_menit',
@@ -92,8 +101,7 @@ class HistoryController extends Controller
 
         $izins = DB::table('izin')
             ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->select('kelas.nama_kelas', 'jadwal_harian.hari',
                 DB::raw('NULL as mulai_kelas'), DB::raw('NULL as selesai_kelas'),
                 DB::raw('NULL as terlambat_menit'),
@@ -101,7 +109,7 @@ class HistoryController extends Controller
             ->where('izin.id_instruktur', $id)
             ->where('izin.konfirmasi', 1);
 
-        $data = $presensis->union($izins)->orderBy('hari', 'desc')->get();
+        $data = $presensis->unionAll($izins)->orderBy('hari', 'desc')->get();
 
         return response()->json([
             'status' => 200,

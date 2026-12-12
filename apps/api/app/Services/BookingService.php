@@ -57,6 +57,7 @@ class BookingService
         if ($date->lt(Carbon::today())) {
             throw new BusinessRuleException('Tanggal booking sudah lewat.');
         }
+        $this->assertWithinHorizon($date);
         if (Carbon::parse($date->toDateString() . ' ' . $slotTime)->lte(Carbon::now())) {
             throw new BusinessRuleException('Slot waktu ini sudah dimulai.');
         }
@@ -92,6 +93,45 @@ class BookingService
 
             return DB::table('booking_gym')->where('id_booking_gym', $id)->first();
         });
+    }
+
+    /**
+     * Bookings open at most gym.booking.days_ahead days ahead (Q-4).
+     */
+    private function assertWithinHorizon(Carbon $date): void
+    {
+        $days = (int) config('gym.booking.days_ahead');
+        if ($date->copy()->startOfDay()->gt(Carbon::today()->addDays($days))) {
+            throw new BusinessRuleException("Booking hanya bisa dilakukan paling lama {$days} hari sebelumnya.");
+        }
+    }
+
+    /**
+     * The gym slots of a day with how many places are taken (BR-11, BR-12).
+     *
+     * @return array<int, array{slot_waktu:string, terisi:int, kapasitas:int, tersedia:bool}>
+     */
+    public function gymSlots(string $tanggal): array
+    {
+        $date = Carbon::parse($tanggal)->toDateString();
+        $taken = DB::table('booking_gym')
+            ->where('tanggal', $date)
+            ->where('status', '!=', self::GYM_CANCELLED)
+            ->groupBy('slot_waktu')
+            ->select('slot_waktu', DB::raw('COUNT(*) as terisi'))
+            ->pluck('terisi', 'slot_waktu');
+        $capacity = (int) config('gym.gym.capacity');
+
+        return array_map(function (string $slot) use ($date, $taken, $capacity) {
+            $terisi = (int) ($taken[$slot] ?? 0);
+            $started = Carbon::parse("{$date} {$slot}")->lte(Carbon::now());
+            return [
+                'slot_waktu' => $slot,
+                'terisi'     => $terisi,
+                'kapasitas'  => $capacity,
+                'tersedia'   => !$started && $terisi < $capacity,
+            ];
+        }, config('gym.gym.slots'));
     }
 
     /**
@@ -142,6 +182,7 @@ class BookingService
             if (ScheduleService::startsAt($session)->lte(Carbon::now())) {
                 throw new BusinessRuleException('Jadwal kelas sudah lewat.');
             }
+            $this->assertWithinHorizon(Carbon::parse($session->hari));
 
             $active = DB::table('booking_kelas')
                 ->where('id_jadwal_harian', $idJadwalHarian)

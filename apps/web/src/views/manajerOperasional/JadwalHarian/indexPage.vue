@@ -2,7 +2,7 @@
 	<div class="page-header">
 		<div>
 			<h2 class="page-title">Jadwal Harian</h2>
-			<p class="page-subtitle">Jadwal kelas minggu ini</p>
+			<p class="page-subtitle">Jadwal kelas 7 hari ke depan. Generate membuat jadwal 7 hari berikutnya; menjalankannya lagi tidak menambah jadwal ganda.</p>
 		</div>
 		<div class="d-flex align-center gap-3">
 			<v-text-field v-model="search" prepend-inner-icon="mdi-magnify" placeholder="Cari kelas..."
@@ -41,7 +41,7 @@
 							</tr>
 							<tr v-for="item in morningRows" :key="item.id_jadwal_harian">
 								<td>{{ formatDay(item.hari) }}</td>
-								<td>{{ item.jam }}</td>
+								<td>{{ jam(item.jam) }}</td>
 								<td>{{ item.nama_kelas }}</td>
 								<td>
 									{{ item.nama_instruktur }}
@@ -92,7 +92,7 @@
 							</tr>
 							<tr v-for="item in eveningRows" :key="item.id_jadwal_harian">
 								<td>{{ formatDay(item.hari) }}</td>
-								<td>{{ item.jam }}</td>
+								<td>{{ jam(item.jam) }}</td>
 								<td>{{ item.nama_kelas }}</td>
 								<td>
 									{{ item.nama_instruktur }}
@@ -125,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import { jam } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'

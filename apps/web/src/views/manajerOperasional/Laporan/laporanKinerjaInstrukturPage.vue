@@ -10,7 +10,7 @@
 				<div class="form-grid">
 					<div>
 						<p class="field-label">Bulan</p>
-						<v-select v-model="form.bulan" :items="dropdown.months" item-title="month" item-value="month"
+						<v-select v-model="form.bulan" :items="dropdown.months" item-title="nama_bulan" item-value="month"
 							placeholder="Pilih bulan" variant="outlined" density="comfortable" color="orange"
 							bg-color="#1a1a1a" />
 					</div>

@@ -36,7 +36,7 @@
 						<tr v-for="item in filtered" :key="item.id_instruktur">
 							<td class="font-weight-medium">{{ item.nama_instruktur }}</td>
 							<td>{{ item.username ?? '—' }}</td>
-							<td>{{ item.tanggal_lahir ?? '—' }}</td>
+							<td>{{ tanggal(item.tanggal_lahir) }}</td>
 							<td>
 								<div class="action-btns">
 									<v-btn :to="{ name: 'admin.instruktur.edit', params: { id: item.id_instruktur } }"
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { tanggal } from '@/lib/format'
 import { useTable } from '@/composables/useTable'
 
 const { items, search, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =

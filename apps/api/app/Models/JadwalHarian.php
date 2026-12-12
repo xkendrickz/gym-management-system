@@ -22,5 +22,8 @@ class JadwalHarian extends Model
 		'hari',
 		'status',
 		'id_instruktur_pengganti',
+		'id_kelas',
+		'id_instruktur',
+		'jam',
     ];
 }

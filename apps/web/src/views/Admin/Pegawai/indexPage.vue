@@ -42,7 +42,7 @@
                                     {{ ({ 1: 'Admin', 2: 'Manajer Operasional', 3: 'Kasir' } as Record<number, string>)[item.id_role] }}
                                 </v-chip>
                             </td>
-                            <td>{{ item.tanggal_lahir ?? '—' }}</td>
+                            <td>{{ tanggal(item.tanggal_lahir) }}</td>
                             <td>
                                 <div class="action-btns">
                                     <v-btn :to="{ name: 'admin.pegawai.edit', params: { id: item.id_pegawai } }" icon
@@ -87,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import { tanggal } from '@/lib/format'
 import { useTable } from '@/composables/useTable'
 
 const { search, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =

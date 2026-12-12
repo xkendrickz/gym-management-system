@@ -30,9 +30,9 @@
 							</tr>
 							<tr v-for="item in confirmed" :key="item.id_izin">
 								<td>{{ item.nama_instruktur }}</td>
-								<td>{{ item.nama_kelas }} {{ item.jam }}</td>
+								<td>{{ item.nama_kelas }} {{ jam(item.jam) }}</td>
 								<td>{{ item.detail_izin }}</td>
-								<td>{{ item.tanggal_izin }}</td>
+								<td>{{ tanggal(item.tanggal_izin) }}</td>
 								<td>
 									<span v-if="item.konfirmasi === 1" class="status-badge status-active">Dikonfirmasi</span>
 									<span v-else class="status-badge status-pending">Ditolak</span>
@@ -66,9 +66,9 @@
 							</tr>
 							<tr v-for="item in unconfirmed" :key="item.id_izin">
 								<td>{{ item.nama_instruktur }}</td>
-								<td>{{ item.nama_kelas }} {{ item.jam }}</td>
+								<td>{{ item.nama_kelas }} {{ jam(item.jam) }}</td>
 								<td>{{ item.detail_izin }}</td>
-								<td>{{ item.tanggal_izin }}</td>
+								<td>{{ tanggal(item.tanggal_izin) }}</td>
 								<td style="min-width: 180px;">
 									<!-- Empty: the class is cancelled (Libur) and bookings are refunded -->
 									<v-select v-model="pengganti[item.id_izin]" :items="instruktur.filter(i => i.id_instruktur !== item.id_instruktur)"
@@ -95,6 +95,7 @@
 </template>
 
 <script setup lang="ts">
+import { jam, tanggal } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'

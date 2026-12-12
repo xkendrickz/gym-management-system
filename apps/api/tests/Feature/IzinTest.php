@@ -37,7 +37,7 @@ class IzinTest extends TestCase
             'hari'          => 'monday',
             'jam'           => '07:00:00',
         ], 'id_jadwal_umum');
-        return DB::table('jadwal_harian')->insertGetId([
+        return $this->insertSession([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => now()->addDays(7)->toDateString(),
         ], 'id_jadwal_harian');

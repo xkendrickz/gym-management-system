@@ -16,7 +16,7 @@ class KelasController extends Controller
     {
         $request->validate([
             'nama_kelas' => 'required|string|max:255',
-            'tarif'      => 'required|numeric|min:0',
+            'tarif'      => 'required|numeric|multiple_of:1|min:0|max:' . config('gym.input.max_amount'),
         ]);
 
         $kelas = Kelas::create([
@@ -41,7 +41,7 @@ class KelasController extends Controller
 
         $request->validate([
             'nama_kelas' => 'required|string|max:255',
-            'tarif'      => 'required|numeric|min:0',
+            'tarif'      => 'required|numeric|multiple_of:1|min:0|max:' . config('gym.input.max_amount'),
         ]);
 
         $kelas->update([

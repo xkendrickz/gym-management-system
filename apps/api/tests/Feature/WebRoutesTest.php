@@ -44,9 +44,10 @@ class WebRoutesTest extends TestCase
         $this->getJson('/proyek')->assertNotFound();
     }
 
-    public function test_every_app_route_except_login_requires_a_token()
+    public function test_every_app_route_except_login_and_guest_schedule_requires_a_token()
     {
-        $public = ['api/loginAndroid', 'api/loginWeb'];
+        // The two logins, and the weekly schedule shown on the app's guest screen
+        $public = ['api/loginAndroid', 'api/loginWeb', 'api/jadwalPublik'];
 
         $open = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\'))

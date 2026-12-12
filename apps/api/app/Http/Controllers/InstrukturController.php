@@ -25,7 +25,7 @@ class InstrukturController extends Controller
     {
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
-            'tanggal_lahir'   => 'required|date',
+            'tanggal_lahir'   => 'required|date|before:today|after:1900-01-01',
             'username'        => ['required', 'string', 'max:255', new UsernameAvailable()],
             'password'        => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
@@ -60,7 +60,7 @@ class InstrukturController extends Controller
 
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
-            'tanggal_lahir'   => 'required|date',
+            'tanggal_lahir'   => 'required|date|before:today|after:1900-01-01',
             'username'        => ['required', 'string', 'max:255', new UsernameAvailable('instruktur', $id)],
             'password'        => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);
