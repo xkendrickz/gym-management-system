@@ -38,8 +38,8 @@
                             <td class="font-weight-medium">{{ item.nama_pegawai }}</td>
                             <td>{{ item.username }}</td>
                             <td>
-                                <v-chip :color="item.id_role === 1 ? 'orange' : 'blue'" size="small" variant="tonal">
-                                    {{ item.id_role === 1 ? 'Admin' : 'Kasir' }}
+                                <v-chip :color="({ 1: 'orange', 2: 'green', 3: 'blue' } as Record<number, string>)[item.id_role]" size="small" variant="tonal">
+                                    {{ ({ 1: 'Admin', 2: 'Manajer Operasional', 3: 'Kasir' } as Record<number, string>)[item.id_role] }}
                                 </v-chip>
                             </td>
                             <td>{{ item.tanggal_lahir ?? '—' }}</td>

@@ -32,7 +32,7 @@ const GYM_HEADER = `
     <p class="address">Jl. Qlipoth Tree No. 5, Yogyakarta</p>
 `
 
-type StrukType = 'gym' | 'kelas' | 'aktivasi' | 'depositKelas' | 'laporan'
+type StrukType = 'gym' | 'kelas' | 'aktivasi' | 'depositKelas' | 'depositReguler' | 'laporan'
 
 export function useStruk() {
   function printStruk(type: StrukType, data: any) {
@@ -112,6 +112,27 @@ export function useStruk() {
                         <p class="label">Deposit</p><p class="value">Rp ${data.harga},-</p>
                         <p class="label">Total Sesi</p><p class="value">${data.jumlah_deposit_paket} sesi</p>
                         <p class="label">Berlaku Sampai</p><p class="value">${data.berlaku_sampai}</p>
+                        <p class="label">Kasir</p><p class="value">P${data.id_pegawai} / ${data.nama_pegawai}</p>
+                    </div>`,
+        )
+        break
+
+      case 'depositReguler':
+        openPopup(
+          'Struk Deposit Reguler',
+          `
+                    <div class="card" style="width:380px">
+                        <div class="header">
+                            <div>${GYM_HEADER}</div>
+                            <div class="no-struk">No: ${data.no_struk}<br>${data.tanggal}</div>
+                        </div>
+                        <span class="badge">STRUK DEPOSIT REGULER</span>
+                        <hr class="divider">
+                        <p class="label">Member</p><p class="value">${data.member_id} / ${data.nama_member}</p>
+                        <p class="label">Deposit</p><p class="value">Rp ${data.deposit},-</p>
+                        <p class="label">Bonus Deposit</p><p class="value">Rp ${data.bonus},-</p>
+                        <p class="label">Sisa Deposit Sebelumnya</p><p class="value">Rp ${data.sisa_deposit_sebelum},-</p>
+                        <p class="label">Total Deposit</p><p class="value">Rp ${data.total_deposit_reguler},-</p>
                         <p class="label">Kasir</p><p class="value">P${data.id_pegawai} / ${data.nama_pegawai}</p>
                     </div>`,
         )

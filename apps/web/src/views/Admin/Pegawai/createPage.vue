@@ -60,6 +60,7 @@ const router = useRouter()
 const showPassword = ref(false)
 const roleOptions = [
     { label: 'Admin', value: 1 },
+    { label: 'Manajer Operasional', value: 2 },
     { label: 'Kasir', value: 3 },
 ]
 

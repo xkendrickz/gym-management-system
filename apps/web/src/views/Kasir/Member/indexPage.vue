@@ -46,8 +46,8 @@
 							<td class="font-weight-medium">{{ item.nama_member }}</td>
 							<td>
 								<span
-									:class="['status-badge', item.status === 'aktif' ? 'status-active' : 'status-inactive']">
-									{{ item.status }}
+									:class="['status-badge', Number(item.status) === 1 ? 'status-active' : 'status-inactive']">
+									{{ Number(item.status) === 1 ? 'Aktif' : 'Tidak Aktif' }}
 								</span>
 							</td>
 							<td>{{ item.telepon ?? '—' }}</td>

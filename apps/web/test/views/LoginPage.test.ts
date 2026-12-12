@@ -19,6 +19,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'login', component: LoginPage },
     { path: '/admin', name: 'admin.beranda', component: { template: '<div/>' } },
+    { path: '/mo', name: 'mo.beranda', component: { template: '<div/>' } },
     { path: '/kasir', name: 'kasir.beranda', component: { template: '<div/>' } },
   ],
 })
@@ -83,6 +84,29 @@ describe('LoginPage', () => {
     await router.isReady()
 
     expect(router.currentRoute.value.name).toBe('kasir.beranda')
+  })
+
+  it('redirects manajer operasional to MO dashboard on login', async () => {
+    vi.mocked(api.post).mockResolvedValue({
+      data: {
+        token: 'test-token',
+        data: { id_role: 2, id_pegawai: 3, nama_pegawai: 'MO Test' },
+      },
+    })
+
+    const wrapper = mount(LoginPage, {
+      global: { plugins: [router, createPinia()] },
+    })
+
+    const [usernameInput, passwordInput] = wrapper.findAll('input')
+    await usernameInput!.setValue('mo')
+    await passwordInput!.setValue('mo123')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    await router.isReady()
+
+    expect(router.currentRoute.value.name).toBe('mo.beranda')
+    expect(localStorage.getItem('role')).toBe('mo')
   })
 
   it('shows error alert on failed login', async () => {
