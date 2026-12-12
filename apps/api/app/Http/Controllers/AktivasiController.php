@@ -39,7 +39,7 @@ class AktivasiController extends Controller
 			->find($id);
 
 		if (!$aktivasi) {
-			return response()->json(['message' => 'Aktivasi not found.'], 404);
+			return response()->json(['message' => 'Aktivasi tidak ditemukan.'], 404);
 		}
 
 		return $this->ok($aktivasi);

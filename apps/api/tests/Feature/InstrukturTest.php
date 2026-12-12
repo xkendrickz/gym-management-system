@@ -7,6 +7,7 @@ use App\Models\Instruktur;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class InstrukturTest extends TestCase
 {
@@ -32,6 +33,7 @@ class InstrukturTest extends TestCase
              ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
     }
 
+    #[Group('FR-ADM-02')]
     public function test_can_create_instruktur()
     {
         $this->actingAsAdmin();
@@ -48,6 +50,7 @@ class InstrukturTest extends TestCase
         $this->assertDatabaseHas('instruktur', ['username' => 'andi01']);
     }
 
+    #[Group('NFR-SEC-06')]
     public function test_instruktur_password_is_hashed()
     {
         $this->actingAsAdmin();
@@ -99,6 +102,7 @@ class InstrukturTest extends TestCase
              ->assertJsonPath('data.nama_instruktur', $instruktur->nama_instruktur);
     }
 
+    #[Group('FR-ADM-02')]
     public function test_can_update_instruktur()
     {
         $this->actingAsAdmin();
@@ -134,6 +138,7 @@ class InstrukturTest extends TestCase
         $this->assertEquals($oldHash, $updated->password);
     }
 
+    #[Group('FR-ADM-02')]
     public function test_can_delete_instruktur()
     {
         $this->actingAsAdmin();

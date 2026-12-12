@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 
 class IzinTest extends TestCase
 {
@@ -43,6 +44,7 @@ class IzinTest extends TestCase
         ], 'id_jadwal_harian');
     }
 
+    #[Group('FR-LEV-01')]
     public function test_instruktur_can_submit_izin()
     {
         $instruktur  = Instruktur::create([
@@ -67,6 +69,7 @@ class IzinTest extends TestCase
         ]);
     }
 
+    #[Group('FR-LEV-02')]
     public function test_mo_can_confirm_izin()
     {
         $this->actingAsMO();

@@ -107,6 +107,7 @@
 
 <script setup lang="ts">
 import { tanggal } from '@/lib/format'
+import { memberCardHtml } from '@/lib/memberCard'
 import { useToast } from 'vue-toastification'
 import { useTable } from '@/composables/useTable'
 import TablePager from '@/components/TablePager.vue'
@@ -123,30 +124,7 @@ async function printCard(id: number) {
 		const item = res.data.data
 		const popup = window.open('', '_blank')
 		if (!popup) return
-		popup.document.write(`
-      <html><head><title>Member Card</title>
-      <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; display: flex; justify-content: center; padding: 40px; }
-        .card { width: 320px; background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
-        .gym-name { font-size: 20px; font-weight: 800; color: #f97316; margin: 0 0 2px; }
-        .address { font-size: 11px; color: #9ca3af; margin: 0 0 16px; }
-        .divider { border: none; border-top: 1px solid #e5e7eb; margin: 12px 0; }
-        .label { font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
-        .value { font-size: 13px; color: #111; font-weight: 500; margin-bottom: 8px; }
-        .badge { display: inline-block; background: #f97316; color: white; font-size: 10px; padding: 2px 10px; border-radius: 99px; font-weight: 600; }
-      </style></head><body>
-      <div class="card">
-        <p class="gym-name">Gym Management System</p>
-        <p class="address">Jl. Qlipoth Tree No. 5, Yogyakarta</p>
-        <span class="badge">MEMBER CARD</span>
-        <hr class="divider">
-        <p class="label">Member ID</p><p class="value">${item.member_id}</p>
-        <p class="label">Nama</p><p class="value">${item.nama_member}</p>
-        <p class="label">Alamat</p><p class="value">${item.alamat ?? '—'}</p>
-        <p class="label">Telepon</p><p class="value">${item.telepon ?? '—'}</p>
-      </div>
-      </body></html>
-    `)
+		popup.document.write(memberCardHtml(item))
 		popup.document.close()
 		popup.focus()
 		popup.print()

@@ -30,7 +30,7 @@ class BookingGymController extends Controller
         $booking = $this->bookings->bookGym((int) $request->id_member, $request->tanggal, $request->slot_waktu);
 
         return response([
-            'message' => 'Add Booking Gym Success',
+            'message' => 'Booking gym berhasil.',
             'data'    => $booking,
         ], 201);
     }
@@ -63,7 +63,7 @@ class BookingGymController extends Controller
             ->get();
 
         return response([
-            'message' => $bookingGyms->isEmpty() ? 'No Booking Gym Found' : 'Retrieve Booking Gym Success',
+            'message' => $bookingGyms->isEmpty() ? 'Belum ada booking gym.' : 'Booking gym',
             'data'    => $bookingGyms,
         ], 200);
     }
@@ -76,13 +76,13 @@ class BookingGymController extends Controller
         $bookingGym = DB::table('booking_gym')->where('id_booking_gym', $id)->first();
 
         if (is_null($bookingGym)) {
-            return response(['message' => 'Booking Gym Not Found', 'data' => null], 404);
+            return response(['message' => 'Booking gym tidak ditemukan.', 'data' => null], 404);
         }
         $this->abortUnlessSelf($request, $bookingGym->id_member);
 
         $this->bookings->cancelGym($bookingGym);
 
-        return response(['message' => 'Cancel Booking Gym Success', 'data' => $bookingGym], 200);
+        return response(['message' => 'Booking gym dibatalkan.', 'data' => $bookingGym], 200);
     }
 
     /**
@@ -99,11 +99,11 @@ class BookingGymController extends Controller
             ->first();
 
         if (is_null($bookingGym)) {
-            return response(['message' => 'Booking Gym Not Found', 'data' => null], 404);
+            return response(['message' => 'Booking gym tidak ditemukan.', 'data' => null], 404);
         }
 
         $this->bookings->cancelGym($bookingGym);
 
-        return response(['message' => 'Cancel Booking Gym Success', 'data' => $bookingGym], 200);
+        return response(['message' => 'Booking gym dibatalkan.', 'data' => $bookingGym], 200);
     }
 }

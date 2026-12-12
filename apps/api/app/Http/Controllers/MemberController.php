@@ -61,7 +61,7 @@ class MemberController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Register Success',
+            'message' => 'Member berhasil didaftarkan.',
             'data'    => $member,
         ], 201);
     }
@@ -90,7 +90,7 @@ class MemberController extends Controller
         ];
 
         return response()->json([
-            'message' => 'Retrieve Member Success',
+            'message' => 'Data member',
             'data'    => $data,
         ]);
     }
@@ -118,7 +118,7 @@ class MemberController extends Controller
         $member->update($validated);
 
         return response()->json([
-            'message' => 'Update Member Success',
+            'message' => 'Data member berhasil diupdate.',
             'data'    => $member->fresh(),
         ]);
     }
@@ -129,6 +129,6 @@ class MemberController extends Controller
         $member->tokens()->delete();
         $member->delete();
 
-        return $this->ok(null, 'Delete Member Success');
+        return $this->ok(null, 'Member berhasil dihapus.');
     }
 }

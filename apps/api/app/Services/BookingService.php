@@ -74,14 +74,14 @@ class BookingService
                 ->where('status', '!=', self::GYM_CANCELLED);
 
             if ($active()->where('id_member', $idMember)->exists()) {
-                throw new BusinessRuleException('Member has already made a booking for this date');
+                throw new BusinessRuleException('Member sudah booking gym pada tanggal ini.');
             }
 
             // Serialise bookings of this slot so two members cannot both take the last place
             $this->lockKey("gym|{$date->toDateString()}|{$slotTime}");
             $taken = $active()->where('slot_waktu', $slotTime)->count();
             if ($taken >= config('gym.gym.capacity')) {
-                throw new BusinessRuleException('Booking capacity reached limit');
+                throw new BusinessRuleException('Slot gym ini sudah penuh.');
             }
 
             $id = DB::table('booking_gym')->insertGetId([
@@ -141,7 +141,7 @@ class BookingService
     {
         if ((int) $booking->status !== self::GYM_BOOKED
             || !Carbon::parse($booking->tanggal)->gt(Carbon::today())) {
-            throw new BusinessRuleException('Cancel is only allowed at least one day in advance');
+            throw new BusinessRuleException('Booking hanya bisa dibatalkan paling lambat H-1.');
         }
 
         DB::table('booking_gym')

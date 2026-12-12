@@ -100,7 +100,7 @@ class InstrukturController extends Controller
         $instruktur = Instruktur::findOrFail($id);
 
         return response()->json([
-            'message' => 'Retrieve Instruktur Success',
+            'message' => 'Data instruktur',
             'data'    => [
                 'nama_instruktur' => $instruktur->nama_instruktur,
                 'tanggal_lahir'   => $instruktur->tanggal_lahir,

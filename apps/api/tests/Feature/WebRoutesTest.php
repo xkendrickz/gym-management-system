@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * routes/web.php used to register resource routes for pegawai, departemen and
@@ -17,6 +18,7 @@ class WebRoutesTest extends TestCase
 {
     use RefreshDatabase;
 
+    #[Group('NFR-SEC-01')]
     public function test_guest_cannot_list_or_create_staff_through_web_routes()
     {
         Pegawai::create([
@@ -44,6 +46,7 @@ class WebRoutesTest extends TestCase
         $this->getJson('/proyek')->assertNotFound();
     }
 
+    #[Group('NFR-SEC-01')]
     public function test_every_app_route_except_login_and_guest_schedule_requires_a_token()
     {
         // The two logins, and the weekly schedule shown on the app's guest screen
