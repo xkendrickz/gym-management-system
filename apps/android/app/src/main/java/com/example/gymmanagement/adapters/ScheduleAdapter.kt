@@ -24,8 +24,9 @@ class ScheduleAdapter(
         // Bind the data to the UI components in the item layout
         holder.titleTextView.text = scheduleItem.title
         holder.descriptionTextView.text = scheduleItem.description
+        // Libur sessions stay visible but dimmed
+        holder.itemView.alpha = if (scheduleItem.off) 0.5f else 1f
         holder.itemView.setOnClickListener { onClick?.invoke(scheduleItem) }
-        // Add more bindings for other properties if needed
     }
 
     override fun getItemCount(): Int {

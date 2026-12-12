@@ -1,6 +1,5 @@
 package com.example.gymmanagement.memberView.fragments
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,101 +7,62 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import com.example.gymmanagement.MainActivity
+import androidx.fragment.app.viewModels
 import com.example.gymmanagement.R
-import com.example.gymmanagement.api.RetrofitClient
+import com.example.gymmanagement.logout
 import com.example.gymmanagement.memberView.HistoryMemberActivity
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.ui.Format
+import com.example.gymmanagement.ui.showMessages
 
 class FragmentProfileMember : Fragment() {
-
-    private val myPreference = "myPref"
-    private var userId: Int = -1
-
-    private var tvNama: TextView? = null
-    private var tvAlamat: TextView? = null
-    private var tvTglLahir: TextView? = null
-    private var tvTelepon: TextView? = null
-    private var tvEmail: TextView? = null
-    private var tvMasaBerlaku: TextView? = null
-    private var tvNamaKelas: TextView? = null
-    private var tvDepositPaket: TextView? = null
-    private var tvDepositReguler: TextView? = null
-    private var loadingView: View? = null
+    private val viewModel: ProfileMemberViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_profile_member, container, false)
+    ): View? = inflater.inflate(R.layout.fragment_profile_member, container, false)
 
-        tvNama           = view.findViewById(R.id.tvNamaProfilMember)
-        tvAlamat         = view.findViewById(R.id.tvAlamatProfilMember)
-        tvTglLahir       = view.findViewById(R.id.tvTglLahirProfilMember)
-        tvTelepon        = view.findViewById(R.id.tvTeleponProfilMember)
-        tvEmail          = view.findViewById(R.id.tvEmailProfilMember)
-        tvMasaBerlaku    = view.findViewById(R.id.tvMasaBerlakuProfilMember)
-        tvNamaKelas      = view.findViewById(R.id.tvJenisPaketBerlakuProfilMember)
-        tvDepositPaket   = view.findViewById(R.id.tvDepositPaketBerlakuProfilMember)
-        tvDepositReguler = view.findViewById(R.id.tvDepositRegulerBerlakuProfilMember)
-        loadingView      = view.findViewById(R.id.layout_loading)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val tvNama = view.findViewById<TextView>(R.id.tvNamaProfilMember)
+        val tvInitials = view.findViewById<TextView>(R.id.tvInitials)
+        val tvAlamat = view.findViewById<TextView>(R.id.tvAlamatProfilMember)
+        val tvTglLahir = view.findViewById<TextView>(R.id.tvTglLahirProfilMember)
+        val tvTelepon = view.findViewById<TextView>(R.id.tvTeleponProfilMember)
+        val tvEmail = view.findViewById<TextView>(R.id.tvEmailProfilMember)
+        val tvMasaBerlaku = view.findViewById<TextView>(R.id.tvMasaBerlakuProfilMember)
+        val tvPaket = view.findViewById<TextView>(R.id.tvJenisPaketBerlakuProfilMember)
+        val tvDepositPaket = view.findViewById<TextView>(R.id.tvDepositPaketBerlakuProfilMember)
+        val tvDepositReguler = view.findViewById<TextView>(R.id.tvDepositRegulerBerlakuProfilMember)
+        val loading = view.findViewById<View>(R.id.layout_loading)
 
-        val btnLogout: Button = view.findViewById(R.id.btnLogout)
-        val btnHistory: Button = view.findViewById(R.id.button4)
-
-        btnLogout.setOnClickListener {
-            startActivity(Intent(requireActivity(), MainActivity::class.java))
-            requireActivity().finish()
-        }
-
-        btnHistory.setOnClickListener {
+        view.findViewById<Button>(R.id.btnLogout).setOnClickListener { requireActivity().logout() }
+        view.findViewById<Button>(R.id.button4).setOnClickListener {
             startActivity(Intent(requireActivity(), HistoryMemberActivity::class.java))
         }
 
-        userId = requireContext()
-            .getSharedPreferences(myPreference, Context.MODE_PRIVATE)
-            .getInt("userId", -1)
-
-        loadProfile()
-        return view
-    }
-
-    private fun loadProfile() {
-        if (userId == -1) {
-            Toast.makeText(requireContext(), "User tidak ditemukan.", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        setLoading(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.getMemberProfile(userId)
-                if (response.isSuccessful && response.body() != null) {
-                    val member = response.body()!!.data
-                    tvNama?.text           = member.nama_member ?: "—"
-                    tvAlamat?.text         = member.alamat ?: "—"
-                    tvTglLahir?.text       = member.tanggal_lahir ?: "—"
-                    tvTelepon?.text        = member.telepon ?: "—"
-                    tvEmail?.text          = member.email ?: "—"
-                    tvMasaBerlaku?.text    = member.masa_aktif ?: "—"
-                    tvNamaKelas?.text      = member.nama_kelas ?: "—"
-                    tvDepositPaket?.text   = member.sisa_deposit_paket?.toString() ?: "0"
-                    tvDepositReguler?.text = member.sisa_deposit_reguler?.toString() ?: "0"
-                } else {
-                    Toast.makeText(requireContext(), "Gagal memuat profil.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                setLoading(false)
+        showMessages(viewModel)
+        viewModel.loading.observe(viewLifecycleOwner) { loading.visibility = if (it) View.VISIBLE else View.GONE }
+        viewModel.member.observe(viewLifecycleOwner) { member ->
+            val paket = member.paket.orEmpty()
+            tvNama.text = member.nama_member ?: "—"
+            tvInitials.text = initials(member.nama_member)
+            tvAlamat.text = member.alamat ?: "—"
+            tvTglLahir.text = Format.tanggal(member.tanggal_lahir)
+            tvTelepon.text = member.telepon ?: "—"
+            tvEmail.text = member.email ?: "—"
+            tvMasaBerlaku.text = Format.tanggal(member.masa_aktif)
+            tvDepositReguler.text = Format.rupiah(member.sisa_deposit_reguler ?: 0.0)
+            tvDepositPaket.text = "${paket.sumOf { it.jumlah_deposit_paket }} sesi"
+            // One line per class package
+            tvPaket.text = if (paket.isEmpty()) "—" else paket.joinToString("\n") {
+                "${it.nama_kelas ?: "-"}: ${it.jumlah_deposit_paket} sesi, s/d ${Format.tanggal(it.berlaku_sampai)}"
             }
         }
     }
 
-    private fun setLoading(isLoading: Boolean) {
-        loadingView?.visibility = if (isLoading) View.VISIBLE else View.GONE
-    }
+    private fun initials(name: String?): String =
+        name.orEmpty().split(" ").filter { it.isNotBlank() }.take(2)
+            .joinToString("") { it.first().uppercase() }.ifEmpty { "M" }
 }

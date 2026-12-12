@@ -1,4 +1,6 @@
 package com.example.gymmanagement.adapters
+
+import com.example.gymmanagement.ui.Format
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -19,8 +21,8 @@ class PresensiAdapter(private var list: List<Presensi>, private val context: Con
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = list[position]
         holder.tvNama.text    = item.nama_aktivitas ?: "—"
-        holder.tvTanggal.text = item.tanggal ?: "—"
-        holder.tvJenis.text   = item.jenis ?: "—"
+        holder.tvTanggal.text = Format.tanggal(item.tanggal)
+        holder.tvJenis.text   = item.jenis?.let { Format.jam(it) } ?: "—"
         holder.tvStatus.text  = item.status ?: "—"
         holder.tvKelas.text   = item.kelas ?: "—"
     }

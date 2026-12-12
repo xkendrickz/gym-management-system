@@ -1,6 +1,7 @@
 package com.example.gymmanagement.api
 
 import android.content.Context
+import com.example.gymmanagement.session.Session
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -13,10 +14,10 @@ object RetrofitClient {
     // for production: "https://gymflow-api-production.up.railway.app/api/"
     // for development: "https://192.168.x.x:8000/api/"
 
-    // Same SharedPreferences file MainActivity saves the login token into
-    private const val PREFS = "myPref"
-
     private var appContext: Context? = null
+
+    /** Called when the API refuses the saved token (expired or revoked). */
+    var onSessionExpired: (() -> Unit)? = null
 
     /** Called once from GymManagementApp so requests can read the saved token. */
     fun init(context: Context) {
@@ -26,16 +27,20 @@ object RetrofitClient {
     // Every protected API route needs "Authorization: Bearer <token>", and
     // Accept: application/json makes Laravel answer errors as JSON.
     private val authInterceptor = Interceptor { chain ->
-        val token = appContext
-            ?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            ?.getString("token", null)
+        val token = Session.token
 
         val request = chain.request().newBuilder()
             .header("Accept", "application/json")
             .apply { if (!token.isNullOrEmpty()) header("Authorization", "Bearer $token") }
             .build()
 
-        chain.proceed(request)
+        val response = chain.proceed(request)
+        val isLogout = request.url.encodedPath.endsWith("/logout")
+        if (response.code == 401 && !token.isNullOrEmpty() && !isLogout) {
+            Session.clear()
+            onSessionExpired?.invoke()
+        }
+        response
     }
 
     // Request and response bodies hold passwords and tokens, so they are

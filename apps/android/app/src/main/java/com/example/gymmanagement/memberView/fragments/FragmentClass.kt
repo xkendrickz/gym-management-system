@@ -1,6 +1,5 @@
 package com.example.gymmanagement.memberView.fragments
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,28 +7,21 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.gymmanagement.R
 import com.example.gymmanagement.adapters.ScheduleAdapter
-import com.example.gymmanagement.api.RetrofitClient
-import com.example.gymmanagement.api.apiMessage
-import com.example.gymmanagement.models.BookingKelasRequest
 import com.example.gymmanagement.models.ScheduleItem
-import com.example.gymmanagement.models.toScheduleItem
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.ui.showMessages
 
 /**
  * Member class booking: book an upcoming class session, or cancel one of
- * your bookings. The API pays from a class package first, then from the
- * regular deposit.
+ * your bookings. Libur sessions and bookings stay listed, marked, so the
+ * member knows the class is off (Q-8).
  */
 class FragmentClass : Fragment() {
-
-    private lateinit var classAdapter: ScheduleAdapter
-    private lateinit var myBookingAdapter: ScheduleAdapter
-    private var userId: Int = -1
+    private val viewModel: ClassViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -38,12 +30,8 @@ class FragmentClass : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        userId = requireContext()
-            .getSharedPreferences("myPref", Context.MODE_PRIVATE)
-            .getInt("userId", -1)
-
-        classAdapter = ScheduleAdapter { confirmBooking(it) }
-        myBookingAdapter = ScheduleAdapter { confirmCancel(it) }
+        val classAdapter = ScheduleAdapter { confirmBooking(it) }
+        val myBookingAdapter = ScheduleAdapter { confirmCancel(it) }
 
         view.findViewById<RecyclerView>(R.id.classRecyclerView).apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -54,76 +42,34 @@ class FragmentClass : Fragment() {
             adapter = myBookingAdapter
         }
 
-        loadData()
-    }
-
-    private fun loadData() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val classes = RetrofitClient.api.getJadwalHarian()
-                if (classes.isSuccessful && classes.body() != null) {
-                    // Cancelled classes (approved instructor leave) can't be booked
-                    classAdapter.setData(classes.body()!!.data.filter { it.status == null }.map { it.toScheduleItem() })
-                }
-
-                val mine = RetrofitClient.api.getBookingKelas(userId)
-                if (mine.isSuccessful && mine.body() != null) {
-                    myBookingAdapter.setData(mine.body()!!.data.map {
-                        ScheduleItem(
-                            title = it.nama_kelas ?: "-",
-                            description = "${it.hari} · ${it.jam?.take(5)}\n${it.nama_instruktur ?: ""} · ${it.jenis}",
-                            id = it.id_booking_kelas,
-                            date = it.hari ?: "",
-                        )
-                    })
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
+        showMessages(viewModel)
+        viewModel.classes.observe(viewLifecycleOwner) { classAdapter.setData(it) }
+        viewModel.myBookings.observe(viewLifecycleOwner) { myBookingAdapter.setData(it) }
     }
 
     private fun confirmBooking(item: ScheduleItem) {
+        if (item.off) {
+            Toast.makeText(requireContext(), "Kelas ini libur.", Toast.LENGTH_SHORT).show()
+            return
+        }
         AlertDialog.Builder(requireContext())
             .setTitle("Booking ${item.title}?")
             .setMessage(item.description)
-            .setPositiveButton("Booking") { _, _ -> book(item.id) }
+            .setPositiveButton("Booking") { _, _ -> viewModel.book(item.id) }
             .setNegativeButton("Batal", null)
             .show()
     }
 
     private fun confirmCancel(item: ScheduleItem) {
+        if (item.off) {
+            Toast.makeText(requireContext(), "Kelas ini libur dan pembayarannya sudah dikembalikan.", Toast.LENGTH_SHORT).show()
+            return
+        }
         AlertDialog.Builder(requireContext())
             .setTitle("Batalkan booking ${item.title}?")
             .setMessage("Deposit akan dikembalikan.")
-            .setPositiveButton("Batalkan") { _, _ -> cancel(item.id) }
+            .setPositiveButton("Batalkan") { _, _ -> viewModel.cancel(item.id) }
             .setNegativeButton("Tidak", null)
             .show()
-    }
-
-    private fun book(idJadwalHarian: Int) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.createBookingKelas(BookingKelasRequest(idJadwalHarian))
-                val message = if (response.isSuccessful) "Booking kelas berhasil." else response.apiMessage("Gagal booking kelas.")
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                if (response.isSuccessful) loadData()
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun cancel(idBookingKelas: Int) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.cancelBookingKelas(idBookingKelas)
-                val message = if (response.isSuccessful) "Booking dibatalkan." else response.apiMessage("Gagal membatalkan booking.")
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                if (response.isSuccessful) loadData()
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
     }
 }

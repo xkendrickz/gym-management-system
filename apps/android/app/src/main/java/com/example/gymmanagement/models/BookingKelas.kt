@@ -1,5 +1,6 @@
 package com.example.gymmanagement.models
 
+/** A member booked into one of the instructor's sessions today, from GET presensiKelas/{id}. */
 data class BookingKelas(
     val nama_kelas: String? = null,
     val nama_instruktur: String? = null,
@@ -8,5 +9,3 @@ data class BookingKelas(
     val jenis: String? = null,
     val status: Int? = null,
 )
-
-data class BookingKelasListResponse(val data: List<BookingKelas>)

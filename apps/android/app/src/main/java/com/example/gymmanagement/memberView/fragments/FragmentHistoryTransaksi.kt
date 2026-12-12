@@ -1,64 +1,42 @@
 package com.example.gymmanagement.memberView.fragments
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.gymmanagement.R
 import com.example.gymmanagement.adapters.TransaksiAdapter
-import com.example.gymmanagement.api.RetrofitClient
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.ui.onEndReached
+import com.example.gymmanagement.ui.showMessages
 
 class FragmentHistoryTransaksi : Fragment() {
-
-    private var adapter: TransaksiAdapter? = null
-    private val myPreference = "myPref"
-    private var userId: Int = -1
+    private val viewModel: HistoryTransaksiViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_history_transaksi, container, false)
+    ): View? = inflater.inflate(R.layout.fragment_history_transaksi, container, false)
 
-        userId = requireContext()
-            .getSharedPreferences(myPreference, Context.MODE_PRIVATE)
-            .getInt("userId", -1)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val adapter = TransaksiAdapter(emptyList(), requireContext())
+        val refresh = view.findViewById<SwipeRefreshLayout>(R.id.sr_transaksi)
 
-        adapter = TransaksiAdapter(emptyList(), requireContext())
-        view.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rv_transaksi).apply {
+        view.findViewById<RecyclerView>(R.id.rv_transaksi).apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = this@FragmentHistoryTransaksi.adapter
+            this.adapter = adapter
+            onEndReached { viewModel.loadMore() }
         }
+        refresh.setOnRefreshListener { viewModel.refresh() }
 
-        view.findViewById<SwipeRefreshLayout>(R.id.sr_transaksi)
-            .setOnRefreshListener { loadTransaksi(view) }
-
-        loadTransaksi(view)
-        return view
-    }
-
-    private fun loadTransaksi(view: View) {
-        view.findViewById<SwipeRefreshLayout>(R.id.sr_transaksi).isRefreshing = true
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.getHistoryTransaksi(userId)
-                if (response.isSuccessful && response.body() != null) {
-                    adapter?.setTransaksiList(response.body()!!.data.toTypedArray())
-                } else {
-                    Toast.makeText(requireContext(), "Gagal memuat data.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                view.findViewById<SwipeRefreshLayout>(R.id.sr_transaksi).isRefreshing = false
-            }
-        }
+        showMessages(viewModel)
+        viewModel.loading.observe(viewLifecycleOwner) { refresh.isRefreshing = it }
+        viewModel.items.observe(viewLifecycleOwner) { adapter.setTransaksiList(it.toTypedArray()) }
+        viewModel.start()
     }
 }

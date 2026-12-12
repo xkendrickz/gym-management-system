@@ -1,4 +1,6 @@
 package com.example.gymmanagement.adapters
+
+import com.example.gymmanagement.ui.Format
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -19,10 +21,10 @@ class InstrukturAdapter(private var list: List<Instruktur>, private val context:
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = list[position]
         holder.tvKelas.text   = item.nama_kelas ?: "—"
-        holder.tvTanggal.text = item.hari ?: "—"
+        holder.tvTanggal.text = Format.hariTanggal(item.hari)
         holder.tvIzin.text    = item.izin ?: "—"
-        holder.tvMulai.text   = item.mulai_kelas ?: "—"
-        holder.tvSelesai.text = item.selesai_kelas ?: "—"
+        holder.tvMulai.text   = item.mulai_kelas?.let { Format.jam(it) + (item.terlambat_menit?.takeIf { m -> m > 0 }?.let { m -> " (terlambat $m menit)" } ?: "") } ?: "—"
+        holder.tvSelesai.text = item.selesai_kelas?.let { Format.jam(it) } ?: "—"
     }
 
     inner class ViewHolder(v: View) : RecyclerView.ViewHolder(v) {

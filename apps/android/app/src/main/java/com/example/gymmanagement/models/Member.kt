@@ -8,10 +8,15 @@ data class Member(
     val tanggal_lahir: String? = null,
     val telepon: String? = null,
     val email: String? = null,
-    val sisa_deposit_reguler: Int? = null,
-    val sisa_deposit_paket: Int? = null,
+    val sisa_deposit_reguler: Double? = null,
     val masa_aktif: String? = null,
-    val nama_kelas: String? = null,
+    // Usable class packages, one per class
+    val paket: List<PaketMember>? = null,
 )
 
-data class MemberProfileResponse(val message: String, val data: Member)
+data class PaketMember(
+    val id_kelas: Int? = null,
+    val nama_kelas: String? = null,
+    val jumlah_deposit_paket: Int = 0,
+    val berlaku_sampai: String? = null,
+)

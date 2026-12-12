@@ -1,64 +1,42 @@
 package com.example.gymmanagement.memberView.fragments
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.gymmanagement.R
 import com.example.gymmanagement.adapters.PresensiAdapter
-import com.example.gymmanagement.api.RetrofitClient
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.ui.onEndReached
+import com.example.gymmanagement.ui.showMessages
 
 class FragmentHistoryPresensi : Fragment() {
-
-    private var adapter: PresensiAdapter? = null
-    private val myPreference = "myPref"
-    private var userId: Int = -1
+    private val viewModel: HistoryPresensiViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_history_presensi, container, false)
+    ): View? = inflater.inflate(R.layout.fragment_history_presensi, container, false)
 
-        userId = requireContext()
-            .getSharedPreferences(myPreference, Context.MODE_PRIVATE)
-            .getInt("userId", -1)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val adapter = PresensiAdapter(emptyList(), requireContext())
+        val refresh = view.findViewById<SwipeRefreshLayout>(R.id.sr_presensi)
 
-        adapter = PresensiAdapter(emptyList(), requireContext())
-        view.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rv_presensi).apply {
+        view.findViewById<RecyclerView>(R.id.rv_presensi).apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = this@FragmentHistoryPresensi.adapter
+            this.adapter = adapter
+            onEndReached { viewModel.loadMore() }
         }
+        refresh.setOnRefreshListener { viewModel.refresh() }
 
-        view.findViewById<SwipeRefreshLayout>(R.id.sr_presensi)
-            .setOnRefreshListener { loadPresensi(view) }
-
-        loadPresensi(view)
-        return view
-    }
-
-    private fun loadPresensi(view: View) {
-        view.findViewById<SwipeRefreshLayout>(R.id.sr_presensi).isRefreshing = true
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.getHistoryPresensi(userId)
-                if (response.isSuccessful && response.body() != null) {
-                    adapter?.setPresensiList(response.body()!!.data.toTypedArray())
-                } else {
-                    Toast.makeText(requireContext(), "Gagal memuat data.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                view.findViewById<SwipeRefreshLayout>(R.id.sr_presensi).isRefreshing = false
-            }
-        }
+        showMessages(viewModel)
+        viewModel.loading.observe(viewLifecycleOwner) { refresh.isRefreshing = it }
+        viewModel.items.observe(viewLifecycleOwner) { adapter.setPresensiList(it.toTypedArray()) }
+        viewModel.start()
     }
 }

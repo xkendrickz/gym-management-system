@@ -8,4 +8,10 @@ data class BookingGym(
     val status: Int? = null,
 )
 
-data class BookingGymListResponse(val data: List<BookingGym>)
+/** One 2-hour gym slot on a date, from GET slotGym?tanggal= */
+data class GymSlot(
+    val slot_waktu: String = "",
+    val terisi: Int = 0,
+    val kapasitas: Int = 0,
+    val tersedia: Int = 0,
+)

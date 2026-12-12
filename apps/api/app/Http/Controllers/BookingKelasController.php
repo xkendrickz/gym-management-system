@@ -47,13 +47,15 @@ class BookingKelasController extends Controller
             ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
             ->where('booking_kelas.id_member', $id_member)
-            ->where('booking_kelas.status', BookingService::KELAS_BOOKED)
+            // Refunded Libur bookings stay listed so the member sees the class is off (Q-8)
+            ->whereIn('booking_kelas.status', [BookingService::KELAS_BOOKED, BookingService::KELAS_LIBUR])
             ->where('jadwal_harian.hari', '>=', Carbon::today()->toDateString())
             ->select(
                 'booking_kelas.id_booking_kelas',
                 'booking_kelas.no_booking',
                 'booking_kelas.jenis',
                 'booking_kelas.harga',
+                'booking_kelas.status',
                 'jadwal_harian.id_jadwal_harian',
                 'jadwal_harian.hari',
                 'jadwal_harian.jam',
