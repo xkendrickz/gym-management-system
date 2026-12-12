@@ -62,7 +62,7 @@ class HistoryController extends Controller
                 DB::raw("'Kelas' as nama_aktivitas"),
                 'jadwal_harian.hari as tanggal',
                 'booking_kelas.jenis',
-                DB::raw("CASE WHEN booking_kelas.status = 1 THEN 'Hadir' ELSE 'Tidak Hadir' END as status"),
+                DB::raw("CASE booking_kelas.status WHEN 1 THEN 'Hadir' WHEN 2 THEN 'Dibatalkan' WHEN 3 THEN 'Kelas Libur' ELSE 'Tidak Hadir' END as status"),
                 'kelas.nama_kelas as kelas'
             )
             ->where('booking_kelas.id_member', $id);
@@ -79,14 +79,16 @@ class HistoryController extends Controller
     {
         $this->abortUnlessSelf($request, $id);
 
+        // Sessions this instructor taught, with minutes late per session
         $presensis = DB::table('presensi_instruktur')
             ->join('jadwal_harian', 'presensi_instruktur.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
             ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
             ->select('kelas.nama_kelas', 'jadwal_harian.hari',
                 'presensi_instruktur.mulai_kelas', 'presensi_instruktur.selesai_kelas',
+                'presensi_instruktur.terlambat_menit',
                 DB::raw('NULL as izin'))
-            ->where('jadwal_umum.id_instruktur', $id);
+            ->where('presensi_instruktur.id_instruktur', $id);
 
         $izins = DB::table('izin')
             ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
@@ -94,8 +96,10 @@ class HistoryController extends Controller
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
             ->select('kelas.nama_kelas', 'jadwal_harian.hari',
                 DB::raw('NULL as mulai_kelas'), DB::raw('NULL as selesai_kelas'),
+                DB::raw('NULL as terlambat_menit'),
                 'izin.detail_izin as izin')
-            ->where('jadwal_umum.id_instruktur', $id);
+            ->where('izin.id_instruktur', $id)
+            ->where('izin.konfirmasi', 1);
 
         $data = $presensis->union($izins)->orderBy('hari', 'desc')->get();
 

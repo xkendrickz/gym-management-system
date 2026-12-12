@@ -1,0 +1,270 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Instruktur;
+use App\Models\Kelas;
+use App\Models\Member;
+use App\Models\Pegawai;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * NFR-DAT-01/02 (history is kept, receipts store their values), FR-RPT and
+ * the weekly schedule rules from the DPPL review.
+ */
+class HistoryAndReportsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function pegawai(int $role): Pegawai
+    {
+        return Pegawai::create([
+            'nama_pegawai' => "P{$role}", 'username' => "p{$role}_" . uniqid(),
+            'password' => Hash::make('password123'), 'id_role' => $role,
+        ]);
+    }
+
+    /** @return array{0:int,1:int,2:Instruktur,3:Kelas} [id_jadwal_umum, id_jadwal_harian, instruktur, kelas] */
+    private function slot(Carbon $date, string $jam = '09:00:00', ?Instruktur $instruktur = null): array
+    {
+        $instruktur ??= Instruktur::factory()->create();
+        $kelas = Kelas::create(['nama_kelas' => 'Yoga', 'tarif' => 50000]);
+        $umum = DB::table('jadwal_umum')->insertGetId([
+            'id_instruktur' => $instruktur->id_instruktur, 'id_kelas' => $kelas->id_kelas,
+            'hari' => strtolower($date->englishDayOfWeek), 'jam' => $jam,
+        ], 'id_jadwal_umum');
+        $harian = DB::table('jadwal_harian')->insertGetId([
+            'id_jadwal_umum' => $umum, 'hari' => $date->toDateString(),
+        ], 'id_jadwal_harian');
+
+        return [$umum, $harian, $instruktur, $kelas];
+    }
+
+    // ── Deletes keep history ──
+
+    public function test_deleting_a_member_keeps_their_transactions()
+    {
+        Sanctum::actingAs($kasir = $this->pegawai(3));
+        $member = Member::factory()->create(['username' => 'budi', 'password' => Hash::make('password123')]);
+        $this->postJson('/api/aktivasi', ['id_member' => $member->id_member])->assertStatus(201);
+
+        $this->deleteJson("/api/member/{$member->id_member}")->assertOk();
+
+        $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
+        $this->assertDatabaseHas('aktivasi', ['id_member' => $member->id_member]);
+        $this->getJson("/api/laporanPendapatan/" . now()->year)->assertStatus(403); // kasir
+
+        // A deactivated member cannot log in or be charged again
+        $this->postJson('/api/loginAndroid', ['username' => 'budi', 'password' => 'password123'])->assertStatus(401);
+        $this->postJson('/api/aktivasi', ['id_member' => $member->id_member])->assertStatus(422);
+    }
+
+    public function test_deleting_a_kasir_keeps_the_revenue_they_took()
+    {
+        $kasir = $this->pegawai(3);
+        Sanctum::actingAs($kasir);
+        $this->postJson('/api/aktivasi', ['id_member' => Member::factory()->create()->id_member])->assertStatus(201);
+
+        Sanctum::actingAs($this->pegawai(1));
+        $this->deleteJson("/api/pegawai/{$kasir->id_pegawai}")->assertOk();
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->getJson('/api/laporanPendapatan/' . now()->year)
+            ->assertJsonPath('total_tahunan', 3000000);
+    }
+
+    public function test_class_or_instructor_with_weekly_slots_cannot_be_deleted()
+    {
+        [$umum, , $instruktur, $kelas] = $this->slot(Carbon::today()->addDays(3));
+        Sanctum::actingAs($this->pegawai(1));
+
+        $this->deleteJson("/api/kelas/{$kelas->id_kelas}")->assertStatus(409);
+        $this->deleteJson("/api/instruktur/{$instruktur->id_instruktur}")->assertStatus(409);
+
+        DB::table('jadwal_umum')->where('id_jadwal_umum', $umum)->update(['deleted_at' => now()]);
+        $this->deleteJson("/api/kelas/{$kelas->id_kelas}")->assertOk();
+        $this->assertSoftDeleted('kelas', ['id_kelas' => $kelas->id_kelas]);
+    }
+
+    // ── Weekly schedule ──
+
+    public function test_removing_a_weekly_slot_with_paid_bookings_needs_libur_first()
+    {
+        [$umum, $harian] = $this->slot(Carbon::today()->addDays(3));
+        $past = DB::table('jadwal_harian')->insertGetId([
+            'id_jadwal_umum' => $umum, 'hari' => Carbon::today()->subDays(4)->toDateString(),
+        ], 'id_jadwal_harian');
+        $member = Member::factory()->create(['sisa_deposit_reguler' => 50000]);
+        Sanctum::actingAs($member);
+        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(201);
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->deleteJson("/api/jadwalUmum/{$umum}")->assertStatus(409);
+
+        $this->putJson("/api/jadwalHarian/{$harian}", ['status' => 'Libur'])->assertOk();
+        $this->deleteJson("/api/jadwalUmum/{$umum}")->assertOk();
+
+        $this->assertEquals(50000, (float) $member->fresh()->sisa_deposit_reguler);
+        $this->assertSoftDeleted('jadwal_umum', ['id_jadwal_umum' => $umum]);
+        $this->assertDatabaseHas('jadwal_harian', ['id_jadwal_harian' => $past]);
+        $this->assertDatabaseHas('booking_kelas', ['id_jadwal_harian' => $harian, 'status' => 3]);
+        $this->getJson('/api/jadwalUmum')->assertJsonCount(0, 'data');
+
+        // A removed slot is not generated again
+        $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 0);
+    }
+
+    public function test_weekly_slot_refuses_an_instructor_clash_and_accepts_seconds()
+    {
+        $instruktur = Instruktur::factory()->create();
+        $kelas = Kelas::create(['nama_kelas' => 'Zumba', 'tarif' => 1]);
+        $other = Instruktur::factory()->create();
+        Sanctum::actingAs($this->pegawai(2));
+
+        $body = ['hari' => 'monday', 'jam' => '09:00', 'id_kelas' => $kelas->id_kelas, 'id_instruktur' => $instruktur->id_instruktur];
+        $id = $this->postJson('/api/jadwalUmum', $body)->assertStatus(201)->json('data.id_jadwal_umum');
+        $this->postJson('/api/jadwalUmum', $body)->assertStatus(422)->assertJsonValidationErrors('jam');
+
+        // The edit page sends back the H:i:s value it received
+        $this->putJson("/api/jadwalUmum/{$id}", ['hari' => 'tuesday', 'jam' => '10:00:00', 'id_instruktur' => $other->id_instruktur])
+            ->assertOk();
+        $this->assertDatabaseHas('jadwal_umum', ['id_jadwal_umum' => $id, 'hari' => 'tuesday', 'id_instruktur' => $other->id_instruktur]);
+    }
+
+    // ── Reports ──
+
+    public function test_class_report_counts_attendance_and_only_approved_libur()
+    {
+        $date = Carbon::today()->startOfMonth()->addDays(2);
+        [$umum, $a, $instruktur] = $this->slot($date);
+        $b = DB::table('jadwal_harian')->insertGetId(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(7)->toDateString(), 'status' => 1], 'id_jadwal_harian');
+        $c = DB::table('jadwal_harian')->insertGetId(['id_jadwal_umum' => $umum, 'hari' => $date->copy()->addDays(14)->toDateString()], 'id_jadwal_harian');
+        // Rejected leave on c does not make it libur
+        DB::table('izin')->insert(['id_instruktur' => $instruktur->id_instruktur, 'id_jadwal_harian' => $c,
+            'detail_izin' => 'x', 'tanggal_izin' => $date->toDateString(), 'konfirmasi' => 2]);
+        foreach ([1, 1, 0, 2] as $i => $status) {
+            DB::table('booking_kelas')->insert([
+                'id_member' => Member::factory()->create()->id_member, 'id_jadwal_harian' => $a,
+                'no_booking' => "b{$i}", 'jenis' => 'reguler', 'status' => $status,
+            ]);
+        }
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->getJson("/api/laporanAktivitasKelas/{$date->month}/{$date->year}")
+            ->assertOk()
+            ->assertJsonPath('data.0.total_peserta', 2)
+            ->assertJsonPath('data.0.total_libur', 1)
+            ->assertJsonPath('bulan', $date->locale('id')->translatedFormat('F'));
+    }
+
+    public function test_performance_report_sums_lateness_per_month_and_counts_approved_leave()
+    {
+        $this->travelTo(Carbon::create(2026, 11, 10, 8, 0));
+        [, $nov, $instruktur] = $this->slot(Carbon::today(), '09:00:00');
+        Sanctum::actingAs($this->pegawai(2));
+        $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $nov, 'mulai_kelas' => '09:20', 'selesai_kelas' => '10:00'])
+            ->assertStatus(201);
+        DB::table('izin')->insert([
+            ['id_instruktur' => $instruktur->id_instruktur, 'id_jadwal_harian' => $nov, 'detail_izin' => 'a', 'tanggal_izin' => '2026-11-20', 'konfirmasi' => 1],
+            ['id_instruktur' => $instruktur->id_instruktur, 'id_jadwal_harian' => $nov, 'detail_izin' => 'b', 'tanggal_izin' => '2026-11-21', 'konfirmasi' => 2],
+        ]);
+
+        $this->travelTo(Carbon::create(2026, 12, 7, 8, 0));
+        [, $dec] = $this->slot(Carbon::today(), '09:00:00', $instruktur);
+        $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $dec, 'mulai_kelas' => '09:05', 'selesai_kelas' => '10:00'])
+            ->assertStatus(201);
+
+        $this->getJson('/api/laporanKinerjaInstruktur/11/2026')
+            ->assertJsonPath('data.0.jumlah_hadir', 1)
+            ->assertJsonPath('data.0.jumlah_libur', 1)
+            ->assertJsonPath('data.0.waktu_terlambat', 20)
+            ->assertJsonPath('bulan', 'November');
+        // December shows December's lateness, not a running total
+        $this->getJson('/api/laporanKinerjaInstruktur/12/2026')
+            ->assertJsonPath('data.0.waktu_terlambat', 5)
+            ->assertJsonPath('bulan', 'Desember');
+
+        Sanctum::actingAs($instruktur);
+        $this->getJson("/api/profileInstruktur/{$instruktur->id_instruktur}")->assertJsonPath('data.waktu_terlambat', 5);
+        $this->getJson("/api/historyInstruktur/{$instruktur->id_instruktur}")->assertOk()->assertJsonCount(3, 'data');
+    }
+
+    public function test_instructor_attendance_only_on_the_session_day()
+    {
+        [, $harian] = $this->slot(Carbon::today()->addDay());
+        Sanctum::actingAs($this->pegawai(2));
+
+        $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $harian, 'mulai_kelas' => '09:00', 'selesai_kelas' => '10:00'])
+            ->assertStatus(400);
+    }
+
+    public function test_gym_report_counts_check_ins_not_bookings()
+    {
+        $date = Carbon::today();
+        foreach ([1, 0, 2] as $status) {
+            DB::table('booking_gym')->insert([
+                'id_member' => Member::factory()->create()->id_member, 'tanggal' => $date->toDateString(),
+                'slot_waktu' => '09:00:00', 'status' => $status,
+            ]);
+        }
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->getJson("/api/laporanAktivitasGym/{$date->month}/{$date->year}")->assertJsonPath('total', 1);
+    }
+
+    // ── Receipts ──
+
+    public function test_class_receipt_prints_the_values_stored_at_attendance()
+    {
+        $this->travelTo(Carbon::today()->setTime(8, 0));
+        [, $harian, $instruktur] = $this->slot(Carbon::today());
+        $member = Member::factory()->create(['sisa_deposit_reguler' => 80000]);
+        Sanctum::actingAs($member);
+        $booking = $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->json('data.id_booking_kelas');
+
+        Sanctum::actingAs($instruktur);
+        $this->putJson("/api/presensiKelas/{$booking}")->assertOk();
+
+        // Later top-ups do not change the printed receipt
+        $member->update(['sisa_deposit_reguler' => 999000]);
+
+        Sanctum::actingAs($this->pegawai(3));
+        $id = DB::table('presensi_kelas')->value('id_presensi_kelas');
+        $struk = $this->getJson("/api/cetakStruk/{$id}")->assertOk()->json('data');
+        $this->assertEquals(30000, (float) $struk['sisa_deposit_reguler']);
+        $this->assertEquals(50000, (float) $struk['tarif']);
+    }
+
+    public function test_gym_check_in_only_on_the_booking_date_and_records_the_kasir()
+    {
+        $member = Member::factory()->create();
+        $tomorrow = DB::table('booking_gym')->insertGetId([
+            'id_member' => $member->id_member, 'tanggal' => Carbon::tomorrow()->toDateString(),
+            'slot_waktu' => '09:00:00', 'status' => 0,
+        ], 'id_booking_gym');
+        $today = DB::table('booking_gym')->insertGetId([
+            'id_member' => Member::factory()->create()->id_member, 'tanggal' => Carbon::today()->toDateString(),
+            'slot_waktu' => '09:00:00', 'status' => 0,
+        ], 'id_booking_gym');
+
+        Sanctum::actingAs($kasir = $this->pegawai(3));
+        $this->putJson("/api/presensiGym/{$tomorrow}")->assertStatus(400);
+        $this->putJson("/api/presensiGym/{$today}")->assertOk();
+        $this->assertDatabaseHas('presensi_gym', ['id_booking_gym' => $today, 'id_pegawai' => $kasir->id_pegawai]);
+    }
+
+    // ── Leftovers ──
+
+    public function test_reset_instruktur_is_a_no_op_and_the_root_answers_json()
+    {
+        Sanctum::actingAs($this->pegawai(3));
+        $this->postJson('/api/resetInstruktur')->assertOk();
+
+        $this->get('/')->assertOk()->assertJsonPath('status', 'ok');
+    }
+}

@@ -23,6 +23,8 @@ class PresensiInstruktur extends Model
         'id_jadwal_harian',
         'mulai_kelas',
         'selesai_kelas',
+        'id_instruktur',
+        'terlambat_menit',
     ];
 
 }

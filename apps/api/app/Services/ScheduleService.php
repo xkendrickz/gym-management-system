@@ -91,7 +91,7 @@ class ScheduleService
         $from = Carbon::parse($from ?? Carbon::today())->startOfDay();
         $rows = [];
 
-        foreach (DB::table('jadwal_umum')->get() as $slot) {
+        foreach (DB::table('jadwal_umum')->whereNull('deleted_at')->get() as $slot) {
             $day = self::DAYS[strtolower($slot->hari)] ?? null;
             if ($day === null) {
                 continue;

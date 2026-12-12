@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Rules\UsernameAvailable;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Instruktur;
 
@@ -33,7 +35,6 @@ class InstrukturController extends Controller
             'tanggal_lahir'    => $validated['tanggal_lahir'],
             'username'         => $validated['username'],
             'password'         => Hash::make($validated['password']),
-            'waktu_terlambat'  => 0,
         ]);
 
         return response()->json([
@@ -84,6 +85,14 @@ class InstrukturController extends Controller
     public function destroy($id)
     {
         $instruktur = Instruktur::findOrFail($id);
+
+        if (DB::table('jadwal_umum')->where('id_instruktur', $id)->whereNull('deleted_at')->exists()) {
+            return response()->json([
+                'message' => 'Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu.',
+            ], 409);
+        }
+
+        // Deactivated: past sessions, leave and attendance keep their instructor
         $instruktur->tokens()->delete();
         $instruktur->delete();
 
@@ -104,7 +113,15 @@ class InstrukturController extends Controller
             'data'    => [
                 'nama_instruktur' => $instruktur->nama_instruktur,
                 'tanggal_lahir'   => $instruktur->tanggal_lahir,
-                'waktu_terlambat' => $instruktur->waktu_terlambat,
+                // Minutes late this month, summed per session (BR-22)
+                'waktu_terlambat' => (int) DB::table('presensi_instruktur')
+                    ->join('jadwal_harian', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
+                    ->where('presensi_instruktur.id_instruktur', $instruktur->id_instruktur)
+                    ->whereBetween('jadwal_harian.hari', [
+                        Carbon::today()->startOfMonth()->toDateString(),
+                        Carbon::today()->endOfMonth()->toDateString(),
+                    ])
+                    ->sum('presensi_instruktur.terlambat_menit'),
             ],
         ]);
     }

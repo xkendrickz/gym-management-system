@@ -135,7 +135,7 @@ class SpecAuditTest extends TestCase
 
         $this->getJson("/api/laporanAktivitasGym/{$bulan}/{$tahun}")->assertOk()
             ->assertJsonPath('total', 1)
-            ->assertJsonPath('data.0.tanggal', Carbon::today()->format('j F Y'));
+            ->assertJsonPath('data.0.tanggal', Carbon::today()->locale('id')->translatedFormat('j F Y'));
         $this->getJson("/api/laporanAktivitasKelas/{$bulan}/{$tahun}")->assertOk()
             ->assertJsonPath('data.0.total_peserta', 1);
         $this->getJson("/api/laporanKinerjaInstruktur/{$bulan}/{$tahun}")->assertOk();
@@ -167,7 +167,7 @@ class SpecAuditTest extends TestCase
         ], 'id_presensi_kelas');
 
         $this->getJson("/api/cetakStruk/{$pk}")->assertOk()
-            ->assertJsonPath('data.tanggal', now()->format('d/m/Y'));
+            ->assertJsonPath('data.tanggal', now()->format('d/m/Y H:i'));
     }
 
     // ── Kasir ──
@@ -186,7 +186,8 @@ class SpecAuditTest extends TestCase
         ])->assertOk()->assertJsonPath('data.nama_member', 'Nama Baru');
 
         $this->deleteJson("/api/member/{$member->id_member}")->assertOk();
-        $this->assertDatabaseMissing('member', ['id_member' => $member->id_member]);
+        // Deactivated, not erased: their transactions stay
+        $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
     }
 
     public function test_regular_deposit_records_logged_in_cashier_and_prints()
@@ -243,7 +244,10 @@ class SpecAuditTest extends TestCase
             'id_jadwal_harian' => $harian, 'mulai_kelas' => '07:15', 'selesai_kelas' => '08:00',
         ])->assertStatus(201)->assertJsonPath('data.terlambat_menit', 15);
 
-        $this->assertEquals(15, (int) $instruktur->fresh()->waktu_terlambat);
+        // Lateness is stored per session and credited to the instructor who taught
+        $this->assertDatabaseHas('presensi_instruktur', [
+            'id_jadwal_harian' => $harian, 'id_instruktur' => $instruktur->id_instruktur, 'terlambat_menit' => 15,
+        ]);
         $this->postJson('/api/presensiInstruktur', [
             'id_jadwal_harian' => $harian, 'mulai_kelas' => '07:00', 'selesai_kelas' => '08:00',
         ])->assertStatus(409);

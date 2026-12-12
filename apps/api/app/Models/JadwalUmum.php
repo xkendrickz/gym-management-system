@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 
 class JadwalUmum extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 	protected $table = 'jadwal_umum';
     protected $primaryKey = 'id_jadwal_umum';
     /**

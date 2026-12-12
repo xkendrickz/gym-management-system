@@ -19,7 +19,7 @@ class AktivasiController extends Controller
 	public function store(Request $request)
 	{
 		$request->validate([
-			'id_member'  => 'required|exists:member,id_member',
+			'id_member'  => 'required|exists:member,id_member,deleted_at,NULL',
 			'id_pegawai' => 'nullable|exists:pegawai,id_pegawai',
 		]);
 

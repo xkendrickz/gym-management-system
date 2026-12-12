@@ -21,7 +21,7 @@ class BookingGymController extends Controller
         }
 
         $request->validate([
-            'id_member'  => 'required|exists:member,id_member',
+            'id_member'  => 'required|exists:member,id_member,deleted_at,NULL',
             'tanggal'    => 'required|date_format:Y-m-d',
             'slot_waktu' => 'required|string',
         ]);

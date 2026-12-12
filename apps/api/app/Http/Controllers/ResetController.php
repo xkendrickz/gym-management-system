@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Instruktur;
 use App\Services\MembershipService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -58,10 +57,14 @@ class ResetController extends Controller
         ]);
     }
 
+    /**
+     * Lateness is stored per session and summed per month, so there is no
+     * running total to reset any more. Kept so older web versions still work.
+     */
     public function resetInstruktur()
     {
-        Instruktur::query()->update(['waktu_terlambat' => 0]);
-
-        return response()->json(['message' => 'Waktu terlambat instruktur berhasil di-reset.']);
+        return response()->json([
+            'message' => 'Waktu terlambat dihitung per bulan secara otomatis; tidak ada yang perlu di-reset.',
+        ]);
     }
 }

@@ -112,16 +112,31 @@ class PresensiKelasController extends Controller
             $now      = Carbon::now();
             $no_struk = $now->format('y.m') . '.' . $id;
 
+            // The receipt prints these values, so store them now (NFR-DAT-02)
+            $paket = $booking->id_deposit_paket
+                ? DB::table('deposit_paket')->where('id_deposit_paket', $booking->id_deposit_paket)->first()
+                : null;
+
             DB::table('presensi_kelas')->insert([
-                'id_booking_kelas' => $id,
-                'no_struk'         => $no_struk,
-                'tanggal'          => $now->format('Y-m-d H:i:s'),
+                'id_booking_kelas'     => $id,
+                'no_struk'             => $no_struk,
+                'tanggal'              => $now->format('Y-m-d H:i:s'),
+                'harga'                => $booking->harga,
+                'sisa_deposit_reguler' => $booking->jenis === 'reguler'
+                    ? DB::table('member')->where('id_member', $booking->id_member)->value('sisa_deposit_reguler')
+                    : null,
+                'sisa_paket'           => $paket?->jumlah_deposit_paket,
+                'berlaku_sampai'       => $paket?->berlaku_sampai,
             ]);
 
             return response()->json(['message' => 'Presensi Kelas berhasil dicatat.']);
         });
     }
 
+    /**
+     * A class attendance receipt, printed from the values stored when
+     * attendance was marked.
+     */
     public function cetakStruk($id)
     {
         $data = DB::table('presensi_kelas')
@@ -139,10 +154,10 @@ class PresensiKelasController extends Controller
                 'member.nama_member',
                 'kelas.nama_kelas',
                 'instruktur.nama_instruktur',
-                'kelas.tarif',
-                'member.id_member',
-                'kelas.id_kelas',
-                'member.sisa_deposit_reguler'
+                'presensi_kelas.harga as tarif',
+                'presensi_kelas.sisa_deposit_reguler',
+                'presensi_kelas.sisa_paket as sisa_deposit_paket',
+                'presensi_kelas.berlaku_sampai'
             )
             ->where('presensi_kelas.id_presensi_kelas', $id)
             ->first();
@@ -151,18 +166,7 @@ class PresensiKelasController extends Controller
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
 
-        // The member's package for this class, if any
-        $paket = DB::table('deposit_paket')
-            ->where('id_member', $data->id_member)
-            ->where('id_kelas', $data->id_kelas)
-            ->orderByDesc('berlaku_sampai')
-            ->first();
-        $data->sisa_deposit_paket = $paket ? (int) $paket->jumlah_deposit_paket : 0;
-        $data->berlaku_sampai = $paket?->berlaku_sampai;
-        unset($data->id_member, $data->id_kelas);
-
-        // The tanggal column is a date, so there is no time to show
-        $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y');
+        $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y H:i');
 
         return response()->json([
             'message' => 'Data Struk Berhasil Ditampilkan!',
