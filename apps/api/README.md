@@ -24,6 +24,9 @@ REST API backend for the GymFlow Gym Management System, built with Laravel 12 an
 | `GET /api/presensiGym` | Gym attendance |
 | `GET /api/presensiKelas` | Class attendance |
 | `GET /api/laporanPendapatan/{tahun}` | Revenue report |
+| `POST /api/bookingKelas` | Member books a class session |
+
+Every protected route is limited to the roles that use it (`admin`, `mo`, `kasir`, `member`, `instruktur`); see `routes/api.php` and `app/Http/Middleware/EnsureRole.php`.
 
 Full route list: `php artisan route:list`
 
@@ -101,6 +104,11 @@ routes/
 php artisan test
 ```
 
+Tests use in-memory SQLite by default. Production runs on PostgreSQL, so also run them against Postgres before deploying:
+```bash
+DB_CONNECTION=pgsql DB_DATABASE=gymflow_test DB_USERNAME=postgres DB_SSLMODE=disable php artisan test
+```
+
 ## Deployment (Railway)
 ```bash
 # Set environment variables on Railway dashboard
@@ -112,5 +120,5 @@ php artisan db:seed --force
 ## Related Repositories
 
 - [gymflow-web](https://github.com/xkendrickz/gymflow-web) — Vue.js frontend
-- [gymflow-mobile](https://github.com/xkendrickz/gymflow-mobile) — Kotlin Android app
+- [gymflow-mobile](https://github.com/xkendrickz/gymflow-android) — Kotlin Android app
 - [gymflow](https://github.com/xkendrickz/gymflow) — Project overview

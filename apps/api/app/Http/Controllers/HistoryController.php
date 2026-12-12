@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class HistoryController extends Controller
 {
-    public function historyMemberTransaksi($id)
+    public function historyMemberTransaksi(Request $request, $id)
     {
+        $this->abortUnlessSelf($request, $id);
+
         $aktivasi = DB::table('aktivasi')
             ->select(DB::raw("'Aktivasi' as nama_aktivitas"), 'tanggal_aktivasi as tanggal',
                 DB::raw("CONCAT('Rp.', harga) as harga"), DB::raw('NULL as kelas'))
@@ -37,14 +40,16 @@ class HistoryController extends Controller
         ]);
     }
 
-    public function historyMemberPresensi($id)
+    public function historyMemberPresensi(Request $request, $id)
     {
+        $this->abortUnlessSelf($request, $id);
+
         $gyms = DB::table('booking_gym')
             ->select(
                 DB::raw("'Gym' as nama_aktivitas"),
                 'tanggal',
                 'slot_waktu as jenis',
-                DB::raw("IF(status = 1, 'Hadir', 'Tidak Hadir') as status"),
+                DB::raw("CASE WHEN status = 1 THEN 'Hadir' ELSE 'Tidak Hadir' END as status"),
                 DB::raw('NULL as kelas')
             )
             ->where('id_member', $id);
@@ -57,7 +62,7 @@ class HistoryController extends Controller
                 DB::raw("'Kelas' as nama_aktivitas"),
                 'jadwal_harian.hari as tanggal',
                 'booking_kelas.jenis',
-                DB::raw("IF(booking_kelas.status = 1, 'Hadir', 'Tidak Hadir') as status"),
+                DB::raw("CASE WHEN booking_kelas.status = 1 THEN 'Hadir' ELSE 'Tidak Hadir' END as status"),
                 'kelas.nama_kelas as kelas'
             )
             ->where('booking_kelas.id_member', $id);
@@ -70,8 +75,10 @@ class HistoryController extends Controller
         ]);
     }
 
-    public function historyInstruktur($id)
+    public function historyInstruktur(Request $request, $id)
     {
+        $this->abortUnlessSelf($request, $id);
+
         $presensis = DB::table('presensi_instruktur')
             ->join('jadwal_harian', 'presensi_instruktur.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
             ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
