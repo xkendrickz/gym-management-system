@@ -58,7 +58,7 @@ class FragmentProfileInstruktur : Fragment() {
                     val data = response.body()!!.data
                     view.findViewById<TextView>(R.id.tvNamaProfilInstruktur).text = data.nama_instruktur ?: "—"
                     view.findViewById<TextView>(R.id.tvTglLahirProfilInstruktur).text = data.tanggal_lahir ?: "—"
-                    view.findViewById<TextView>(R.id.tvWaktuTerlambat).text = data.waktu_terlambat ?: "—"
+                    view.findViewById<TextView>(R.id.tvWaktuTerlambat).text = data.waktu_terlambat?.let { "$it menit" } ?: "—"
                 } else {
                     Toast.makeText(requireContext(), "Gagal memuat profil.", Toast.LENGTH_SHORT).show()
                 }

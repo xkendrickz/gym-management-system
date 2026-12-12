@@ -16,7 +16,7 @@ Android application for the GymFlow Gym Management System, built with Kotlin.
 
 | Role | Access |
 |---|---|
-| **Member** | Gym booking, class history, attendance history, profile |
+| **Member** | Gym booking, class booking, class history, attendance history, profile |
 | **Instruktur** | Class schedule, attendance marking, leave requests, history |
 | **Manajer Operasional** | Instructor attendance management |
 
@@ -48,7 +48,7 @@ Run the app on an emulator or physical device via Android Studio.
 
 ## Project Structure
 ```
-app/src/main/java/com/example/p3l_android/
+app/src/main/java/com/example/gymflow_android/
 ├── api/
 │   ├── ApiService.kt        # Retrofit interface
 │   └── RetrofitClient.kt    # Retrofit singleton
@@ -63,7 +63,7 @@ app/src/main/java/com/example/p3l_android/
 ## Build Requirements
 ```
 minSdk: 26 (Android 8.0)
-targetSdk: 34
+targetSdk: 33
 Gradle: 7.4
 Java: 17
 ```
@@ -85,6 +85,6 @@ implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.6.2'
 
 ## Related Repositories
 
-- [gymflow-web](https://github.com/YOUR_USERNAME/gymflow-web) — Vue.js frontend
+- [gymflow-web](https://github.com/xkendrickz/gymflow-web) — Vue.js frontend
 - [gymflow-api](https://github.com/YOUR_USERNAME/gymflow-api) — Laravel REST API backend
 - [gymflow](https://github.com/YOUR_USERNAME/gymflow) — Project overview
