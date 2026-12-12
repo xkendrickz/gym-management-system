@@ -8,7 +8,7 @@
 			<v-text-field v-model="search" prepend-inner-icon="mdi-magnify" placeholder="Cari kelas..."
 				variant="outlined" density="compact" color="orange" bg-color="#1a1a1a" hide-details
 				style="max-width: 240px;" />
-			<v-btn :loading="generating" :disabled="generateDisabled" rounded="lg" class="generate-btn"
+			<v-btn :loading="generating" rounded="lg" class="generate-btn"
 				prepend-icon="mdi-refresh" @click="generate">
 				Generate
 			</v-btn>
@@ -36,24 +36,30 @@
 							</tr>
 						</thead>
 						<tbody>
-							<tr v-if="morningGroups.length === 0">
+							<tr v-if="morningRows.length === 0">
 								<td colspan="6" class="empty-row">Tidak ada jadwal.</td>
 							</tr>
-							<tr v-for="group in morningGroups" :key="group[0].id_jadwal_harian">
-								<td>{{ formatDay(group[0].hari) }}</td>
-								<td>{{ group[0].jam }}</td>
-								<td>{{ group[0].nama_kelas }}</td>
-								<td>{{ group[0].nama_instruktur }}</td>
+							<tr v-for="item in morningRows" :key="item.id_jadwal_harian">
+								<td>{{ formatDay(item.hari) }}</td>
+								<td>{{ item.jam }}</td>
+								<td>{{ item.nama_kelas }}</td>
 								<td>
-									<span v-if="group[0].status"
-										:class="['status-badge', group[0].status === 'Libur' ? 'status-libur' : 'status-diganti']">
-										{{ group[0].status }}
+									{{ item.nama_instruktur }}
+									<div v-if="item.status_jadwal === 2" class="text-caption text-grey">
+										menggantikan {{ item.nama_instruktur_jadwal }}
+									</div>
+								</td>
+								<td>
+									<span v-if="item.label_status"
+										:class="['status-badge', item.status_jadwal === 1 ? 'status-libur' : 'status-diganti']"
+										:title="item.keterangan ?? ''">
+										{{ item.label_status }}
 									</span>
 									<span v-else class="status-badge status-active">Aktif</span>
 								</td>
 								<td>
 									<v-btn
-										:to="{ name: 'mo.jadwalHarian.edit', params: { id: group[0].id_jadwal_harian } }"
+										:to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
 										icon variant="text" color="blue" size="small">
 										<v-icon size="18">mdi-pencil</v-icon>
 									</v-btn>
@@ -81,24 +87,30 @@
 							</tr>
 						</thead>
 						<tbody>
-							<tr v-if="eveningGroups.length === 0">
+							<tr v-if="eveningRows.length === 0">
 								<td colspan="6" class="empty-row">Tidak ada jadwal.</td>
 							</tr>
-							<tr v-for="group in eveningGroups" :key="group[0].id_jadwal_harian">
-								<td>{{ formatDay(group[0].hari) }}</td>
-								<td>{{ group[0].jam }}</td>
-								<td>{{ group[0].nama_kelas }}</td>
-								<td>{{ group[0].nama_instruktur }}</td>
+							<tr v-for="item in eveningRows" :key="item.id_jadwal_harian">
+								<td>{{ formatDay(item.hari) }}</td>
+								<td>{{ item.jam }}</td>
+								<td>{{ item.nama_kelas }}</td>
 								<td>
-									<span v-if="group[0].status"
-										:class="['status-badge', group[0].status === 'Libur' ? 'status-libur' : 'status-diganti']">
-										{{ group[0].status }}
+									{{ item.nama_instruktur }}
+									<div v-if="item.status_jadwal === 2" class="text-caption text-grey">
+										menggantikan {{ item.nama_instruktur_jadwal }}
+									</div>
+								</td>
+								<td>
+									<span v-if="item.label_status"
+										:class="['status-badge', item.status_jadwal === 1 ? 'status-libur' : 'status-diganti']"
+										:title="item.keterangan ?? ''">
+										{{ item.label_status }}
 									</span>
 									<span v-else class="status-badge status-active">Aktif</span>
 								</td>
 								<td>
 									<v-btn
-										:to="{ name: 'mo.jadwalHarian.edit', params: { id: group[0].id_jadwal_harian } }"
+										:to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
 										icon variant="text" color="blue" size="small">
 										<v-icon size="18">mdi-pencil</v-icon>
 									</v-btn>
@@ -123,31 +135,16 @@ const search = ref('')
 const loading = ref(true)
 const generating = ref(false)
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000
-const lastAccess = localStorage.getItem('jadwalHarianLastAccess')
-const generateDisabled = ref(lastAccess
-	? (Date.now() - new Date(lastAccess).getTime()) < ONE_WEEK_MS
-	: false
-)
-
-function groupBy(data: any[], searchVal: string) {
-	const groups: Record<string, any[]> = {}
-	data.filter(i => i.nama_kelas?.toLowerCase().includes(searchVal.toLowerCase()))
-		.forEach(item => {
-			const key = `${item.hari}-${item.nama_kelas}`
-			if (!groups[key]) groups[key] = []
-			groups[key].push(item)
-		})
-	return Object.values(groups)
+// Every session gets its own row, so two sessions of a class on one day both show
+function rows(data: any[], searchVal: string) {
+	return data.filter(i => i.nama_kelas?.toLowerCase().includes(searchVal.toLowerCase()))
 }
-
-const morningGroups = computed(() =>
-	groupBy(jadwal.value.filter(i => i.jam >= '00:00' && i.jam < '12:00'), search.value)
+const morningRows = computed(() =>
+	rows(jadwal.value.filter(i => i.jam >= '00:00' && i.jam < '12:00'), search.value)
 )
-const eveningGroups = computed(() =>
-	groupBy(jadwal.value.filter(i => i.jam >= '12:00' && i.jam <= '23:59'), search.value)
+const eveningRows = computed(() =>
+	rows(jadwal.value.filter(i => i.jam >= '12:00' && i.jam <= '23:59'), search.value)
 )
-
 const formatDay = (date: string) =>
 	new Date(date).toLocaleDateString('id-ID', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()
 
@@ -165,11 +162,10 @@ onMounted(async () => {
 async function generate() {
 	generating.value = true
 	try {
-		await api.post('/jadwalHarian')
-		localStorage.setItem('jadwalHarianLastAccess', new Date().toString())
-		generateDisabled.value = true
+		// The API skips sessions that already exist, so generating twice is safe
+		const res = await api.post('/jadwalHarian')
 		await load()
-		toast.success('Berhasil Generate Jadwal Harian!', { timeout: 2000 })
+		toast.success(res.data.message ?? 'Berhasil Generate Jadwal Harian!', { timeout: 2000 })
 	} catch { toast.error('Gagal generate jadwal.', { timeout: 2000 }) }
 	finally { generating.value = false }
 }

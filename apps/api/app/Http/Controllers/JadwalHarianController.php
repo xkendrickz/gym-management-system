@@ -2,51 +2,82 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ScheduleService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\JadwalHarian;
-use App\Models\JadwalUmum;
-use Carbon\Carbon;
+use Illuminate\Validation\Rule;
 
 class JadwalHarianController extends Controller
 {
-    public function index(Request $request)
+    public function __construct(private ScheduleService $schedule)
     {
-        $tanggal       = $request->query('tanggal');
-        $idInstruktur  = $request->query('id_instruktur');
+    }
 
-        if ($tanggal) {
-            $startDate = $tanggal;
-            $endDate   = $tanggal;
-        } else {
-            $startDate = Carbon::today()->toDateString();
-            $endDate   = Carbon::today()->addDays(7)->toDateString();
-        }
+    /**
+     * Sessions with their class, the instructor who teaches them and their
+     * status. `status` is null for a normal or Digantikan session and the
+     * leave reason (or "Libur") for a Libur one, which older app versions
+     * read; `status_jadwal` is 0 normal, 1 Libur, 2 Digantikan.
+     */
+    private function sessions()
+    {
+        $approvedReason = DB::table('izin')
+            ->select('detail_izin')
+            ->whereColumn('izin.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian')
+            ->where('izin.konfirmasi', 1)
+            ->orderByDesc('izin.id_izin')
+            ->limit(1);
 
-        $query = DB::table('jadwal_harian')
+        return DB::table('jadwal_harian')
+            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
+            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
+            ->join('instruktur as jadwal_instruktur', 'jadwal_umum.id_instruktur', '=', 'jadwal_instruktur.id_instruktur')
+            ->leftJoin('instruktur as pengganti', 'jadwal_harian.id_instruktur_pengganti', '=', 'pengganti.id_instruktur')
             ->select(
                 'jadwal_harian.id_jadwal_harian',
                 'jadwal_harian.hari',
                 'jadwal_umum.jam',
+                'kelas.id_kelas',
                 'kelas.nama_kelas',
-                'instruktur.nama_instruktur',
                 'kelas.tarif',
-                DB::raw('CASE WHEN izin.konfirmasi = 1 THEN izin.detail_izin ELSE NULL END as status')
+                'jadwal_umum.id_instruktur',
+                DB::raw('COALESCE(pengganti.nama_instruktur, jadwal_instruktur.nama_instruktur) as nama_instruktur'),
+                'jadwal_instruktur.nama_instruktur as nama_instruktur_jadwal',
+                'jadwal_harian.id_instruktur_pengganti',
+                'pengganti.nama_instruktur as nama_instruktur_pengganti',
+                'jadwal_harian.status as status_jadwal'
             )
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
-            ->leftJoin('izin', 'jadwal_harian.id_jadwal_harian', '=', 'izin.id_jadwal_harian')
-            ->whereBetween('jadwal_harian.hari', [$startDate, $endDate]);
+            ->selectSub($approvedReason, 'keterangan');
+    }
+
+    private function present($row)
+    {
+        $row->status_jadwal = (int) $row->status_jadwal;
+        $row->status = $row->status_jadwal === ScheduleService::LIBUR ? ($row->keterangan ?: 'Libur') : null;
+        $row->label_status = ScheduleService::LABELS[$row->status_jadwal] ?? null;
+        return $row;
+    }
+
+    public function index(Request $request)
+    {
+        $tanggal      = $request->query('tanggal');
+        $idInstruktur = $request->query('id_instruktur');
+
+        $start = $tanggal ?: Carbon::today()->toDateString();
+        $end   = $tanggal ?: Carbon::today()->addDays(7)->toDateString();
+
+        $query = $this->sessions()->whereBetween('jadwal_harian.hari', [$start, $end]);
 
         if ($idInstruktur) {
-            $query->where('jadwal_umum.id_instruktur', $idInstruktur);
+            $query->whereRaw(ScheduleService::teacherSql() . ' = ?', [(int) $idInstruktur]);
         }
 
         $data = $query
-            ->orderBy('jadwal_harian.hari', 'asc')
-            ->orderBy('jadwal_umum.jam', 'asc')
-            ->get();
+            ->orderBy('jadwal_harian.hari')
+            ->orderBy('jadwal_umum.jam')
+            ->get()
+            ->map(fn ($row) => $this->present($row));
 
         return response()->json([
             'status'    => 200,
@@ -55,45 +86,28 @@ class JadwalHarianController extends Controller
         ]);
     }
 
+    /**
+     * Generate the sessions of the coming seven days. Sessions that already
+     * exist are kept, so running it twice adds nothing.
+     */
     public function store()
     {
-        $today     = Carbon::today();
-        $jadwalUmum = JadwalUmum::all();
+        $created = $this->schedule->generateWeek();
 
-        foreach ($jadwalUmum as $jadwal) {
-            $dayMap = [
-                'monday'    => Carbon::MONDAY,
-                'tuesday'   => Carbon::TUESDAY,
-                'wednesday' => Carbon::WEDNESDAY,
-                'thursday'  => Carbon::THURSDAY,
-                'friday'    => Carbon::FRIDAY,
-                'saturday'  => Carbon::SATURDAY,
-                'sunday'    => Carbon::SUNDAY,
-            ];
-
-            $targetDay  = $dayMap[$jadwal->hari] ?? null;
-            if ($targetDay === null) continue;
-
-            $nextDate = $today->copy()->next($targetDay);
-
-            JadwalHarian::create([
-                'id_jadwal_umum' => $jadwal->id_jadwal_umum,
-                'hari'           => $nextDate->toDateString(),
-            ]);
-        }
-
-        return response()->json(['message' => 'Jadwal Harian berhasil di-generate.'], 201);
+        return response()->json([
+            'message' => $created > 0
+                ? "Jadwal Harian berhasil di-generate ({$created} jadwal baru)."
+                : 'Jadwal Harian minggu ini sudah ada.',
+            'data'    => ['dibuat' => $created],
+        ], 201);
     }
 
     public function show($id)
     {
-        $data = DB::table('jadwal_harian')
-            ->select('jadwal_harian.*', 'jadwal_umum.jam', 'kelas.nama_kelas', 'instruktur.nama_instruktur')
-            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
-            ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
+        $data = $this->sessions()
             ->where('jadwal_harian.id_jadwal_harian', $id)
-            ->get();
+            ->get()
+            ->map(fn ($row) => $this->present($row));
 
         return response()->json([
             'status' => 200,
@@ -101,19 +115,34 @@ class JadwalHarianController extends Controller
         ]);
     }
 
+    /**
+     * Mark a session Libur (cancels and refunds its bookings), name a
+     * substitute (Digantikan), or go back to the scheduled instructor.
+     */
     public function update(Request $request, $id)
     {
-        $jadwalHarian = JadwalHarian::findOrFail($id);
+        $this->schedule->find((int) $id) ?? abort(404);
 
+        $statuses = ['Libur' => ScheduleService::LIBUR, 'Digantikan' => ScheduleService::DIGANTIKAN, 'Normal' => ScheduleService::NORMAL];
         $request->validate([
-            'status' => 'required|in:Libur,Digantikan',
+            'status'                  => ['required', Rule::in(array_merge(array_keys($statuses), ['0', '1', '2', 0, 1, 2]))],
+            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur',
         ]);
 
-        $jadwalHarian->update(['status' => $request->status]);
+        $status = $statuses[$request->status] ?? (int) $request->status;
+
+        if ($status === ScheduleService::LIBUR) {
+            $this->schedule->setLibur((int) $id);
+        } elseif ($status === ScheduleService::DIGANTIKAN) {
+            $request->validate(['id_instruktur_pengganti' => 'required']);
+            $this->schedule->setPengganti((int) $id, (int) $request->id_instruktur_pengganti);
+        } else {
+            $this->schedule->setPengganti((int) $id, null);
+        }
 
         return response()->json([
             'message' => 'Status Jadwal Harian berhasil diupdate.',
-            'data'    => $jadwalHarian,
+            'data'    => $this->present($this->sessions()->where('jadwal_harian.id_jadwal_harian', $id)->first()),
         ]);
     }
 }

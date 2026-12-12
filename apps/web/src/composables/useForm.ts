@@ -49,7 +49,8 @@ export function useForm<T extends Record<string, any>>(initialForm: T) {
       if (e.response?.data?.errors) {
         Object.assign(errors, e.response.data.errors)
       } else {
-        toast.error('Gagal menyimpan data.', { timeout: 2000 })
+        // Business-rule refusals (400/409) carry a message worth showing
+        toast.error(e.response?.data?.message ?? 'Gagal menyimpan data.', { timeout: 3000 })
       }
     } finally {
       loading.value = false

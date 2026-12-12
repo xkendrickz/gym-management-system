@@ -23,5 +23,7 @@ class Izin extends Model
         'detail_izin',
 		'tanggal_izin',
         'konfirmasi',
+        'decided_by',
+        'decided_at',
     ];
 }

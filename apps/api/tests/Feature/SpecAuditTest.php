@@ -261,7 +261,8 @@ class SpecAuditTest extends TestCase
             ->assertStatus(201)->assertJsonPath('data.jenis', 'reguler')->json('data.id_booking_kelas');
         $this->assertEquals(50000, (float) $member->fresh()->sisa_deposit_reguler);
 
-        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
+        // Booking the same session twice is refused
+        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(409);
         $this->getJson("/api/bookingKelas/{$member->id_member}")->assertOk()->assertJsonCount(1, 'data');
 
         $this->deleteJson("/api/bookingKelas/{$id}")->assertOk();
