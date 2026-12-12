@@ -1,4 +1,6 @@
 package com.example.gymmanagement.adapters
+
+import com.example.gymmanagement.ui.Format
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -19,9 +21,9 @@ class TransaksiAdapter(private var list: List<Transaksi>, private val context: C
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = list[position]
         holder.tvNama.text    = item.nama_aktivitas ?: "—"
-        holder.tvTanggal.text = item.tanggal ?: "—"
-        holder.tvHarga.text   = item.harga ?: "—"
-        holder.tvJenis.text   = item.kelas ?: "—"
+        holder.tvTanggal.text = Format.tanggal(item.tanggal)
+        holder.tvHarga.text   = item.harga ?: Format.rupiah(item.nominal)
+        holder.tvJenis.text   = listOfNotNull(item.kelas, item.no_struk).joinToString(" · ").ifEmpty { "—" }
     }
 
     inner class ViewHolder(v: View) : RecyclerView.ViewHolder(v) {

@@ -220,6 +220,12 @@ class ScheduleLeaveTest extends TestCase
             ->assertOk()->assertJsonPath('data.status_jadwal', 1)->assertJsonPath('data.status', 'Libur');
         $this->assertEquals(50000, (float) $member->fresh()->sisa_deposit_reguler);
 
+        // The member still sees the booking, marked Libur (Q-8)
+        Sanctum::actingAs($member);
+        $this->getJson("/api/bookingKelas/{$member->id_member}")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 3);
+        Sanctum::actingAs($this->mo());
+
         // Libur is final: its bookings were refunded
         $this->putJson("/api/jadwalHarian/{$harian}", ['status' => 'Normal'])->assertStatus(409);
     }

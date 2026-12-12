@@ -1,55 +1,36 @@
 package com.example.gymmanagement.instrukturView
 
-import android.content.Context
 import android.os.Bundle
-import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.example.gymmanagement.R
 import com.example.gymmanagement.adapters.InstrukturAdapter
-import com.example.gymmanagement.api.RetrofitClient
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.ui.onEndReached
+import com.example.gymmanagement.ui.showMessages
 
 class HistoryInstrukturActivity : AppCompatActivity() {
-
-    private var adapter: InstrukturAdapter? = null
-    private val myPreference = "myPref"
-    private var userId: Int = -1
+    private val viewModel: HistoryInstrukturViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_history_instruktur)
         supportActionBar?.hide()
 
-        userId = getSharedPreferences(myPreference, Context.MODE_PRIVATE).getInt("userId", -1)
-
-        adapter = InstrukturAdapter(emptyList(), this)
-        findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rv_instruktur).apply {
+        val adapter = InstrukturAdapter(emptyList(), this)
+        val refresh = findViewById<SwipeRefreshLayout>(R.id.sr_instruktur)
+        findViewById<RecyclerView>(R.id.rv_instruktur).apply {
             layoutManager = LinearLayoutManager(this@HistoryInstrukturActivity)
-            adapter = this@HistoryInstrukturActivity.adapter
+            this.adapter = adapter
+            onEndReached { viewModel.loadMore() }
         }
+        refresh.setOnRefreshListener { viewModel.refresh() }
 
-        findViewById<SwipeRefreshLayout>(R.id.sr_instruktur).setOnRefreshListener { loadHistory() }
-        loadHistory()
-    }
-
-    private fun loadHistory() {
-        findViewById<SwipeRefreshLayout>(R.id.sr_instruktur).isRefreshing = true
-        lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.getHistoryInstruktur(userId)
-                if (response.isSuccessful && response.body() != null) {
-                    adapter?.setInstrukturList(response.body()!!.data.toTypedArray())
-                } else {
-                    Toast.makeText(this@HistoryInstrukturActivity, "Gagal memuat data.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(this@HistoryInstrukturActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            } finally {
-                findViewById<SwipeRefreshLayout>(R.id.sr_instruktur).isRefreshing = false
-            }
-        }
+        showMessages(viewModel)
+        viewModel.loading.observe(this) { refresh.isRefreshing = it }
+        viewModel.items.observe(this) { adapter.setInstrukturList(it.toTypedArray()) }
+        viewModel.start()
     }
 }

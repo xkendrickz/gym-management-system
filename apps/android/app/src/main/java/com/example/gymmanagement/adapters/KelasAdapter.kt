@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.cardview.widget.CardView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.gymmanagement.R
+import com.example.gymmanagement.ui.Format
 import com.example.gymmanagement.models.Kelas
 import com.example.gymmanagement.pegawaiView.KelasActivity
 import com.example.gymmanagement.pegawaiView.PresensiInstrukturActivity
@@ -23,7 +24,7 @@ class KelasAdapter(private var list: List<Kelas>, private val context: Context) 
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = list[position]
-        holder.tvKelas.text      = item.nama_kelas ?: "—"
+        holder.tvKelas.text      = "${item.nama_kelas ?: "—"} · ${Format.jam(item.jam)}"
         holder.tvInstruktur.text = item.nama_instruktur ?: "—"
 
         holder.cvKelas.setOnClickListener {

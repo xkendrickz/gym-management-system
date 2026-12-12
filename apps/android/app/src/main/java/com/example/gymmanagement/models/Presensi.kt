@@ -1,5 +1,6 @@
 package com.example.gymmanagement.models
 
+/** One row of GET historyMemberPresensi/{id}. */
 data class Presensi(
     val nama_aktivitas: String? = null,
     val tanggal: String? = null,
@@ -7,5 +8,3 @@ data class Presensi(
     val status: String? = null,
     val kelas: String? = null,
 )
-
-data class PresensiListResponse(val data: List<Presensi>)

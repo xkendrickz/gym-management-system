@@ -1,130 +1,133 @@
 package com.example.gymmanagement.memberView.fragments
 
 import android.app.DatePickerDialog
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.*
+import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
+import androidx.fragment.app.viewModels
 import com.example.gymmanagement.R
-import com.example.gymmanagement.api.RetrofitClient
 import com.example.gymmanagement.models.BookingGym
-import kotlinx.coroutines.launch
+import com.example.gymmanagement.models.GymSlot
+import com.example.gymmanagement.ui.Format
+import com.example.gymmanagement.ui.showMessages
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
+import java.util.Locale
 
+/** Book a 2-hour gym slot up to 7 days ahead, or cancel a booking. */
 class FragmentGym : Fragment() {
 
     companion object {
-        private val SLOT_WAKTU = arrayOf(
-            "07:00:00", "09:00:00", "11:00:00",
-            "13:00:00", "15:00:00", "17:00:00", "19:00:00"
-        )
+        // Matches gym.booking.days_ahead in the API's config/gym.php
+        private const val DAYS_AHEAD = 7
     }
 
-    private var etTanggal: EditText? = null
-    private var edTanggal2: AutoCompleteTextView? = null
-    private var edSlotWaktu: AutoCompleteTextView? = null
-    private val myPreference = "myPref"
-    private var userId: Int = -1
+    private val viewModel: GymViewModel by viewModels()
+
+    private lateinit var etTanggal: EditText
+    private lateinit var edSlotWaktu: AutoCompleteTextView
+    private lateinit var edBooking: AutoCompleteTextView
+
+    private var tanggal: String? = null
+    private var slots: List<GymSlot> = emptyList()
+    private var selectedSlot: GymSlot? = null
+    private var bookings: List<BookingGym> = emptyList()
+    private var selectedBooking: BookingGym? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        val view = inflater.inflate(R.layout.fragment_gym, container, false)
+    ): View? = inflater.inflate(R.layout.fragment_gym, container, false)
 
-        etTanggal   = view.findViewById(R.id.etTanggal)
-        edTanggal2  = view.findViewById(R.id.edTanggal2)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        etTanggal = view.findViewById(R.id.etTanggal)
         edSlotWaktu = view.findViewById(R.id.edSlotWaktu)
+        edBooking = view.findViewById(R.id.edTanggal2)
+        val loading = view.findViewById<View>(R.id.layout_loading)
 
-        userId = requireContext()
-            .getSharedPreferences(myPreference, Context.MODE_PRIVATE)
-            .getInt("userId", -1)
+        etTanggal.isFocusable = false
+        edSlotWaktu.isFocusable = false
+        edBooking.isFocusable = false
+        etTanggal.setOnClickListener { showDatePicker() }
 
-        edSlotWaktu?.setAdapter(ArrayAdapter(requireContext(), R.layout.item_list, SLOT_WAKTU))
-        edSlotWaktu?.isFocusable = false
-        etTanggal?.isFocusable = false
-        etTanggal?.setOnClickListener { showDatePicker() }
+        edSlotWaktu.setOnItemClickListener { _, _, position, _ -> selectedSlot = slots.getOrNull(position) }
+        edBooking.setOnItemClickListener { _, _, position, _ -> selectedBooking = bookings.getOrNull(position) }
 
-        loadBookingDates()
-
-        view.findViewById<Button>(R.id.btn_save).setOnClickListener { createBooking() }
+        view.findViewById<Button>(R.id.btn_save).setOnClickListener { book() }
         view.findViewById<Button>(R.id.btn_cancel).setOnClickListener {
-            val tanggal = edTanggal2?.text.toString()
-            if (tanggal.isNotEmpty()) deleteBooking(tanggal)
-            else Toast.makeText(requireContext(), "Pilih tanggal terlebih dahulu.", Toast.LENGTH_SHORT).show()
-        }
-
-        return view
-    }
-
-    private fun loadBookingDates() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.getBookingGymByMember(userId)
-                if (response.isSuccessful && response.body() != null) {
-                    val dates = response.body()!!.data.map { it.tanggal }
-                    edTanggal2?.setAdapter(ArrayAdapter(requireContext(), R.layout.item_list, dates))
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            val booking = selectedBooking
+            if (booking == null) {
+                Toast.makeText(requireContext(), "Pilih booking terlebih dahulu.", Toast.LENGTH_SHORT).show()
+            } else {
+                viewModel.cancel(booking)
             }
         }
+
+        showMessages(viewModel)
+        viewModel.loading.observe(viewLifecycleOwner) { loading.visibility = if (it) View.VISIBLE else View.GONE }
+
+        viewModel.slots.observe(viewLifecycleOwner) { list ->
+            slots = list
+            selectedSlot = null
+            edSlotWaktu.setText("", false)
+            val labels = list.map { slot ->
+                val sisa = if (slot.tersedia > 0) "sisa ${slot.tersedia} dari ${slot.kapasitas}" else "penuh"
+                "${Format.jam(slot.slot_waktu)} · $sisa"
+            }
+            edSlotWaktu.setAdapter(ArrayAdapter(requireContext(), R.layout.item_list, labels))
+        }
+
+        viewModel.bookings.observe(viewLifecycleOwner) { list ->
+            bookings = list
+            selectedBooking = null
+            edBooking.setText("", false)
+            val labels = list.map { "${Format.hariTanggal(it.tanggal)} · ${Format.jam(it.slot_waktu)}" }
+            edBooking.setAdapter(ArrayAdapter(requireContext(), R.layout.item_list, labels))
+        }
+
+        viewModel.booked.observe(viewLifecycleOwner) {
+            selectedSlot = null
+            edSlotWaktu.setText("", false)
+        }
     }
 
-    private fun createBooking() {
-        val tanggal   = etTanggal?.text.toString()
-        val slotWaktu = edSlotWaktu?.text.toString()
-
-        if (tanggal.isEmpty() || slotWaktu.isEmpty()) {
+    private fun book() {
+        val date = tanggal
+        val slot = selectedSlot
+        if (date == null || slot == null) {
             Toast.makeText(requireContext(), "Tanggal dan slot waktu harus diisi.", Toast.LENGTH_SHORT).show()
             return
         }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.createBookingGym(
-                    BookingGym(id_member = userId, tanggal = tanggal, slot_waktu = slotWaktu)
-                )
-                if (response.isSuccessful) {
-                    Toast.makeText(requireContext(), "Booking berhasil ditambahkan.", Toast.LENGTH_SHORT).show()
-                    etTanggal?.setText("")
-                    edSlotWaktu?.setText("")
-                    loadBookingDates()
-                } else {
-                    Toast.makeText(requireContext(), "Gagal membuat booking.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
+        viewModel.book(date, slot.slot_waktu)
     }
 
-    private fun deleteBooking(tanggal: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.deleteBookingGym(userId, tanggal)
-                if (response.isSuccessful) {
-                    Toast.makeText(requireContext(), "Booking berhasil dihapus.", Toast.LENGTH_SHORT).show()
-                    loadBookingDates()
-                } else {
-                    Toast.makeText(requireContext(), "Gagal menghapus booking.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
+    /** Only today through 7 days ahead can be picked. */
     private fun showDatePicker() {
         val cal = Calendar.getInstance()
-        DatePickerDialog(requireContext(), { _, y, m, d ->
+        val dialog = DatePickerDialog(requireContext(), { _, y, m, d ->
             cal.set(y, m, d)
-            etTanggal?.setText(SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(cal.time))
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+            val picked = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(cal.time)
+            tanggal = picked
+            etTanggal.setText(Format.hariTanggal(picked))
+            viewModel.loadSlots(picked)
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        dialog.datePicker.minDate = today.timeInMillis
+        dialog.datePicker.maxDate = today.timeInMillis + DAYS_AHEAD * 24L * 60 * 60 * 1000
+        dialog.show()
     }
 }
