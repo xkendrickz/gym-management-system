@@ -29,5 +29,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gymflow-debug-apk
+          name: gym-management-debug-apk
           path: apps/android/app/build/outputs/apk/debug/*.apk

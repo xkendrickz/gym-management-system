@@ -1,6 +1,6 @@
-# GymFlow Web
+# Gym Management Web
 
-Frontend web application for the GymFlow Gym Management System, built with Vue.js 3 and Vuetify.
+Frontend web application for the Gym Management System, built with Vue.js 3 and Vuetify.
 
 ## Tech Stack
 
@@ -24,13 +24,13 @@ Frontend web application for the GymFlow Gym Management System, built with Vue.j
 
 - Node.js 18+
 - npm or yarn
-- [gymflow-api](https://github.com/xkendrickz/gymflow-api) running
+- The [API](../api) running
 
 ## Getting Started
 ```bash
 # Clone the repository
-git clone https://github.com/xkendrickz/gymflow-web.git
-cd gymflow-web
+git clone https://github.com/xkendrickz/gym-management-system.git
+cd gym-management-system/apps/web
 
 # Install dependencies
 npm install
@@ -75,8 +75,10 @@ src/
 npm run build
 ```
 
-## Related Repositories
+## Related
 
-- [gymflow-api](https://github.com/xkendrickz/gymflow-api) — Laravel REST API backend
-- [gymflow-mobile](https://github.com/xkendrickz/gymflow-android) — Kotlin Android app
-- [gymflow](https://github.com/xkendrickz/gymflow) — Project overview
+This app lives in the [gym-management-system](https://github.com/xkendrickz/gym-management-system) monorepo:
+
+- [`apps/api`](../api) — Laravel REST API backend
+- [`apps/android`](../android) — Kotlin Android app
+- [Project overview](../../README.md)

@@ -10,7 +10,7 @@
 					<div class="logo-icon">
 						<v-icon color="orange" size="28">mdi-dumbbell</v-icon>
 					</div>
-					<span class="logo-text">GymFlow</span>
+					<span class="logo-text">Gym Management</span>
 				</div>
 
 				<!-- Heading -->
@@ -102,7 +102,7 @@ const loading = ref(false)
 const showPassword = ref(false)
 
 onMounted(() => {
-	document.title = 'Login — GymFlow'
+	document.title = 'Login — Gym Management System'
 	window.history.pushState(null, '', window.location.href)
 	window.onpopstate = () => window.history.pushState(null, '', window.location.href)
 })

@@ -28,7 +28,7 @@ function openPopup(title: string, body: string) {
 }
 
 const GYM_HEADER = `
-    <p class="gym-name">GymFlow</p>
+    <p class="gym-name">Gym Management System</p>
     <p class="address">Jl. Qlipoth Tree No. 5, Yogyakarta</p>
 `
 

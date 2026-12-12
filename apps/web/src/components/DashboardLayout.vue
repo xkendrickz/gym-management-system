@@ -7,7 +7,7 @@
                 <div class="logo-icon">
                     <v-icon color="orange" size="20">mdi-dumbbell</v-icon>
                 </div>
-                <span v-if="!rail" class="logo-text">GymFlow</span>
+                <span v-if="!rail" class="logo-text">Gym Management</span>
                 <v-spacer v-if="!rail" />
                 <v-icon v-if="!rail" size="18" color="grey">mdi-chevron-left</v-icon>
             </div>
