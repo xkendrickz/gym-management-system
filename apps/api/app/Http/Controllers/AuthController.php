@@ -66,7 +66,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
-        return response()->json(['message' => 'Logout berhasil.']);
+        return $this->ok(null, 'Logout berhasil.');
     }
 
     /**
@@ -106,12 +106,11 @@ class AuthController extends Controller
         $expiresAt = now()->addDays(config("gym.auth.token_days.{$client}"));
         $token = $user->createToken($client, ['*'], $expiresAt)->plainTextToken;
 
-        return response()->json([
-            'message'    => 'Login berhasil.',
+        return $this->ok([
             'token'      => $token,
             'expires_at' => $expiresAt->toIso8601String(),
             'userType'   => $userType,
-            'data'       => $user,
-        ]);
+            'user'       => $user,
+        ], 'Login berhasil.');
     }
 }

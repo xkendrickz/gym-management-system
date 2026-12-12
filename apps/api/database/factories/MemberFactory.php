@@ -9,7 +9,7 @@ class MemberFactory extends Factory
     public function definition(): array
     {
         return [
-            'member_id'              => strtoupper($this->faker->bothify('MBR-####')),
+            'member_id'              => strtoupper($this->faker->unique()->bothify('MBR-#####')),
             'nama_member'            => $this->faker->name(),
             'alamat'                 => $this->faker->address(),
             'tanggal_lahir'          => $this->faker->date('Y-m-d', '-20 years'),

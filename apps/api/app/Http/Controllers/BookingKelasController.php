@@ -64,7 +64,7 @@ class BookingKelasController extends Controller
             ->orderBy('jadwal_harian.jam')
             ->get();
 
-        return response()->json(['data' => $data]);
+        return $this->ok($data);
     }
 
     /**
@@ -86,6 +86,6 @@ class BookingKelasController extends Controller
 
         $this->bookings->cancelKelas((int) $id);
 
-        return response()->json(['message' => 'Booking kelas dibatalkan.']);
+        return $this->ok(null, 'Booking kelas dibatalkan.');
     }
 }

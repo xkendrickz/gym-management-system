@@ -14,22 +14,26 @@ class IzinController extends Controller
     {
     }
 
-    public function index()
+    /**
+     * Leave requests, pending first; ?konfirmasi=0 (or a list, 1,2) narrows
+     * to those states.
+     */
+    public function index(Request $request)
     {
+        $request->validate(['konfirmasi' => ['nullable', 'regex:/^[012](,[012])*$/']]);
+
         $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_harian.jam',
                 'pegawai.nama_pegawai as diputuskan_oleh')
             ->join('instruktur', 'izin.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
             ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
             ->leftJoin('pegawai', 'izin.decided_by', '=', 'pegawai.id_pegawai')
+            ->when($request->filled('konfirmasi'), fn ($q) => $q->whereIn('izin.konfirmasi', array_map('intval', explode(',', $request->konfirmasi))))
             ->orderBy('izin.konfirmasi')
             ->orderBy('izin.tanggal_izin', 'desc')
-            ->get();
+            ->orderBy('izin.id_izin', 'desc');
 
-        return response()->json([
-            'success' => true,
-            'data'    => $izin,
-        ]);
+        return $this->paginated($izin, $request);
     }
 
     /**
@@ -80,8 +84,6 @@ class IzinController extends Controller
             $request->filled('id_instruktur_pengganti') ? (int) $request->id_instruktur_pengganti : null
         );
 
-        return response()->json([
-            'message' => $konfirmasi === LeaveService::APPROVED ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
-        ]);
+        return $this->ok(Izin::find($id), $konfirmasi === LeaveService::APPROVED ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.');
     }
 }

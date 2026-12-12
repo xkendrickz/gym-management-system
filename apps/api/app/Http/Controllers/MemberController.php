@@ -13,18 +13,21 @@ use Carbon\Carbon;
 
 class MemberController extends Controller
 {
-    public function index()
+    /**
+     * Members, newest first; ?search= matches number, name, username,
+     * email or phone.
+     */
+    public function index(Request $request)
     {
-        return response()->json([
-            'success' => true,
-            'data'    => Member::all(),
-        ]);
+        $query = $this->search(Member::query(), $request, ['member_id', 'nama_member', 'username', 'email', 'telepon']);
+
+        return $this->paginated($query->orderByDesc('id_member'), $request);
     }
 
     public function show($id)
     {
         $member = Member::findOrFail($id);
-        return response()->json(['data' => $member]);
+        return $this->ok($member);
     }
 
     public function store(Request $request)
@@ -126,6 +129,6 @@ class MemberController extends Controller
         $member->tokens()->delete();
         $member->delete();
 
-        return response()->json(['message' => 'Delete Member Success']);
+        return $this->ok(null, 'Delete Member Success');
     }
 }

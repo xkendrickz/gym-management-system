@@ -11,7 +11,7 @@
 					<div>
 						<p class="field-label">Hari</p>
 						<v-select v-model="form.hari"
-							:items="['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']"
+							:items="HARI"
 							placeholder="Pilih hari" variant="outlined" density="comfortable" color="orange"
 							bg-color="#1a1a1a" :error-messages="errors.hari" />
 					</div>
@@ -53,6 +53,7 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { useForm } from '@/composables/useForm'
 import api from '@/lib/axios'
+import { HARI } from '@/lib/hari'
 
 const router = useRouter()
 const toast = useToast()
@@ -65,7 +66,10 @@ const { form, errors, loading, submit } = useForm({
 
 onMounted(async () => {
 	try {
-		const [r1, r2] = await Promise.all([api.get('/kelas'), api.get('/instruktur')])
+		const [r1, r2] = await Promise.all([
+			api.get('/kelas', { params: { per_page: 100 } }),
+			api.get('/instruktur', { params: { per_page: 100 } }),
+		])
 		kelass.value = r1.data.data
 		instrukturs.value = r2.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }

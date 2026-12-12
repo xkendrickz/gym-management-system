@@ -10,9 +10,7 @@
 				<div class="form-grid">
 					<div>
 						<p class="field-label">Member</p>
-						<v-select v-model="form.id_member" :items="members" item-title="nama_member"
-							item-value="id_member" placeholder="Pilih member" variant="outlined" density="comfortable"
-							color="orange" bg-color="#1a1a1a" :error-messages="errors.id_member" />
+						<MemberPicker v-model="form.id_member" :error-messages="errors.id_member" />
 					</div>
 					<div>
 						<p class="field-label">Kasir</p>
@@ -43,21 +41,20 @@ import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
+import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
 const { printStruk } = useStruk()
 const loading = ref(false)
-const members = ref<any[]>([])
 const kelass = ref<any[]>([])
 const form = reactive({ id_member: '', id_kelas: '', deposit: '' })
 const errors = ref<Record<string, string[]>>({})
 
 onMounted(async () => {
 	try {
-		const [r1, r2] = await Promise.all([api.get('/member'), api.get('/kelas')])
-		members.value = r1.data.data
-		kelass.value = r2.data.data
+		const res = await api.get('/kelas', { params: { per_page: 100 } })
+		kelass.value = res.data.data
 	} catch { toast.error('Gagal memuat data.', { timeout: 2000 }) }
 })
 

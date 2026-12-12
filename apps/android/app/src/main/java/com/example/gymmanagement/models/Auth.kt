@@ -9,4 +9,7 @@ data class Auth(
     val id_instruktur: Int? = null,
 )
 
-data class LoginResponse(val message: String, val token: String, val userType: String, val data: Auth)
+// POST loginAndroid answers {message, data: {token, expires_at, userType, user}}
+data class LoginData(val token: String, val expires_at: String?, val userType: String, val user: Auth)
+
+data class LoginResponse(val message: String, val data: LoginData)

@@ -72,6 +72,7 @@
 						</tr>
 					</tbody>
 				</table>
+				<TablePager v-model="page" :length="lastPage" :total="total" />
 			</div>
 
 		</v-card-text>
@@ -108,12 +109,13 @@
 import { tanggal } from '@/lib/format'
 import { useToast } from 'vue-toastification'
 import { useTable } from '@/composables/useTable'
+import TablePager from '@/components/TablePager.vue'
 import api from '@/lib/axios'
 
 const toast = useToast()
 
-const { search, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem }
-	= useTable<any>('/member', (m, s) => m.nama_member?.toLowerCase().includes(s.toLowerCase()),)
+const { search, page, lastPage, total, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem }
+	= useTable<any>('/member')
 
 async function printCard(id: number) {
 	try {

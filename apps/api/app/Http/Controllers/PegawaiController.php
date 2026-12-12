@@ -8,13 +8,13 @@ use App\Models\Pegawai;
 
 class PegawaiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
+        $query = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
             ->orderBy('id_role')
-            ->orderBy('nama_pegawai')
-            ->get();
-        return response()->json(['data' => $data]);
+            ->orderBy('nama_pegawai');
+
+        return $this->paginated($this->search($query, $request, ['nama_pegawai', 'username']), $request);
     }
 
     public function store(Request $request)
@@ -45,7 +45,7 @@ class PegawaiController extends Controller
     {
         $pegawai = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
             ->findOrFail($id);
-        return response()->json(['data' => $pegawai]);
+        return $this->ok($pegawai);
     }
 
     public function update(Request $request, $id)
@@ -84,7 +84,7 @@ class PegawaiController extends Controller
         $pegawai = Pegawai::findOrFail($id);
         $pegawai->tokens()->delete();
         $pegawai->delete();
-        return response()->json(['message' => 'Akun berhasil dihapus.']);
+        return $this->ok(null, 'Akun berhasil dihapus.');
     }
 
     /**
@@ -99,6 +99,6 @@ class PegawaiController extends Controller
 
         $pegawai = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
             ->findOrFail($id);
-        return response()->json(['data' => $pegawai]);
+        return $this->ok($pegawai);
     }
 }

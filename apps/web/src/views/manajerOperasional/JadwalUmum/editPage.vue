@@ -1,7 +1,7 @@
 <template>
 	<div class="page-header">
 		<h2 class="page-title">Edit Jadwal Umum</h2>
-		<p class="page-subtitle">Ubah hari dan jam kelas</p>
+		<p class="page-subtitle">Ubah hari, jam, kelas atau instruktur. Jadwal harian yang sudah dibuat tidak ikut berubah.</p>
 	</div>
 
 	<v-card class="form-card" rounded="xl">
@@ -14,9 +14,21 @@
 					<div>
 						<p class="field-label">Hari</p>
 						<v-select v-model="form.hari"
-							:items="['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']"
+							:items="HARI"
 							variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a"
 							:error-messages="errors.hari" />
+					</div>
+					<div>
+						<p class="field-label">Kelas</p>
+						<v-select v-model="form.id_kelas" :items="kelass" item-title="nama_kelas" item-value="id_kelas"
+							variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a"
+							:error-messages="errors.id_kelas" />
+					</div>
+					<div>
+						<p class="field-label">Instruktur</p>
+						<v-select v-model="form.id_instruktur" :items="instrukturs" item-title="nama_instruktur"
+							item-value="id_instruktur" variant="outlined" density="comfortable" color="orange"
+							bg-color="#1a1a1a" :error-messages="errors.id_instruktur" />
 					</div>
 					<div>
 						<p class="field-label">Jam</p>
@@ -38,19 +50,39 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import { HARI } from '@/lib/hari'
+import api from '@/lib/axios'
 
 const router = useRouter()
 const route = useRoute()
 const id = route.params.id
 
-const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({ hari: '', jam: '' })
+const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
+	hari: '', jam: '', id_kelas: null as number | null, id_instruktur: null as number | null,
+})
+const kelass = ref<any[]>([])
+const instrukturs = ref<any[]>([])
 
 fetchData(`/jadwalUmum/${id}`, data => ({
 	hari: data.hari,
-	jam: data.jam,
+	jam: String(data.jam).slice(0, 5),
+	id_kelas: data.id_kelas,
+	id_instruktur: data.id_instruktur,
 }))
+
+onMounted(async () => {
+	try {
+		const [r1, r2] = await Promise.all([
+			api.get('/kelas', { params: { per_page: 100 } }),
+			api.get('/instruktur', { params: { per_page: 100 } }),
+		])
+		kelass.value = r1.data.data
+		instrukturs.value = r2.data.data
+	} catch { /* the selects stay empty */ }
+})
 
 const update = () => submit('put', `/jadwalUmum/${id}`, 'Berhasil Edit Jadwal!', 'mo.jadwalUmum.index')
 </script>

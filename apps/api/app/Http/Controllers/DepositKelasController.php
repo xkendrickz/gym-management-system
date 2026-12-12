@@ -50,6 +50,6 @@ class DepositKelasController extends Controller
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
 
-        return response()->json(['data' => $data]);
+        return $this->ok($data);
     }
 }

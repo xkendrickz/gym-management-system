@@ -5,10 +5,72 @@ namespace App\Http\Controllers;
 use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Every success answers {"message", "data"}, plus "meta" on a list or a
+ * report; every error answers {"message"}, plus "errors" on a 422 (DPPL 5.1).
+ */
 abstract class Controller
 {
+    public const PER_PAGE = 50;
+    public const MAX_PER_PAGE = 100;
+
+    protected function ok(mixed $data = null, string $message = 'OK', int $status = 200, ?array $meta = null): JsonResponse
+    {
+        $body = ['message' => $message, 'data' => $data];
+        if ($meta !== null) {
+            $body['meta'] = $meta;
+        }
+
+        return response()->json($body, $status);
+    }
+
+    /**
+     * One page of a list (NFR-PRF-01): ?page= from 1 and ?per_page= up to
+     * 100, 50 by default. meta gives page, per_page, total and last_page.
+     */
+    protected function paginated(QueryBuilder|EloquentBuilder $query, Request $request, ?callable $map = null, string $message = 'OK'): JsonResponse
+    {
+        $request->validate([
+            'page'     => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:' . self::MAX_PER_PAGE,
+        ]);
+
+        $page = $query->paginate((int) $request->query('per_page', self::PER_PAGE));
+        $items = collect($page->items());
+
+        return $this->ok($map ? $items->map($map)->values() : $items->values(), $message, 200, [
+            'page'      => $page->currentPage(),
+            'per_page'  => $page->perPage(),
+            'total'     => $page->total(),
+            'last_page' => $page->lastPage(),
+        ]);
+    }
+
+    /**
+     * Narrow a list to rows where any of $columns contains ?search=,
+     * ignoring letter case.
+     */
+    protected function search(QueryBuilder|EloquentBuilder $query, Request $request, array $columns): QueryBuilder|EloquentBuilder
+    {
+        $term = trim((string) $request->query('search', ''));
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%' . mb_strtolower($term) . '%';
+
+        return $query->where(function ($q) use ($columns, $like) {
+            foreach ($columns as $column) {
+                $q->orWhereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
+            }
+        });
+    }
+
     /**
      * The staff member recording a transaction: the logged-in pegawai when
      * there is one, otherwise the id_pegawai sent with the request.

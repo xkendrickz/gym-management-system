@@ -46,7 +46,7 @@ class MemberTest extends TestCase
 
         $this->getJson('/api/member')
              ->assertStatus(200)
-             ->assertJsonStructure(['success', 'data']);
+             ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
     }
 
     public function test_can_get_single_member()

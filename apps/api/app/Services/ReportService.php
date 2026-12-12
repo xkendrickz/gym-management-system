@@ -51,6 +51,7 @@ class ReportService
     private function range(int $tahun, int $bulan): array
     {
         $start = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth();
+
         return [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
     }
 
@@ -60,7 +61,7 @@ class ReportService
      */
     public function revenue(int $tahun): array
     {
-        $monthlyData  = [];
+        $monthlyData = [];
         $totalTahunan = 0;
 
         for ($month = 1; $month <= 12; $month++) {
@@ -70,24 +71,26 @@ class ReportService
             $totalDepositPaket = (float) DepositKelas::whereBetween('tanggal', [$from, $to])->sum('harga');
             $totalDepositReguler = (float) DepositReguler::whereBetween('tanggal', [$from, $to])->sum('deposit');
 
-            $totalDeposit  = $totalDepositPaket + $totalDepositReguler;
-            $totalBulanan  = $totalAktivasi + $totalDeposit;
+            $totalDeposit = $totalDepositPaket + $totalDepositReguler;
+            $totalBulanan = $totalAktivasi + $totalDeposit;
             $totalTahunan += $totalBulanan;
 
             $monthlyData[] = [
-                'bulan'           => $month,
-                'nama_bulan'      => $this->namaBulan($tahun, $month),
-                'total_aktivasi'  => $totalAktivasi,
-                'total_deposit'   => $totalDeposit,
-                'total_bulanan'   => $totalBulanan,
+                'bulan' => $month,
+                'nama_bulan' => $this->namaBulan($tahun, $month),
+                'total_aktivasi' => $totalAktivasi,
+                'total_deposit' => $totalDeposit,
+                'total_bulanan' => $totalBulanan,
             ];
         }
 
         return [
-            'data'          => $monthlyData,
-            'total_tahunan' => $totalTahunan,
-            'tahun'         => $tahun,
-            'tanggal'       => $this->tanggalCetak(),
+            'data' => $monthlyData,
+            'meta' => [
+                'total_tahunan' => $totalTahunan,
+                'tahun' => $tahun,
+                'tanggal' => $this->tanggalCetak(),
+            ],
         ];
     }
 
@@ -101,7 +104,7 @@ class ReportService
         return [
             'data' => [
                 'months' => $this->distinctParts($dates, 'month'),
-                'years'  => $this->distinctParts($dates, 'year'),
+                'years' => $this->distinctParts($dates, 'year'),
             ],
         ];
     }
@@ -120,16 +123,18 @@ class ReportService
             ->orderBy('tanggal')
             ->get()
             ->map(fn ($row) => [
-                'tanggal'       => Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y'),
+                'tanggal' => Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y'),
                 'jumlah_member' => (int) $row->jumlah_member,
             ]);
 
         return [
-            'data'    => $data,
-            'total'   => $data->sum('jumlah_member'),
-            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
-            'tahun'   => (int) $tahun,
-            'tanggal' => $this->tanggalCetak(),
+            'data' => $data,
+            'meta' => [
+                'total' => $data->sum('jumlah_member'),
+                'bulan' => $this->namaBulan((int) $tahun, (int) $bulan),
+                'tahun' => (int) $tahun,
+                'tanggal' => $this->tanggalCetak(),
+            ],
         ];
     }
 
@@ -138,7 +143,7 @@ class ReportService
         return [
             'data' => [
                 'months' => $this->distinctParts(JadwalHarian::pluck('hari'), 'month'),
-                'years'  => $this->distinctParts(JadwalHarian::pluck('hari'), 'year'),
+                'years' => $this->distinctParts(JadwalHarian::pluck('hari'), 'year'),
             ],
         ];
     }
@@ -166,7 +171,7 @@ class ReportService
         $data = DB::query()->fromSub($sessions, 's')
             ->select('nama_kelas', 'nama_instruktur')
             ->selectRaw('SUM(hadir) as total_peserta')
-            ->selectRaw('SUM(CASE WHEN status = ' . ScheduleService::LIBUR . ' THEN 1 ELSE 0 END) as total_libur')
+            ->selectRaw('SUM(CASE WHEN status = '.ScheduleService::LIBUR.' THEN 1 ELSE 0 END) as total_libur')
             ->groupBy('nama_kelas', 'nama_instruktur')
             ->orderBy('nama_kelas')
             ->orderBy('nama_instruktur')
@@ -174,14 +179,17 @@ class ReportService
             ->map(function ($row) {
                 $row->total_peserta = (int) $row->total_peserta;
                 $row->total_libur = (int) $row->total_libur;
+
                 return $row;
             });
 
         return [
-            'data'    => $data,
-            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
-            'tahun'   => (int) $tahun,
-            'tanggal' => $this->tanggalCetak(),
+            'data' => $data,
+            'meta' => [
+                'bulan' => $this->namaBulan((int) $tahun, (int) $bulan),
+                'tahun' => (int) $tahun,
+                'tanggal' => $this->tanggalCetak(),
+            ],
         ];
     }
 
@@ -212,7 +220,7 @@ class ReportService
         // Everyone who had a session this month, even with nothing to count
         $scheduled = DB::table('jadwal_harian')
             ->whereBetween('jadwal_harian.hari', [$from, $to])
-            ->selectRaw(ScheduleService::teacherSql() . ' as id_instruktur')
+            ->selectRaw(ScheduleService::teacherSql().' as id_instruktur')
             ->distinct()
             ->pluck('id_instruktur');
 
@@ -224,16 +232,18 @@ class ReportService
             ->get()
             ->map(fn ($i) => [
                 'nama_instruktur' => $i->nama_instruktur,
-                'jumlah_hadir'    => (int) ($hadir[$i->id_instruktur]->jumlah_hadir ?? 0),
-                'jumlah_libur'    => (int) ($libur[$i->id_instruktur]->jumlah_libur ?? 0),
+                'jumlah_hadir' => (int) ($hadir[$i->id_instruktur]->jumlah_hadir ?? 0),
+                'jumlah_libur' => (int) ($libur[$i->id_instruktur]->jumlah_libur ?? 0),
                 'waktu_terlambat' => (int) ($hadir[$i->id_instruktur]->waktu_terlambat ?? 0),
             ]);
 
         return [
-            'data'    => $data,
-            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
-            'tahun'   => (int) $tahun,
-            'tanggal' => $this->tanggalCetak(),
+            'data' => $data,
+            'meta' => [
+                'bulan' => $this->namaBulan((int) $tahun, (int) $bulan),
+                'tahun' => (int) $tahun,
+                'tanggal' => $this->tanggalCetak(),
+            ],
         ];
     }
 

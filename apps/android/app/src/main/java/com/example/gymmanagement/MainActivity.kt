@@ -84,9 +84,9 @@ class MainActivity : AppCompatActivity() {
                 val response = RetrofitClient.api.login(request)
 
                 if (response.isSuccessful && response.body() != null) {
-                    val body = response.body()!!
+                    val body = response.body()!!.data
                     val userType = body.userType
-                    val data = body.data
+                    val data = body.user
 
                     val userId = when (userType) {
                         "pegawai"    -> data.id_pegawai

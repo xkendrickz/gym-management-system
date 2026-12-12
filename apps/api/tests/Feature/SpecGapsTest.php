@@ -176,7 +176,7 @@ class SpecGapsTest extends TestCase
 
         $this->postJson('/api/loginAndroid', ['username' => 'kasirku', 'password' => 'password123'])->assertForbidden();
         $this->postJson('/api/loginAndroid', ['username' => 'moku', 'password' => 'password123'])
-            ->assertOk()->assertJsonPath('userType', 'pegawai');
+            ->assertOk()->assertJsonPath('data.userType', 'pegawai');
     }
 
     public function test_nfr_sec_03_staff_read_only_their_own_profile_except_admin()
@@ -256,7 +256,7 @@ class SpecGapsTest extends TestCase
         $this->postJson('/api/depositReguler', ['id_member' => $member->id_member, 'deposit' => 100000])->assertStatus(201);
 
         Sanctum::actingAs($this->pegawai(2));
-        $this->getJson('/api/dropdownPendapatan')->assertOk()->assertExactJson(['data' => ['years' => [['year' => 2026]]]]);
+        $this->getJson('/api/dropdownPendapatan')->assertOk()->assertExactJson(['message' => 'Laporan', 'data' => ['years' => [['year' => 2026]]]]);
         // Only check-ins count, so the future booking's month is not offered
         $this->getJson('/api/dropdownAktivitasGym')->assertOk()
             ->assertJsonPath('data.months', [['month' => 11, 'nama_bulan' => 'November']]);

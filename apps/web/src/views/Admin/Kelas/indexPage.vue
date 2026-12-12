@@ -49,6 +49,7 @@
                         </tr>
                     </tbody>
                 </table>
+                <TablePager v-model="page" :length="lastPage" :total="total" />
             </div>
         </v-card-text>
     </v-card>
@@ -80,9 +81,10 @@
 
 <script setup lang="ts">
 import { useTable } from '@/composables/useTable'
+import TablePager from '@/components/TablePager.vue'
 
-const { search, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =
-    useTable<any>('/kelas', (item, s) => item.nama_kelas?.toLowerCase().includes(s.toLowerCase()))
+const { search, page, lastPage, total, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =
+    useTable<any>('/kelas')
 
 function formatRupiah(value: number) {
     return new Intl.NumberFormat('id-ID', {

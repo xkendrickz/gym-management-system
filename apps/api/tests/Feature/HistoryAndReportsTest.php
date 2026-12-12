@@ -75,7 +75,7 @@ class HistoryAndReportsTest extends TestCase
 
         Sanctum::actingAs($this->pegawai(2));
         $this->getJson('/api/laporanPendapatan/' . now()->year)
-            ->assertJsonPath('total_tahunan', 3000000);
+            ->assertJsonPath('meta.total_tahunan', 3000000);
     }
 
     public function test_class_or_instructor_with_weekly_slots_cannot_be_deleted()
@@ -159,7 +159,7 @@ class HistoryAndReportsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.total_peserta', 2)
             ->assertJsonPath('data.0.total_libur', 1)
-            ->assertJsonPath('bulan', $date->locale('id')->translatedFormat('F'));
+            ->assertJsonPath('meta.bulan', $date->locale('id')->translatedFormat('F'));
     }
 
     public function test_performance_report_sums_lateness_per_month_and_counts_approved_leave()
@@ -183,11 +183,11 @@ class HistoryAndReportsTest extends TestCase
             ->assertJsonPath('data.0.jumlah_hadir', 1)
             ->assertJsonPath('data.0.jumlah_libur', 1)
             ->assertJsonPath('data.0.waktu_terlambat', 20)
-            ->assertJsonPath('bulan', 'November');
+            ->assertJsonPath('meta.bulan', 'November');
         // December shows December's lateness, not a running total
         $this->getJson('/api/laporanKinerjaInstruktur/12/2026')
             ->assertJsonPath('data.0.waktu_terlambat', 5)
-            ->assertJsonPath('bulan', 'Desember');
+            ->assertJsonPath('meta.bulan', 'Desember');
 
         Sanctum::actingAs($instruktur);
         $this->getJson("/api/profileInstruktur/{$instruktur->id_instruktur}")->assertJsonPath('data.waktu_terlambat', 5);
@@ -214,7 +214,7 @@ class HistoryAndReportsTest extends TestCase
         }
 
         Sanctum::actingAs($this->pegawai(2));
-        $this->getJson("/api/laporanAktivitasGym/{$date->month}/{$date->year}")->assertJsonPath('total', 1);
+        $this->getJson("/api/laporanAktivitasGym/{$date->month}/{$date->year}")->assertJsonPath('meta.total', 1);
     }
 
     // ── Receipts ──

@@ -3,9 +3,9 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ['apps/api/**', '.github/workflows/api.yml']
+    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml']
   pull_request:
-    paths: ['apps/api/**', '.github/workflows/api.yml']
+    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml']
 
 defaults:
   run:
@@ -51,6 +51,13 @@ jobs:
       - name: Run tests (SQLite)
         if: matrix.db == 'sqlite'
         run: php artisan test
+
+      # The OpenAPI contract is generated from the code; fail if it is stale
+      - name: Check contracts/openapi.json is up to date
+        if: matrix.db == 'sqlite'
+        run: |
+          composer contract
+          git diff --exit-code ../../contracts/openapi.json || (echo "Run 'composer contract' in apps/api and commit contracts/openapi.json" && exit 1)
 
       - name: Run tests (Postgres)
         if: matrix.db == 'pgsql'

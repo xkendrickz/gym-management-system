@@ -35,12 +35,9 @@ class PresensiGymController extends Controller
             ->where('booking_gym.status', '!=', BookingService::GYM_CANCELLED)
             ->orderBy('booking_gym.slot_waktu')
             ->orderBy('member.nama_member')
-            ->get();
+            ->orderBy('booking_gym.id_booking_gym');
 
-        return response()->json([
-            'message' => 'Data Presensi Gym Berhasil Ditampilkan!',
-            'data'    => $data,
-        ]);
+        return $this->paginated($data, $request, null, 'Data Presensi Gym Berhasil Ditampilkan!');
     }
 
     /**
@@ -75,6 +72,6 @@ class PresensiGymController extends Controller
 
         $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y H:i');
 
-        return response()->json(['data' => $data]);
+        return $this->ok($data);
     }
 }

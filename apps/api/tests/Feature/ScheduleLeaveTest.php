@@ -147,8 +147,8 @@ class ScheduleLeaveTest extends TestCase
 
         // The app sees the session as Libur, with the reason
         $this->getJson("/api/jadwalHarian/{$harian}")
-            ->assertJsonPath('data.0.status', 'Sakit')
-            ->assertJsonPath('data.0.status_jadwal', 1);
+            ->assertJsonPath('data.status', 'Sakit')
+            ->assertJsonPath('data.status_jadwal', 1);
 
         // A decision is final
         $this->putJson("/api/izin/{$izin}", ['konfirmasi' => 2])->assertStatus(409);
@@ -177,10 +177,10 @@ class ScheduleLeaveTest extends TestCase
             ->assertOk();
 
         $this->getJson("/api/jadwalHarian/{$harian}")
-            ->assertJsonPath('data.0.status', null) // still bookable in the app
-            ->assertJsonPath('data.0.status_jadwal', 2)
-            ->assertJsonPath('data.0.nama_instruktur', 'Budi')
-            ->assertJsonPath('data.0.nama_instruktur_jadwal', 'Ani');
+            ->assertJsonPath('data.status', null) // still bookable in the app
+            ->assertJsonPath('data.status_jadwal', 2)
+            ->assertJsonPath('data.nama_instruktur', 'Budi')
+            ->assertJsonPath('data.nama_instruktur_jadwal', 'Ani');
 
         // The booking stays and the substitute's schedule shows the session
         $this->assertDatabaseHas('booking_kelas', ['id_booking_kelas' => $booking, 'status' => 0]);

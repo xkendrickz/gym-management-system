@@ -103,8 +103,8 @@ async function login() {
 		})
 
 		if (response?.data) {
-			const token = response.data.token
-			const data = response.data.data
+			const token = response.data.data.token
+			const data = response.data.data.user
 			auth.login(
 				{ name: data.nama_pegawai, email: data.email ?? '' },
 				token,
@@ -122,7 +122,10 @@ async function login() {
 		if (error.response?.data?.errors) {
 			validation.value = error.response.data.errors
 		} else {
-			loginError.value = 'Username atau password salah.'
+			// e.g. 429 after too many attempts says how long to wait
+			loginError.value = error.response?.status === 429
+				? (error.response.data?.message ?? 'Terlalu banyak percobaan login. Coba lagi nanti.')
+				: 'Username atau password salah.'
 		}
 	} finally {
 		loading.value = false

@@ -48,6 +48,6 @@ class DepositRegulerController extends Controller
         // Balance before this top-up, for the receipt
         $data->sisa_deposit_sebelum = $data->total_deposit_reguler - $data->deposit - $data->bonus;
 
-        return response()->json(['data' => $data]);
+        return $this->ok($data);
     }
 }

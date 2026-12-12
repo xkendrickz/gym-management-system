@@ -38,7 +38,7 @@ import { useLaporan } from '@/composables/useLaporan'
 const { form, dropdown, loading, cetak } = useLaporan(
 	'dropdownAktivitasKelas',
 	(f) => `/laporanKinerjaInstruktur/${f.bulan}/${f.tahun}`,
-	({ data, bulan, tahun, tanggal }, { printLaporan }) => {
+	({ data, meta: { bulan, tahun, tanggal } }, { printLaporan }) => {
 		printLaporan(
 			`LAPORAN KINERJA INSTRUKTUR — ${bulan} ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,

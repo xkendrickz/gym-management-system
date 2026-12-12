@@ -134,7 +134,7 @@ class SpecAuditTest extends TestCase
         $this->getJson('/api/dropdownPendapatan')->assertOk();
 
         $this->getJson("/api/laporanAktivitasGym/{$bulan}/{$tahun}")->assertOk()
-            ->assertJsonPath('total', 1)
+            ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.tanggal', Carbon::today()->locale('id')->translatedFormat('j F Y'));
         $this->getJson("/api/laporanAktivitasKelas/{$bulan}/{$tahun}")->assertOk()
             ->assertJsonPath('data.0.total_peserta', 1);

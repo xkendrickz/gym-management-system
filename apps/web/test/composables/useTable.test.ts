@@ -43,16 +43,28 @@ describe('useTable', () => {
     expect(loading.value).toBe(false)
   })
 
-  it('filters items by search', async () => {
-    const { filtered, search } = withSetup(() =>
-      useTable<any>('/kelas', (item, s) => item.nama_kelas.toLowerCase().includes(s.toLowerCase())),
-    )
+  it('NFR-PRF-01 asks the API for one page and searches on the server', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: [{ id_kelas: 1, nama_kelas: 'Yoga' }], meta: { page: 1, per_page: 50, total: 120, last_page: 3 } },
+    })
+    const { search, page, lastPage, total } = withSetup(() => useTable<any>('/kelas'))
+    await vi.runAllTimersAsync()
 
-    await new Promise((r) => setTimeout(r, 0))
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 1, per_page: 50, search: undefined } })
+    expect(lastPage.value).toBe(3)
+    expect(total.value).toBe(120)
 
+    page.value = 2
+    await vi.runAllTimersAsync()
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 2, per_page: 50, search: undefined } })
+
+    // A new search starts again at page 1
     search.value = 'yoga'
-    expect(filtered.value).toHaveLength(1)
-    expect(filtered.value[0].nama_kelas).toBe('Yoga')
+    await vi.runAllTimersAsync()
+    expect(page.value).toBe(1)
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 1, per_page: 50, search: 'yoga' } })
+    vi.useRealTimers()
   })
 
   it('sets toDelete and opens dialog on confirmDelete', async () => {
@@ -67,7 +79,7 @@ describe('useTable', () => {
     expect(deleteDialog.value).toBe(true)
   })
 
-  it('removes item from list after delete', async () => {
+  it('reloads the page after delete', async () => {
     vi.mocked(api.delete).mockResolvedValue({})
 
     const { items, deleteDialog, toDelete, confirmDelete, deleteItem } = withSetup(() =>
@@ -77,8 +89,10 @@ describe('useTable', () => {
     await new Promise((r) => setTimeout(r, 0))
 
     confirmDelete({ id_kelas: 1, nama_kelas: 'Yoga' })
+    vi.mocked(api.get).mockResolvedValue({ data: { data: [{ id_kelas: 2, nama_kelas: 'Zumba' }] } })
     await deleteItem('id_kelas')
 
+    expect(api.delete).toHaveBeenCalledWith('/kelas/1')
     expect(items.value).toHaveLength(1)
     expect(items.value[0].nama_kelas).toBe('Zumba')
     expect(deleteDialog.value).toBe(false)

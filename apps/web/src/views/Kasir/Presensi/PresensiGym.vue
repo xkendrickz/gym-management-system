@@ -59,7 +59,7 @@ import { useStruk } from '@/composables/useStruk'
 import { jam, tanggal } from '@/lib/format'
 import api from '@/lib/axios'
 
-const { bookings, loading, processingId, markPresent, run } = usePresensi('presensiGym')
+const { bookings, loading, processingId, markPresent, run } = usePresensi('presensiGym?per_page=100')
 const { printStruk } = useStruk()
 
 async function print(idPresensi: number) {
