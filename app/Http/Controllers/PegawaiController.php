@@ -22,7 +22,7 @@ class PegawaiController extends Controller
             'tanggal_lahir' => 'nullable|date',
             'username'      => 'required|string|unique:pegawai,username',
             'password'      => 'required|string|min:6',
-            'id_role'       => 'required|in:1,3',
+            'id_role'       => 'required|in:1,2,3',
         ]);
 
         $pegawai = Pegawai::create([
@@ -55,7 +55,7 @@ class PegawaiController extends Controller
             'tanggal_lahir' => 'nullable|date',
             'username'      => 'required|string|unique:pegawai,username,' . $id . ',id_pegawai',
             'password'      => 'nullable|string|min:6',
-            'id_role'       => 'required|in:1,3',
+            'id_role'       => 'required|in:1,2,3',
         ]);
 
         $data = [

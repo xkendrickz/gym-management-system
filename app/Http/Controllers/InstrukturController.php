@@ -10,7 +10,7 @@ class InstrukturController extends Controller
 {
     public function index()
     {
-        $instruktur = Instruktur::latest()->get();
+        $instruktur = Instruktur::orderByDesc('id_instruktur')->get();
         return response()->json([
             'success' => true,
             'message' => 'List Data Instruktur',
@@ -32,8 +32,6 @@ class InstrukturController extends Controller
             'tanggal_lahir'    => $validated['tanggal_lahir'],
             'username'         => $validated['username'],
             'password'         => Hash::make($validated['password']),
-            'jumlah_hadir'     => 0,
-            'jumlah_libur'     => 0,
             'waktu_terlambat'  => 0,
         ]);
 
@@ -93,8 +91,10 @@ class InstrukturController extends Controller
         ]);
     }
 
-    public function profileInstruktur($id)
+    public function profileInstruktur(Request $request, $id)
     {
+        $this->abortUnlessSelf($request, $id);
+
         $instruktur = Instruktur::findOrFail($id);
 
         return response()->json([

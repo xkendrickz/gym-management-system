@@ -99,7 +99,7 @@ class DepositRegulerTest extends TestCase
 
         $this->postJson('/api/depositReguler', [])
              ->assertStatus(422)
-             ->assertJsonValidationErrors(['id_member', 'id_pegawai', 'deposit']);
+             ->assertJsonValidationErrors(['id_member', 'deposit']);
     }
 
     public function test_deposit_must_be_positive()

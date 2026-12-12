@@ -26,9 +26,9 @@ class PresensiKelasTest extends TestCase
         ]));
     }
 
-    private function seedBookingKelas(): int
+    private function seedBookingKelas(?Instruktur $instruktur = null): int
     {
-        $instruktur = Instruktur::factory()->create();
+        $instruktur ??= Instruktur::factory()->create();
         $kelas      = Kelas::create(['nama_kelas' => 'Yoga', 'tarif' => 50000]);
         $member     = Member::factory()->create();
 
@@ -37,12 +37,12 @@ class PresensiKelasTest extends TestCase
             'id_kelas'      => $kelas->id_kelas,
             'hari'          => 'monday',
             'jam'           => '07:00:00',
-        ]);
+        ], 'id_jadwal_umum');
 
         $jadwalHarian = DB::table('jadwal_harian')->insertGetId([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => Carbon::today()->toDateString(),
-        ]);
+        ], 'id_jadwal_harian');
 
         return DB::table('booking_kelas')->insertGetId([
             'id_member'        => $member->id_member,
@@ -50,7 +50,7 @@ class PresensiKelasTest extends TestCase
             'jenis'            => 'reguler',
             'status'           => 0,
             'no_booking'       => 'BK-001', // add this
-        ]);
+        ], 'id_booking_kelas');
     }
 
     public function test_can_get_presensi_kelas_list()
@@ -62,10 +62,11 @@ class PresensiKelasTest extends TestCase
              ->assertJsonStructure(['message', 'data']);
     }
 
-    public function test_can_mark_member_hadir()
+    public function test_instruktur_can_mark_member_hadir()
     {
-        $this->actingAsKasir();
-        $bookingId = $this->seedBookingKelas();
+        $instruktur = Instruktur::factory()->create();
+        Sanctum::actingAs($instruktur);
+        $bookingId = $this->seedBookingKelas($instruktur);
 
         $this->putJson("/api/presensiKelas/{$bookingId}")
              ->assertStatus(200)

@@ -149,7 +149,7 @@ class DepositKelasTest extends TestCase
         $this->postJson('/api/depositKelas', [])
              ->assertStatus(422)
              ->assertJsonValidationErrors([
-                 'id_member', 'id_pegawai', 'id_kelas', 'deposit'
+                 'id_member', 'id_kelas', 'deposit'
              ]);
     }
 }

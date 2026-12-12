@@ -10,6 +10,7 @@ class PresensiGym extends Model
     use HasFactory;
 
 	protected $table = 'presensi_gym';
+    protected $primaryKey = 'id_presensi_gym';
     public $timestamps = false;
 
     /**

@@ -63,8 +63,10 @@ class MemberController extends Controller
         ], 201);
     }
 
-    public function profileMember($id)
+    public function profileMember(Request $request, $id)
     {
+        $this->abortUnlessSelf($request, $id);
+
         $member = Member::findOrFail($id);
 
         $data = [
@@ -98,5 +100,42 @@ class MemberController extends Controller
             'message' => 'Retrieve Member Success',
             'data'    => $data,
         ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $member = Member::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_member'   => 'required|string|max:255',
+            'alamat'        => 'required|string',
+            'tanggal_lahir' => 'required|date',
+            'telepon'       => 'required|string|max:20',
+            'email'         => 'required|email|unique:member,email,' . $member->id_member . ',id_member',
+            'username'      => 'sometimes|required|string|unique:member,username,' . $member->id_member . ',id_member',
+            'password'      => 'nullable|string|min:6',
+        ]);
+
+        if (!empty($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
+        }
+
+        $member->update($validated);
+
+        return response()->json([
+            'message' => 'Update Member Success',
+            'data'    => $member->fresh(),
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $member = Member::findOrFail($id);
+        $member->tokens()->delete();
+        $member->delete();
+
+        return response()->json(['message' => 'Delete Member Success']);
     }
 }

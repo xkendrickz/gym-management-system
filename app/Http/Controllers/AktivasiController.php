@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Aktivasi;
 use Illuminate\Support\Facades\DB;
+use App\Support\Struk;
 
 class AktivasiController extends Controller
 {
@@ -16,31 +17,25 @@ class AktivasiController extends Controller
      */
     public function store(Request $request)
 	{
-		$currentYear = date('y');
-		$currentMonth = date('m');
-
-		$latestAktivasi = DB::table('aktivasi')->latest('id_aktivasi')->first();
-		$latestIdAktivasi = $latestAktivasi ? $latestAktivasi->id_aktivasi + 1 : 1;
+		$request->validate([
+			'id_member'  => 'required|exists:member,id_member',
+			'id_pegawai' => 'nullable|exists:pegawai,id_pegawai',
+		]);
 
 		$idMember = $request->input('id_member');
-		$idPegawai = $request->input('id_pegawai');
-
-		$noStruk = $currentYear . '.' . $currentMonth . '.' . $latestIdAktivasi;
-
+		$idPegawai = $this->cashierId($request);
 		$currentDateTime = date('Y-m-d H:i:s');
-
 		$masaAktif = date('Y-m-d', strtotime('+1 year', strtotime($currentDateTime)));
 
-		$aktivasi = DB::table('aktivasi')->insertGetId([
+		[$aktivasi] = Struk::insert('aktivasi', 'id_aktivasi', [
 			'id_member' => $idMember,
 			'id_pegawai' => $idPegawai,
-			'no_struk' => $noStruk,
 			'tanggal_aktivasi' => $currentDateTime,
 			'harga' => 3000000,
 			'masa_aktif' => $masaAktif
 		]);
 
-		DB::table('member')->where('id_member', $idMember)->update(['status' => true]);
+		DB::table('member')->where('id_member', $idMember)->update(['status' => 1]);
 
 		$response = [
 			'status' => 201,

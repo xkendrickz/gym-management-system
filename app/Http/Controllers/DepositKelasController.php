@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\DepositKelas;
+use App\Support\Struk;
 use Carbon\Carbon;
 
 class DepositKelasController extends Controller
@@ -13,7 +14,7 @@ class DepositKelasController extends Controller
     {
         $validated = $request->validate([
             'id_member'  => 'required|exists:member,id_member',
-            'id_pegawai' => 'required|exists:pegawai,id_pegawai',
+            'id_pegawai' => 'nullable|exists:pegawai,id_pegawai',
             'id_kelas'   => 'required|exists:kelas,id_kelas',
             'deposit'    => 'required|in:5,10',
         ]);
@@ -34,21 +35,27 @@ class DepositKelasController extends Controller
         $harga  = $kelas->tarif * $validated['deposit'];
         $jumlah = $validated['deposit'] == 5 ? 6 : 13;
 
-        $now         = Carbon::now();
-        $no_struk    = $now->format('y') . $now->format('m') . $validated['id_kelas'];
+        $now           = Carbon::now();
         $berlakuSampai = $now->copy()->addMonth()->addDay()->toDateString();
 
-        $depositKelas = DB::table('deposit_paket')->insertGetId([
-            'id_member'           => $validated['id_member'],
-            'id_pegawai'          => $validated['id_pegawai'],
-            'id_kelas'            => $validated['id_kelas'],
-            'no_struk'            => $no_struk,
-            'tanggal'             => $now->toDateString(),
-            'deposit'             => $validated['deposit'],
-            'harga'               => $harga,
-            'jumlah_deposit_paket'=> $jumlah,
-            'berlaku_sampai'      => $berlakuSampai,
-        ]);
+        $depositKelas = DB::transaction(function () use ($request, $validated, $now, $harga, $jumlah, $berlakuSampai) {
+            [$id] = Struk::insert('deposit_paket', 'id_deposit_paket', [
+                'id_member'            => $validated['id_member'],
+                'id_pegawai'           => $this->cashierId($request),
+                'id_kelas'             => $validated['id_kelas'],
+                'tanggal'              => $now->toDateString(),
+                'deposit'              => $validated['deposit'],
+                'harga'                => $harga,
+                'jumlah_deposit_paket' => $jumlah,
+                'berlaku_sampai'       => $berlakuSampai,
+            ]);
+
+            // Keep the member's package balance in step (profile and reset read it)
+            DB::table('member')->where('id_member', $validated['id_member'])
+                ->increment('sisa_deposit_paket', $jumlah);
+
+            return $id;
+        });
 
         return response()->json([
             'message' => 'Deposit kelas berhasil disimpan.',

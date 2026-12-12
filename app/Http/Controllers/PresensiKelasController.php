@@ -37,8 +37,10 @@ class PresensiKelasController extends Controller
         ]);
     }
 
-    public function show($id_instruktur)
+    public function show(Request $request, $id_instruktur)
     {
+        $this->abortUnlessSelf($request, $id_instruktur);
+
         $today = Carbon::today()->toDateString();
 
         $data = DB::table('booking_kelas')
@@ -67,6 +69,16 @@ class PresensiKelasController extends Controller
 
     public function update($id)
     {
+        $booking = DB::table('booking_kelas')->where('id_booking_kelas', $id)->first();
+
+        if (!$booking) {
+            return response()->json(['message' => 'Booking tidak ditemukan.'], 404);
+        }
+
+        if ((int) $booking->status === 1) {
+            return response()->json(['message' => 'Member sudah presensi untuk kelas ini.'], 409);
+        }
+
         DB::table('booking_kelas')
             ->where('id_booking_kelas', $id)
             ->update(['status' => 1]);
@@ -95,7 +107,7 @@ class PresensiKelasController extends Controller
             ->leftJoin('deposit_paket', 'member.id_member', '=', 'deposit_paket.id_member')
             ->select(
                 'presensi_kelas.no_struk',
-                DB::raw("DATE_FORMAT(presensi_kelas.tanggal, '%d/%m/%Y %H:%i') as tanggal"),
+                'presensi_kelas.tanggal',
                 'booking_kelas.jenis',
                 'member.member_id',
                 'member.nama_member',
@@ -112,6 +124,9 @@ class PresensiKelasController extends Controller
         if (!$data) {
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
+
+        // The tanggal column is a date, so there is no time to show
+        $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y');
 
         return response()->json([
             'message' => 'Data Struk Berhasil Ditampilkan!',

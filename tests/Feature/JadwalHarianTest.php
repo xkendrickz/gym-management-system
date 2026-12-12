@@ -30,17 +30,17 @@ class JadwalHarianTest extends TestCase
         $kelas = DB::table('kelas')->insertGetId([
             'nama_kelas' => 'Yoga',
             'tarif'      => 50000,
-        ]);
+        ], 'id_kelas');
         $jadwalUmum = DB::table('jadwal_umum')->insertGetId([
             'id_instruktur' => $idInstruktur,
             'id_kelas'      => $kelas,
             'hari'          => 'monday',
             'jam'           => '07:00:00',
-        ]);
+        ], 'id_jadwal_umum');
         return DB::table('jadwal_harian')->insertGetId([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => $tanggal,
-        ]);
+        ], 'id_jadwal_harian');
     }
 
     public function test_returns_todays_jadwal_when_no_filter()
