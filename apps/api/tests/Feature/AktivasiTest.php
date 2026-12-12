@@ -37,7 +37,6 @@ class AktivasiTest extends TestCase
             'email'                => 'member@test.com',
             'status'               => 0,
             'sisa_deposit_reguler' => 0,
-            'sisa_deposit_paket'   => 0,
             'username'             => 'member01',
             'password'             => Hash::make('password'),
         ]);

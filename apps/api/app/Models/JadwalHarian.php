@@ -20,5 +20,7 @@ class JadwalHarian extends Model
         'id_jadwal_harian',
 		'id_jadwal_umum',
 		'hari',
+		'status',
+		'id_instruktur_pengganti',
     ];
 }

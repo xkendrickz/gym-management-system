@@ -130,7 +130,7 @@ class PegawaiTest extends TestCase
         $this->deleteJson("/api/pegawai/{$pegawai->id_pegawai}")
              ->assertStatus(200);
 
-        $this->assertDatabaseMissing('pegawai', ['id_pegawai' => $pegawai->id_pegawai]);
+        $this->assertSoftDeleted('pegawai', ['id_pegawai' => $pegawai->id_pegawai]);
     }
 
     public function test_role_must_be_1_or_3()

@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Kelas;
 
 class KelasController extends Controller
@@ -56,7 +57,16 @@ class KelasController extends Controller
 
     public function destroy($id)
     {
-        Kelas::findOrFail($id)->delete();
+        $kelas = Kelas::findOrFail($id);
+
+        if (DB::table('jadwal_umum')->where('id_kelas', $id)->whereNull('deleted_at')->exists()) {
+            return response()->json([
+                'message' => 'Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu.',
+            ], 409);
+        }
+
+        // Deactivated: packages, bookings and reports keep the class
+        $kelas->delete();
         return response()->json(['message' => 'Kelas berhasil dihapus.']);
     }
 }

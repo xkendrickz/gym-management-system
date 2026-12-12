@@ -1,12 +1,18 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\BookingGym;
+
 use App\Models\Member;
+use App\Services\BookingService;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class BookingGymController extends Controller
 {
+    public function __construct(private BookingService $bookings)
+    {
+    }
+
     public function store(Request $request)
     {
         // A member can only book for themselves
@@ -14,56 +20,33 @@ class BookingGymController extends Controller
             $request->merge(['id_member' => $request->user()->id_member]);
         }
 
-        // use $request->validate() for proper 422 instead of manual Validator
         $request->validate([
-            'id_member'  => 'required|exists:member,id_member',
-            'tanggal'    => 'required|date',
+            'id_member'  => 'required|exists:member,id_member,deleted_at,NULL',
+            'tanggal'    => 'required|date_format:Y-m-d',
             'slot_waktu' => 'required|string',
         ]);
 
-        $member = Member::find($request->id_member);
-        if (!$member || $member->status != 1) {
-            return response(['message' => 'Member is not active'], 400);
-        }
-
-        $bookingsCount = BookingGym::where('tanggal', $request->tanggal)
-                                    ->where('slot_waktu', $request->slot_waktu)
-                                    ->count();
-        if ($bookingsCount >= 10) {
-            return response(['message' => 'Booking capacity reached limit'], 400);
-        }
-
-        $existingBooking = BookingGym::where('id_member', $request->id_member)
-                                      ->where('tanggal', $request->tanggal)
-                                      ->first();
-        if ($existingBooking) {
-            return response(['message' => 'Member has already made a booking for this date'], 400);
-        }
-
-        $bookingGym = BookingGym::create([
-            'id_member'  => $request->id_member,
-            'tanggal'    => $request->tanggal,
-            'slot_waktu' => $request->slot_waktu,
-            'status'     => 0,
-        ]);
+        $booking = $this->bookings->bookGym((int) $request->id_member, $request->tanggal, $request->slot_waktu);
 
         return response([
             'message' => 'Add Booking Gym Success',
-            'data'    => $bookingGym
-        ], 201); // fix: was 200, should be 201 for resource creation
+            'data'    => $booking,
+        ], 201);
     }
 
     public function show(Request $request, $id_member)
     {
         $this->abortUnlessSelf($request, $id_member);
 
-        $bookingGyms = BookingGym::where('id_member', $id_member)
-            ->where('status', 0)
+        $bookingGyms = DB::table('booking_gym')
+            ->where('id_member', $id_member)
+            ->where('status', BookingService::GYM_BOOKED)
+            ->orderBy('tanggal')
             ->get();
 
         return response([
             'message' => $bookingGyms->isEmpty() ? 'No Booking Gym Found' : 'Retrieve Booking Gym Success',
-            'data'    => $bookingGyms
+            'data'    => $bookingGyms,
         ], 200);
     }
 
@@ -71,24 +54,18 @@ class BookingGymController extends Controller
     {
         $this->abortUnlessSelf($request, $id_member);
 
-        $bookingGym = BookingGym::where('id_member', $id_member)
+        $bookingGym = DB::table('booking_gym')
+            ->where('id_member', $id_member)
             ->where('tanggal', $tanggal)
+            ->where('status', BookingService::GYM_BOOKED)
             ->first();
 
         if (is_null($bookingGym)) {
             return response(['message' => 'Booking Gym Not Found', 'data' => null], 404);
         }
 
-        // fix: logic was inverted - should allow cancel for FUTURE bookings (tomorrow+)
-        $minimumDate = Carbon::tomorrow()->toDateString();
-        if ($tanggal >= $minimumDate) {
-            $bookingGym->delete();
-            return response(['message' => 'Cancel Booking Gym Success', 'data' => $bookingGym], 200);
-        }
+        $this->bookings->cancelGym($bookingGym);
 
-        return response([
-            'message' => 'Cancel is only allowed at least one day in advance',
-            'data'    => null
-        ], 400);
+        return response(['message' => 'Cancel Booking Gym Success', 'data' => $bookingGym], 200);
     }
 }

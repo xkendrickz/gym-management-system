@@ -10,6 +10,9 @@ use App\Models\Instruktur;
 use App\Models\BookingGym;
 use App\Models\JadwalHarian;
 use Carbon\Carbon;
+use App\Services\BookingService;
+use App\Services\LeaveService;
+use App\Services\ScheduleService;
 
 class LaporanController extends Controller
 {
@@ -26,27 +29,54 @@ class LaporanController extends Controller
         return response()->json(['data' => $years]);
     }
 
+    /**
+     * Month name in Indonesian, e.g. "Januari" (NFR-USE-01).
+     */
+    private function namaBulan(int $tahun, int $bulan): string
+    {
+        return Carbon::createFromDate($tahun, $bulan, 1)->locale('id')->translatedFormat('F');
+    }
+
+    private function tanggalCetak(): string
+    {
+        return now()->locale('id')->translatedFormat('d F Y');
+    }
+
+    /**
+     * First and last day of a month, for range filters that use indexes.
+     *
+     * @return array{0:string,1:string}
+     */
+    private function range(int $tahun, int $bulan): array
+    {
+        $start = Carbon::createFromDate($tahun, $bulan, 1)->startOfMonth();
+        return [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
+    }
+
+    /**
+     * Revenue per month (FR-RPT-01): aktivasi, class packages and regular
+     * top-ups (the amount paid, without the bonus).
+     */
     public function laporanPendapatan($tahun)
     {
+        $tahun = (int) $tahun;
         $monthlyData  = [];
         $totalTahunan = 0;
 
         for ($month = 1; $month <= 12; $month++) {
-            $totalAktivasi = Aktivasi::whereYear('tanggal_aktivasi', $tahun)
-                ->whereMonth('tanggal_aktivasi', $month)->sum('harga');
+            [$from, $to] = $this->range($tahun, $month);
 
-            $totalDepositPaket = DepositKelas::whereYear('tanggal', $tahun)
-                ->whereMonth('tanggal', $month)->sum('harga');
-
-            $totalDepositReguler = DepositReguler::whereYear('tanggal', $tahun)
-                ->whereMonth('tanggal', $month)->sum('deposit');
+            $totalAktivasi = (float) Aktivasi::whereBetween('tanggal_aktivasi', [$from, $to])->sum('harga');
+            $totalDepositPaket = (float) DepositKelas::whereBetween('tanggal', [$from, $to])->sum('harga');
+            $totalDepositReguler = (float) DepositReguler::whereBetween('tanggal', [$from, $to])->sum('deposit');
 
             $totalDeposit  = $totalDepositPaket + $totalDepositReguler;
             $totalBulanan  = $totalAktivasi + $totalDeposit;
             $totalTahunan += $totalBulanan;
 
             $monthlyData[] = [
-                'nama_bulan'      => Carbon::createFromDate($tahun, $month, 1)->format('F'),
+                'bulan'           => $month,
+                'nama_bulan'      => $this->namaBulan($tahun, $month),
                 'total_aktivasi'  => $totalAktivasi,
                 'total_deposit'   => $totalDeposit,
                 'total_bulanan'   => $totalBulanan,
@@ -57,7 +87,7 @@ class LaporanController extends Controller
             'data'          => $monthlyData,
             'total_tahunan' => $totalTahunan,
             'tahun'         => $tahun,
-            'tanggal'       => now()->format('d F Y'),
+            'tanggal'       => $this->tanggalCetak(),
         ]);
     }
 
@@ -71,25 +101,30 @@ class LaporanController extends Controller
         ]);
     }
 
+    /**
+     * Gym check-ins per day (FR-RPT-02): members who came, not bookings.
+     */
     public function laporanAktivitasGym($bulan, $tahun)
     {
+        [$from, $to] = $this->range((int) $tahun, (int) $bulan);
+
         $data = BookingGym::select('tanggal', DB::raw('COUNT(id_member) as jumlah_member'))
-            ->whereMonth('tanggal', $bulan)
-            ->whereYear('tanggal', $tahun)
+            ->whereBetween('tanggal', [$from, $to])
+            ->where('status', BookingService::GYM_ATTENDED)
             ->groupBy('tanggal')
             ->orderBy('tanggal')
             ->get()
             ->map(fn ($row) => [
-                'tanggal'       => Carbon::parse($row->tanggal)->format('j F Y'),
+                'tanggal'       => Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y'),
                 'jumlah_member' => (int) $row->jumlah_member,
             ]);
 
         return response()->json([
             'data'    => $data,
             'total'   => $data->sum('jumlah_member'),
-            'bulan'   => Carbon::createFromDate($tahun, $bulan, 1)->format('F'),
-            'tahun'   => $tahun,
-            'tanggal' => now()->format('d F Y'),
+            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
+            'tahun'   => (int) $tahun,
+            'tanggal' => $this->tanggalCetak(),
         ]);
     }
 
@@ -103,50 +138,99 @@ class LaporanController extends Controller
         ]);
     }
 
+    /**
+     * Per class and the instructor who taught (FR-RPT-03): members who
+     * attended, and sessions that were Libur.
+     */
     public function laporanAktivitasKelas($bulan, $tahun)
     {
-        $data = JadwalHarian::select('kelas.nama_kelas', 'instruktur.nama_instruktur')
-            ->selectRaw('COUNT(DISTINCT booking_kelas.id_booking_kelas) as total_peserta')
-            ->selectRaw('COUNT(DISTINCT izin.id_izin) as total_libur')
+        [$from, $to] = $this->range((int) $tahun, (int) $bulan);
+
+        $attended = DB::table('booking_kelas')
+            ->selectRaw('COUNT(*)')
+            ->whereColumn('booking_kelas.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian')
+            ->where('booking_kelas.status', BookingService::KELAS_ATTENDED);
+
+        $sessions = DB::table('jadwal_harian')
             ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
-            ->join('instruktur', 'jadwal_umum.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('kelas', 'jadwal_umum.id_kelas', '=', 'kelas.id_kelas')
-            ->leftJoin('booking_kelas', 'jadwal_harian.id_jadwal_harian', '=', 'booking_kelas.id_jadwal_harian')
-            ->leftJoin('izin', 'jadwal_harian.id_jadwal_harian', '=', 'izin.id_jadwal_harian')
-            ->whereYear('jadwal_harian.hari', $tahun)
-            ->whereMonth('jadwal_harian.hari', $bulan)
-            ->groupBy('kelas.nama_kelas', 'instruktur.nama_instruktur')
-            ->orderBy('kelas.nama_kelas')
-            ->get();
+            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
+            ->whereBetween('jadwal_harian.hari', [$from, $to])
+            ->select('kelas.nama_kelas', 'instruktur.nama_instruktur', 'jadwal_harian.status')
+            ->selectSub($attended, 'hadir');
+
+        $data = DB::query()->fromSub($sessions, 's')
+            ->select('nama_kelas', 'nama_instruktur')
+            ->selectRaw('SUM(hadir) as total_peserta')
+            ->selectRaw('SUM(CASE WHEN status = ' . ScheduleService::LIBUR . ' THEN 1 ELSE 0 END) as total_libur')
+            ->groupBy('nama_kelas', 'nama_instruktur')
+            ->orderBy('nama_kelas')
+            ->orderBy('nama_instruktur')
+            ->get()
+            ->map(function ($row) {
+                $row->total_peserta = (int) $row->total_peserta;
+                $row->total_libur = (int) $row->total_libur;
+                return $row;
+            });
 
         return response()->json([
             'data'    => $data,
-            'bulan'   => Carbon::createFromDate($tahun, $bulan, 1)->format('F'),
-            'tahun'   => $tahun,
-            'tanggal' => now()->format('d F Y'),
+            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
+            'tahun'   => (int) $tahun,
+            'tanggal' => $this->tanggalCetak(),
         ]);
     }
 
+    /**
+     * Per instructor (FR-RPT-04): sessions taught, approved leave, and
+     * minutes late summed over the month's sessions.
+     */
     public function laporanKinerjaInstruktur($bulan, $tahun)
     {
-        $data = Instruktur::select('instruktur.nama_instruktur')
-            ->selectRaw('COUNT(DISTINCT presensi_instruktur.id_presensi_instruktur) as jumlah_hadir')
-            ->selectRaw('COUNT(DISTINCT izin.id_izin) as jumlah_libur')
-            ->selectRaw('MAX(instruktur.waktu_terlambat) as waktu_terlambat')
-            ->leftJoin('jadwal_umum', 'instruktur.id_instruktur', '=', 'jadwal_umum.id_instruktur')
-            ->leftJoin('jadwal_harian', 'jadwal_umum.id_jadwal_umum', '=', 'jadwal_harian.id_jadwal_umum')
-            ->leftJoin('presensi_instruktur', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
-            ->leftJoin('izin', 'jadwal_harian.id_jadwal_harian', '=', 'izin.id_jadwal_harian')
-            ->whereMonth('jadwal_harian.hari', $bulan)
-            ->whereYear('jadwal_harian.hari', $tahun)
-            ->groupBy('instruktur.id_instruktur', 'instruktur.nama_instruktur')
-            ->get();
+        [$from, $to] = $this->range((int) $tahun, (int) $bulan);
+
+        $hadir = DB::table('presensi_instruktur')
+            ->join('jadwal_harian', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
+            ->whereBetween('jadwal_harian.hari', [$from, $to])
+            ->groupBy('presensi_instruktur.id_instruktur')
+            ->select('presensi_instruktur.id_instruktur',
+                DB::raw('COUNT(*) as jumlah_hadir'),
+                DB::raw('SUM(presensi_instruktur.terlambat_menit) as waktu_terlambat'))
+            ->get()->keyBy('id_instruktur');
+
+        $libur = DB::table('izin')
+            ->where('konfirmasi', LeaveService::APPROVED)
+            ->whereBetween('tanggal_izin', [$from, $to])
+            ->groupBy('id_instruktur')
+            ->select('id_instruktur', DB::raw('COUNT(*) as jumlah_libur'))
+            ->get()->keyBy('id_instruktur');
+
+        // Everyone who had a session this month, even with nothing to count
+        $scheduled = DB::table('jadwal_harian')
+            ->join('jadwal_umum', 'jadwal_harian.id_jadwal_umum', '=', 'jadwal_umum.id_jadwal_umum')
+            ->whereBetween('jadwal_harian.hari', [$from, $to])
+            ->selectRaw(ScheduleService::teacherSql() . ' as id_instruktur')
+            ->distinct()
+            ->pluck('id_instruktur');
+
+        $ids = $hadir->keys()->merge($libur->keys())->merge($scheduled)->unique()->values();
+
+        $data = Instruktur::withTrashed()
+            ->whereIn('id_instruktur', $ids)
+            ->orderBy('nama_instruktur')
+            ->get()
+            ->map(fn ($i) => [
+                'nama_instruktur' => $i->nama_instruktur,
+                'jumlah_hadir'    => (int) ($hadir[$i->id_instruktur]->jumlah_hadir ?? 0),
+                'jumlah_libur'    => (int) ($libur[$i->id_instruktur]->jumlah_libur ?? 0),
+                'waktu_terlambat' => (int) ($hadir[$i->id_instruktur]->waktu_terlambat ?? 0),
+            ]);
 
         return response()->json([
             'data'    => $data,
-            'bulan'   => Carbon::createFromDate($tahun, $bulan, 1)->format('F'),
-            'tahun'   => $tahun,
-            'tanggal' => now()->format('d F Y'),
+            'bulan'   => $this->namaBulan((int) $tahun, (int) $bulan),
+            'tahun'   => (int) $tahun,
+            'tanggal' => $this->tanggalCetak(),
         ]);
     }
 

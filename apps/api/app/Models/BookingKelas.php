@@ -24,5 +24,7 @@ class BookingKelas extends Model
         'no_booking',
 		'jenis',
 		'status',
+		'id_deposit_paket',
+		'harga',
     ];
 }

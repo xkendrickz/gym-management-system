@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UsernameAvailable;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Instruktur;
 
@@ -23,8 +26,8 @@ class InstrukturController extends Controller
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
             'tanggal_lahir'   => 'required|date',
-            'username'        => 'required|string|unique:instruktur,username',
-            'password'        => 'required|string|min:6',
+            'username'        => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'password'        => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $instruktur = Instruktur::create([
@@ -32,7 +35,6 @@ class InstrukturController extends Controller
             'tanggal_lahir'    => $validated['tanggal_lahir'],
             'username'         => $validated['username'],
             'password'         => Hash::make($validated['password']),
-            'waktu_terlambat'  => 0,
         ]);
 
         return response()->json([
@@ -59,8 +61,8 @@ class InstrukturController extends Controller
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
             'tanggal_lahir'   => 'required|date',
-            'username'        => 'required|string|unique:instruktur,username,' . $id . ',id_instruktur',
-            'password'        => 'nullable|string|min:6',
+            'username'        => ['required', 'string', 'max:255', new UsernameAvailable('instruktur', $id)],
+            'password'        => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $instruktur->nama_instruktur = $validated['nama_instruktur'];
@@ -83,6 +85,15 @@ class InstrukturController extends Controller
     public function destroy($id)
     {
         $instruktur = Instruktur::findOrFail($id);
+
+        if (DB::table('jadwal_umum')->where('id_instruktur', $id)->whereNull('deleted_at')->exists()) {
+            return response()->json([
+                'message' => 'Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu.',
+            ], 409);
+        }
+
+        // Deactivated: past sessions, leave and attendance keep their instructor
+        $instruktur->tokens()->delete();
         $instruktur->delete();
 
         return response()->json([
@@ -102,7 +113,15 @@ class InstrukturController extends Controller
             'data'    => [
                 'nama_instruktur' => $instruktur->nama_instruktur,
                 'tanggal_lahir'   => $instruktur->tanggal_lahir,
-                'waktu_terlambat' => $instruktur->waktu_terlambat,
+                // Minutes late this month, summed per session (BR-22)
+                'waktu_terlambat' => (int) DB::table('presensi_instruktur')
+                    ->join('jadwal_harian', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
+                    ->where('presensi_instruktur.id_instruktur', $instruktur->id_instruktur)
+                    ->whereBetween('jadwal_harian.hari', [
+                        Carbon::today()->startOfMonth()->toDateString(),
+                        Carbon::today()->endOfMonth()->toDateString(),
+                    ])
+                    ->sum('presensi_instruktur.terlambat_menit'),
             ],
         ]);
     }

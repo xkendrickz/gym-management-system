@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\UsernameAvailable;
+use App\Services\DepositService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Member;
-use App\Models\Aktivasi;
-use App\Models\DepositKelas;
 use Carbon\Carbon;
 
 class MemberController extends Controller
@@ -34,8 +34,8 @@ class MemberController extends Controller
             'tanggal_lahir' => 'required|date',
             'telepon'       => 'required|string|max:20',
             'email'         => 'required|email|unique:member,email',
-            'username'      => 'required|string|unique:member,username',
-            'password'      => 'required|string|min:6',
+            'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'password'      => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
         $now         = Carbon::now();
@@ -54,7 +54,6 @@ class MemberController extends Controller
             'tanggal_daftar'       => $now,
             'status'               => 0,
             'sisa_deposit_reguler' => 0,
-            'sisa_deposit_paket'   => 0,
         ]);
 
         return response()->json([
@@ -63,11 +62,12 @@ class MemberController extends Controller
         ], 201);
     }
 
-    public function profileMember(Request $request, $id)
+    public function profileMember(Request $request, $id, DepositService $deposits)
     {
         $this->abortUnlessSelf($request, $id);
 
         $member = Member::findOrFail($id);
+        $pakets = $deposits->usablePakets((int) $member->id_member);
 
         $data = [
             'nama_member'          => $member->nama_member,
@@ -75,26 +75,15 @@ class MemberController extends Controller
             'tanggal_lahir'        => $member->tanggal_lahir,
             'telepon'              => $member->telepon,
             'email'                => $member->email,
+            'status'               => (int) $member->status,
             'sisa_deposit_reguler' => $member->sisa_deposit_reguler,
-            'sisa_deposit_paket'   => $member->sisa_deposit_paket,
-            'masa_aktif'           => null,
-            'nama_kelas'           => null,
+            'masa_aktif'           => $member->masa_aktif,
+            // Usable packages, one per class (FR-DEP-03)
+            'paket'                => $pakets,
+            // Totals kept for older app versions, which show one package
+            'sisa_deposit_paket'   => (int) $pakets->sum('jumlah_deposit_paket'),
+            'nama_kelas'           => $pakets->pluck('nama_kelas')->implode(', ') ?: null,
         ];
-
-        $aktivasi = Aktivasi::where('id_member', $id)->latest('tanggal_aktivasi')->first();
-        if ($aktivasi) {
-            $data['masa_aktif'] = $aktivasi->masa_aktif;
-        }
-
-        $depositPaket = DepositKelas::where('id_member', $id)
-            ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
-            ->select('kelas.nama_kelas')
-            ->latest('deposit_paket.tanggal')
-            ->first();
-
-        if ($depositPaket) {
-            $data['nama_kelas'] = $depositPaket->nama_kelas;
-        }
 
         return response()->json([
             'message' => 'Retrieve Member Success',
@@ -112,8 +101,8 @@ class MemberController extends Controller
             'tanggal_lahir' => 'required|date',
             'telepon'       => 'required|string|max:20',
             'email'         => 'required|email|unique:member,email,' . $member->id_member . ',id_member',
-            'username'      => 'sometimes|required|string|unique:member,username,' . $member->id_member . ',id_member',
-            'password'      => 'nullable|string|min:6',
+            'username'      => ['sometimes', 'required', 'string', 'max:255', new UsernameAvailable('member', $member->id_member)],
+            'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
         ]);
 
         if (!empty($validated['password'])) {

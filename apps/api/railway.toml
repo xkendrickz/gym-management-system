@@ -1,2 +1,4 @@
 [deploy]
-startCommand = "php artisan migrate --force && php artisan db:seed --force && php artisan serve --host=0.0.0.0 --port=$PORT"
+# Migrations only. Demo staff accounts are never seeded on deploy: create the
+# first admin with `php artisan app:create-admin`.
+startCommand = "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=$PORT"

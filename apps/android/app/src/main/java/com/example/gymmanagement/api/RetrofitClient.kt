@@ -38,13 +38,25 @@ object RetrofitClient {
         chain.proceed(request)
     }
 
+    // Request and response bodies hold passwords and tokens, so they are
+    // logged only in debuggable builds, and never the Authorization header.
     private val logging = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
+        redactHeader("Authorization")
+    }
+
+    private val debugLogging = Interceptor { chain ->
+        val flags = appContext?.applicationInfo?.flags ?: 0
+        if (flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            logging.intercept(chain)
+        } else {
+            chain.proceed(chain.request())
+        }
     }
 
     private val client = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
-        .addInterceptor(logging)
+        .addInterceptor(debugLogging)
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()

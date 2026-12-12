@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 class Member extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
 
     protected $table = 'member';
     protected $primaryKey = 'id_member';
@@ -31,7 +32,7 @@ class Member extends Authenticatable
         'email',
         'status',
         'sisa_deposit_reguler',
-        'sisa_deposit_paket',
+        'masa_aktif',
         'username',
         'password',
     ];

@@ -42,7 +42,7 @@ const { form, dropdown, loading, cetak } = useLaporan(
 		printLaporan(
 			`LAPORAN KINERJA INSTRUKTUR — ${bulan} ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,
-			['Nama', 'Jumlah Hadir', 'Jumlah Libur', 'Waktu Terlambat (detik)'],
+			['Nama', 'Jumlah Hadir', 'Jumlah Libur', 'Waktu Terlambat (menit)'],
 			data.map((i: any) => [i.nama_instruktur, i.jumlah_hadir, i.jumlah_libur, i.waktu_terlambat])
 		)
 	}

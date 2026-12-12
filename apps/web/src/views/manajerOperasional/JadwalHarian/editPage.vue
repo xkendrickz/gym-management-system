@@ -12,10 +12,20 @@
 			<form v-else @submit.prevent="update">
 				<div>
 					<p class="field-label">Status Kelas</p>
-					<v-select v-model="form.status" :items="['Libur', 'Digantikan']" placeholder="Pilih status"
+					<v-select v-model="form.status" :items="statusItems" placeholder="Pilih status"
 						variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a"
 						:error-messages="errors.status" />
 				</div>
+				<div v-if="form.status === 'Digantikan'" class="mt-4">
+					<p class="field-label">Instruktur Pengganti</p>
+					<v-select v-model="form.id_instruktur_pengganti" :items="instrukturItems"
+						item-title="nama_instruktur" item-value="id_instruktur" placeholder="Pilih instruktur"
+						variant="outlined" density="comfortable" color="orange" bg-color="#1a1a1a"
+						:error-messages="errors.id_instruktur_pengganti" />
+				</div>
+				<p v-if="form.status === 'Libur'" class="text-caption text-orange mt-2">
+					Semua booking kelas ini akan dibatalkan dan deposit member dikembalikan. Status Libur tidak bisa diubah lagi.
+				</p>
 				<v-divider class="my-6" style="border-color: rgba(255,255,255,0.06);" />
 				<div class="form-actions">
 					<v-btn variant="outlined" color="grey" rounded="lg"
@@ -30,18 +40,33 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import api from '@/lib/axios'
 
 const router = useRouter()
 const route = useRoute()
 const id = route.params.id
+const statusItems = ['Normal', 'Libur', 'Digantikan']
+const instrukturItems = ref<any[]>([])
 
-const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({ status: '' })
+const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
+	status: '',
+	id_instruktur_pengganti: null as number | null,
+})
 
 fetchData(`/jadwalHarian/${id}`, data => ({
-	status: data[0]?.status ?? ''
+	status: data[0]?.label_status ?? 'Normal',
+	id_instruktur_pengganti: data[0]?.id_instruktur_pengganti ?? null,
 }))
+
+onMounted(async () => {
+	try {
+		const res = await api.get('/instruktur')
+		instrukturItems.value = res.data.data
+	} catch { /* the select stays empty */ }
+})
 
 const update = () => submit('put', `/jadwalHarian/${id}`, 'Berhasil Edit Jadwal!', 'mo.jadwalHarian.index')
 </script>

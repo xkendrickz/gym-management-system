@@ -68,9 +68,11 @@ class BookingGymTest extends TestCase
         $this->deleteJson("/api/bookingGym/{$member->id_member}/{$tanggal}")
              ->assertStatus(200);
 
-        $this->assertDatabaseMissing('booking_gym', [
+        // The row stays, marked cancelled
+        $this->assertDatabaseHas('booking_gym', [
             'id_member' => $member->id_member,
             'tanggal'   => $tanggal,
+            'status'    => 2,
         ]);
     }
 

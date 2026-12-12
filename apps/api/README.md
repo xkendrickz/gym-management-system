@@ -63,8 +63,8 @@ SESSION_DRIVER=database
 CACHE_STORE=database
 ```
 ```bash
-# Run migrations and seed default accounts
-php artisan migrate --seed
+# Run migrations
+php artisan migrate
 
 # Start development server
 php artisan serve
@@ -72,15 +72,23 @@ php artisan serve
 
 API runs at `http://localhost:8000`
 
-## Default Accounts
+## Accounts
 
-| Role | Username | Password |
+Create the first admin with a password typed at the prompt:
+```bash
+php artisan app:create-admin
+```
+
+For local development only, `SEED_DEMO=true php artisan db:seed` creates demo `admin`, `mo` and `kasir` accounts (see `database/seeders/PegawaiSeeder.php`). Never set `SEED_DEMO` in production.
+
+## Scheduled Jobs
+
+| Command | When (WIB) | What it does |
 |---|---|---|
-| Admin | `admin` | `admin123` |
-| Manajer Operasional | `mo` | `mo123` |
-| Kasir | `kasir` | `kasir123` |
+| `members:expire` | Every day at 00:05 | Deactivates members whose `masa_aktif` ended before today |
+| `jadwal:generate` | Every Sunday at 00:10 | Creates the coming week's sessions from the weekly schedule; existing ones are kept |
 
-> Change these passwords before deploying to production.
+On Railway, add a cron service with the schedule `* * * * *` that runs `php artisan schedule:run`.
 
 ## Project Structure
 ```
@@ -88,15 +96,14 @@ app/
 ├── Http/
 │   └── Controllers/     # API controllers
 ├── Models/              # Eloquent models
-│   ├── Pegawai.php
-│   ├── Member.php
-│   ├── Instruktur.php
-│   └── ...
+├── Services/            # Business rules: membership, deposits, bookings, schedule, leave
+config/gym.php           # Prices, bonus rule, package sizes, capacities, gym slots
 database/
 ├── migrations/          # Database schema
 └── seeders/             # Default data
 routes/
-└── api.php              # API routes
+├── api.php              # API routes
+└── console.php          # Commands and the schedule
 ```
 
 ## Running Tests
@@ -112,9 +119,9 @@ DB_CONNECTION=pgsql DB_DATABASE=gym_management_test DB_USERNAME=postgres DB_SSLM
 ## Deployment (Railway)
 ```bash
 # Set environment variables on Railway dashboard
-# Run migrations automatically via railway.toml
+# railway.toml runs migrations on every deploy; it never seeds
 php artisan migrate --force
-php artisan db:seed --force
+php artisan app:create-admin   # once, for the first admin
 ```
 
 ## Related

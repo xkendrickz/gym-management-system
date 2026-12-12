@@ -135,7 +135,7 @@ class SpecAuditTest extends TestCase
 
         $this->getJson("/api/laporanAktivitasGym/{$bulan}/{$tahun}")->assertOk()
             ->assertJsonPath('total', 1)
-            ->assertJsonPath('data.0.tanggal', Carbon::today()->format('j F Y'));
+            ->assertJsonPath('data.0.tanggal', Carbon::today()->locale('id')->translatedFormat('j F Y'));
         $this->getJson("/api/laporanAktivitasKelas/{$bulan}/{$tahun}")->assertOk()
             ->assertJsonPath('data.0.total_peserta', 1);
         $this->getJson("/api/laporanKinerjaInstruktur/{$bulan}/{$tahun}")->assertOk();
@@ -167,7 +167,7 @@ class SpecAuditTest extends TestCase
         ], 'id_presensi_kelas');
 
         $this->getJson("/api/cetakStruk/{$pk}")->assertOk()
-            ->assertJsonPath('data.tanggal', now()->format('d/m/Y'));
+            ->assertJsonPath('data.tanggal', now()->format('d/m/Y H:i'));
     }
 
     // ── Kasir ──
@@ -186,7 +186,8 @@ class SpecAuditTest extends TestCase
         ])->assertOk()->assertJsonPath('data.nama_member', 'Nama Baru');
 
         $this->deleteJson("/api/member/{$member->id_member}")->assertOk();
-        $this->assertDatabaseMissing('member', ['id_member' => $member->id_member]);
+        // Deactivated, not erased: their transactions stay
+        $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
     }
 
     public function test_regular_deposit_records_logged_in_cashier_and_prints()
@@ -215,8 +216,8 @@ class SpecAuditTest extends TestCase
         // Same class, same month: used to collide on the unique no_struk
         $this->postJson('/api/depositKelas', ['id_member' => $b->id_member, 'id_kelas' => $idKelas, 'deposit' => 10])->assertStatus(201);
 
-        $this->assertEquals(6, (int) $a->fresh()->sisa_deposit_paket);
-        $this->assertEquals(13, (int) $b->fresh()->sisa_deposit_paket);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $a->id_member, 'jumlah_deposit_paket' => 6]);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $b->id_member, 'jumlah_deposit_paket' => 13]);
     }
 
     // ── Manajer Operasional ──
@@ -243,7 +244,10 @@ class SpecAuditTest extends TestCase
             'id_jadwal_harian' => $harian, 'mulai_kelas' => '07:15', 'selesai_kelas' => '08:00',
         ])->assertStatus(201)->assertJsonPath('data.terlambat_menit', 15);
 
-        $this->assertEquals(15, (int) $instruktur->fresh()->waktu_terlambat);
+        // Lateness is stored per session and credited to the instructor who taught
+        $this->assertDatabaseHas('presensi_instruktur', [
+            'id_jadwal_harian' => $harian, 'id_instruktur' => $instruktur->id_instruktur, 'terlambat_menit' => 15,
+        ]);
         $this->postJson('/api/presensiInstruktur', [
             'id_jadwal_harian' => $harian, 'mulai_kelas' => '07:00', 'selesai_kelas' => '08:00',
         ])->assertStatus(409);
@@ -261,7 +265,8 @@ class SpecAuditTest extends TestCase
             ->assertStatus(201)->assertJsonPath('data.jenis', 'reguler')->json('data.id_booking_kelas');
         $this->assertEquals(50000, (float) $member->fresh()->sisa_deposit_reguler);
 
-        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(400);
+        // Booking the same session twice is refused
+        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(409);
         $this->getJson("/api/bookingKelas/{$member->id_member}")->assertOk()->assertJsonCount(1, 'data');
 
         $this->deleteJson("/api/bookingKelas/{$id}")->assertOk();
@@ -270,7 +275,7 @@ class SpecAuditTest extends TestCase
 
     public function test_member_books_class_from_package_first()
     {
-        $member = $this->member(['sisa_deposit_reguler' => 0, 'sisa_deposit_paket' => 6]);
+        $member = $this->member(['sisa_deposit_reguler' => 0]);
         [$harian, $idKelas] = $this->jadwal();
         DB::table('deposit_paket')->insert([
             'id_member' => $member->id_member, 'id_pegawai' => $this->pegawai(3)->id_pegawai,
@@ -281,7 +286,7 @@ class SpecAuditTest extends TestCase
 
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])
             ->assertStatus(201)->assertJsonPath('data.jenis', 'paket');
-        $this->assertEquals(5, (int) $member->fresh()->sisa_deposit_paket);
+        $this->assertDatabaseHas('deposit_paket', ['id_member' => $member->id_member, 'jumlah_deposit_paket' => 5]);
     }
 
     public function test_inactive_or_broke_member_cannot_book_class()

@@ -23,5 +23,6 @@ class PresensiGym extends Model
         'id_booking_gym',
 		'no_struk',
 		'tanggal',
+		'id_pegawai',
     ];
 }

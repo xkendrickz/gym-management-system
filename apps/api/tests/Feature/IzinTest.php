@@ -111,7 +111,6 @@ class IzinTest extends TestCase
              ->assertJsonValidationErrors([
                  'id_jadwal_harian',
                  'detail_izin',
-                 'tanggal_izin',
              ]);
     }
 }

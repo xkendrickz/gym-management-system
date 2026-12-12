@@ -20,7 +20,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Local development may call an API over plain HTTP
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
+        }
         release {
+            // The production API is HTTPS only
+            manifestPlaceholders = [usesCleartextTraffic: "false"]
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
