@@ -1,4 +1,4 @@
-# GymFlow — Gym Management System
+# Gym Management System
 
 A full-stack gym management platform built for three user roles: Admin, Kasir (Cashier), and Manajer Operasional (Operations Manager). Covers member management, class scheduling, attendance tracking, deposit transactions, and operational reports.
 
@@ -16,7 +16,7 @@ This is a monorepo. Each app keeps its own toolchain; there is no shared build t
 
 CI in `.github/workflows/` runs only for the app whose folder changed. API tests run on both SQLite and PostgreSQL.
 
-The full Git history of the former `gymflow-api`, `gymflow-web` and `gymflow-android` repositories is kept: it was imported with `git subtree`, so commits from before the move show the files at their old paths (without the `apps/<name>/` prefix).
+The full Git history of the original API, web and Android repositories is kept: it was imported with `git subtree`, so commits from before the move show the files at their old paths (without the `apps/<name>/` prefix).
 
 ---
 
@@ -59,15 +59,15 @@ apps/android (Kotlin)   ─┘
 
 ## Screenshots
 
-![Screenshots of GymFlow](https://github.com/user-attachments/assets/0bdf5cb3-23fb-4562-b83e-213c1f88be26)
+![Screenshots of the Gym Management System](https://github.com/user-attachments/assets/0bdf5cb3-23fb-4562-b83e-213c1f88be26)
 
 ---
 
 ## Local Development
 
 ```bash
-git clone https://github.com/xkendrickz/gymflow
-cd gymflow
+git clone https://github.com/xkendrickz/gym-management-system
+cd gym-management-system
 ```
 
 **API** (`apps/api`)

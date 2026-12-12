@@ -1,6 +1,6 @@
-# GymFlow API
+# Gym Management API
 
-REST API backend for the GymFlow Gym Management System, built with Laravel 12 and PostgreSQL.
+REST API backend for the Gym Management System, built with Laravel 12 and PostgreSQL.
 
 ## Tech Stack
 
@@ -39,8 +39,8 @@ Full route list: `php artisan route:list`
 ## Getting Started
 ```bash
 # Clone the repository
-git clone https://github.com/xkendrickz/gymflow-api.git
-cd gymflow-api
+git clone https://github.com/xkendrickz/gym-management-system.git
+cd gym-management-system/apps/api
 
 # Install dependencies
 composer install
@@ -55,7 +55,7 @@ Edit `.env`:
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_DATABASE=gymflow
+DB_DATABASE=gym_management
 DB_USERNAME=postgres
 DB_PASSWORD=your_password
 
@@ -113,7 +113,7 @@ php artisan test
 
 Tests use in-memory SQLite by default. Production runs on PostgreSQL, so also run them against Postgres before deploying:
 ```bash
-DB_CONNECTION=pgsql DB_DATABASE=gymflow_test DB_USERNAME=postgres DB_SSLMODE=disable php artisan test
+DB_CONNECTION=pgsql DB_DATABASE=gym_management_test DB_USERNAME=postgres DB_SSLMODE=disable php artisan test
 ```
 
 ## Deployment (Railway)
@@ -124,8 +124,10 @@ php artisan migrate --force
 php artisan app:create-admin   # once, for the first admin
 ```
 
-## Related Repositories
+## Related
 
-- [gymflow-web](https://github.com/xkendrickz/gymflow-web) — Vue.js frontend
-- [gymflow-mobile](https://github.com/xkendrickz/gymflow-android) — Kotlin Android app
-- [gymflow](https://github.com/xkendrickz/gymflow) — Project overview
+This app lives in the [gym-management-system](https://github.com/xkendrickz/gym-management-system) monorepo:
+
+- [`apps/web`](../web) — Vue.js staff web portal
+- [`apps/android`](../android) — Kotlin Android app
+- [Project overview](../../README.md)

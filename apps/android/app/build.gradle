@@ -6,11 +6,11 @@ plugins {
 apply plugin: 'kotlin-kapt'
 
 android {
-    namespace 'com.example.gymflow_android'
+    namespace 'com.example.gymmanagement'
     compileSdk 33
 
     defaultConfig {
-        applicationId "com.example.gymflow_android"
+        applicationId "com.example.gymmanagement"
         minSdk 26
         targetSdk 33
         versionCode 1

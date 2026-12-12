@@ -1,6 +1,6 @@
-# GymFlow Mobile
+# Gym Management Mobile
 
-Android application for the GymFlow Gym Management System, built with Kotlin.
+Android application for the Gym Management System, built with Kotlin.
 
 ## Tech Stack
 
@@ -24,12 +24,13 @@ Android application for the GymFlow Gym Management System, built with Kotlin.
 
 - Android Studio Meerkat (2024.3.2) or later
 - Android SDK API 26+
-- [gymflow-api](https://gymflow-api-production.up.railway.app/api/) running
+- The [API](../api) running
 
 ## Getting Started
 ```bash
 # Clone the repository
-git clone https://github.com/xkendrickz/gymflow-android.git
+git clone https://github.com/xkendrickz/gym-management-system.git
+cd gym-management-system/apps/android
 ```
 
 Open the project in Android Studio, then update the base URL in `RetrofitClient.kt`:
@@ -48,7 +49,7 @@ Run the app on an emulator or physical device via Android Studio.
 
 ## Project Structure
 ```
-app/src/main/java/com/example/gymflow_android/
+app/src/main/java/com/example/gymmanagement/
 ├── api/
 │   ├── ApiService.kt        # Retrofit interface
 │   └── RetrofitClient.kt    # Retrofit singleton
@@ -83,8 +84,10 @@ implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.6.2'
   <img src="https://github.com/user-attachments/assets/b9934458-6fa0-45cc-a204-00c6c59399ad" width="150"/>
 </p>
 
-## Related Repositories
+## Related
 
-- [gymflow-web](https://github.com/xkendrickz/gymflow-web) — Vue.js frontend
-- [gymflow-api](https://github.com/YOUR_USERNAME/gymflow-api) — Laravel REST API backend
-- [gymflow](https://github.com/YOUR_USERNAME/gymflow) — Project overview
+This app lives in the [gym-management-system](https://github.com/xkendrickz/gym-management-system) monorepo:
+
+- [`apps/api`](../api) — Laravel REST API backend
+- [`apps/web`](../web) — Vue.js staff web portal
+- [Project overview](../../README.md)

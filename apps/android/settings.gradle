@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://jitpack.io' }
     }
 }
-rootProject.name = "gymflow_android"
+rootProject.name = "gym_management_android"
 include ':app'

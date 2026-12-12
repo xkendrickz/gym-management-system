@@ -133,7 +133,7 @@ async function printCard(id: number) {
         .badge { display: inline-block; background: #f97316; color: white; font-size: 10px; padding: 2px 10px; border-radius: 99px; font-weight: 600; }
       </style></head><body>
       <div class="card">
-        <p class="gym-name">GymFlow</p>
+        <p class="gym-name">Gym Management System</p>
         <p class="address">Jl. Qlipoth Tree No. 5, Yogyakarta</p>
         <span class="badge">MEMBER CARD</span>
         <hr class="divider">
