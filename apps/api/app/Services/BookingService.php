@@ -14,18 +14,21 @@ class BookingService
 {
     // booking_gym.status
     public const GYM_BOOKED = 0;
+
     public const GYM_ATTENDED = 1;
+
     public const GYM_CANCELLED = 2;
 
     // booking_kelas.status
     public const KELAS_BOOKED = 0;
+
     public const KELAS_ATTENDED = 1;
+
     public const KELAS_CANCELLED = 2;
+
     public const KELAS_LIBUR = 3;
 
-    public function __construct(private MembershipService $membership)
-    {
-    }
+    public function __construct(private MembershipService $membership) {}
 
     /**
      * Normalise a slot to the H:i:s form stored, or null when it is not one
@@ -125,6 +128,7 @@ class BookingService
         return array_map(function (string $slot) use ($date, $taken, $capacity) {
             $terisi = (int) ($taken[$slot] ?? 0);
             $started = Carbon::parse("{$date} {$slot}")->lte(Carbon::now());
+
             return [
                 'slot_waktu' => $slot,
                 'terisi'     => $terisi,

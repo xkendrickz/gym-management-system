@@ -14,7 +14,9 @@ class ScheduleService
 {
     // jadwal_harian.status
     public const NORMAL = 0;
+
     public const LIBUR = 1;
+
     public const DIGANTIKAN = 2;
 
     public const LABELS = [self::NORMAL => null, self::LIBUR => 'Libur', self::DIGANTIKAN => 'Digantikan'];
@@ -29,9 +31,7 @@ class ScheduleService
         'sunday'    => Carbon::SUNDAY,
     ];
 
-    public function __construct(private BookingService $bookings)
-    {
-    }
+    public function __construct(private BookingService $bookings) {}
 
     /**
      * A session with its class, price and scheduled instructor.

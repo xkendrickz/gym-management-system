@@ -121,6 +121,7 @@ class ReportService
             ->where('status', BookingService::GYM_ATTENDED)
             ->groupBy('tanggal')
             ->orderBy('tanggal')
+            ->toBase()
             ->get()
             ->map(fn ($row) => [
                 'tanggal' => Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y'),
@@ -171,7 +172,7 @@ class ReportService
         $data = DB::query()->fromSub($sessions, 's')
             ->select('nama_kelas', 'nama_instruktur')
             ->selectRaw('SUM(hadir) as total_peserta')
-            ->selectRaw('SUM(CASE WHEN status = '.ScheduleService::LIBUR.' THEN 1 ELSE 0 END) as total_libur')
+            ->selectRaw('SUM(CASE WHEN status = ' . ScheduleService::LIBUR . ' THEN 1 ELSE 0 END) as total_libur')
             ->groupBy('nama_kelas', 'nama_instruktur')
             ->orderBy('nama_kelas')
             ->orderBy('nama_instruktur')
@@ -220,7 +221,7 @@ class ReportService
         // Everyone who had a session this month, even with nothing to count
         $scheduled = DB::table('jadwal_harian')
             ->whereBetween('jadwal_harian.hari', [$from, $to])
-            ->selectRaw(ScheduleService::teacherSql().' as id_instruktur')
+            ->selectRaw(ScheduleService::teacherSql() . ' as id_instruktur')
             ->distinct()
             ->pluck('id_instruktur');
 

@@ -17,6 +17,7 @@
     "require-dev": {
         "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.18",
         "laravel/sail": "^1.41",
@@ -56,6 +57,10 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" --names='server,queue,vite'"
+        ],
+        "lint": [
+            "pint --test",
+            "phpstan analyse --no-progress --memory-limit=1G"
         ],
         "contract": [
             "@php -r \"file_exists('/tmp/contract.sqlite') && unlink('/tmp/contract.sqlite'); touch('/tmp/contract.sqlite');\"",

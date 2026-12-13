@@ -1,9 +1,10 @@
 <?php
+
 namespace App\Http\Controllers;
 
+use App\Models\Kelas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\Kelas;
 
 class KelasController extends Controller
 {
@@ -69,6 +70,7 @@ class KelasController extends Controller
 
         // Deactivated: packages, bookings and reports keep the class
         $kelas->delete();
+
         return $this->ok(null, 'Kelas berhasil dihapus.');
     }
 }

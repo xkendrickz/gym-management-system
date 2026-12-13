@@ -240,14 +240,34 @@
                                                         "userType": {
                                                             "type": "string"
                                                         },
+                                                        "role": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
                                                         "user": {
-                                                            "type": "string"
+                                                            "anyOf": [
+                                                                {
+                                                                    "$ref": "#/components/schemas/Member"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/components/schemas/Pegawai"
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                }
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
                                                         "token",
                                                         "expires_at",
                                                         "userType",
+                                                        "role",
                                                         "user"
                                                     ]
                                                 },
@@ -283,6 +303,153 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/login": {
+            "post": {
+                "operationId": "login",
+                "summary": "One sign-in for the web app: staff get the staff portal, members and\ninstructors the member/instructor screens. `role` tells the app which:\nadmin, mo, kasir, member or instruktur",
+                "tags": [
+                    "Auth"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "username",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Username atau password salah."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Login berhasil."
+                                                },
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "token": {
+                                                            "type": "string"
+                                                        },
+                                                        "expires_at": {
+                                                            "type": "string"
+                                                        },
+                                                        "userType": {
+                                                            "type": "string"
+                                                        },
+                                                        "role": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "user": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "$ref": "#/components/schemas/Member"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/components/schemas/Pegawai"
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "token",
+                                                        "expires_at",
+                                                        "userType",
+                                                        "role",
+                                                        "user"
+                                                    ]
+                                                },
+                                                "meta": {
+                                                    "type": "null"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "data",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
                                     ]
                                 }
                             }
@@ -367,8 +534,30 @@
                                                             "type": "string",
                                                             "const": "pegawai"
                                                         },
+                                                        "role": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pegawai"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        },
                                                         "user": {
                                                             "anyOf": [
+                                                                {
+                                                                    "$ref": "#/components/schemas/Member"
+                                                                },
+                                                                {
+                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                },
                                                                 {
                                                                     "$ref": "#/components/schemas/Pegawai"
                                                                 },
@@ -382,6 +571,7 @@
                                                         "token",
                                                         "expires_at",
                                                         "userType",
+                                                        "role",
                                                         "user"
                                                     ]
                                                 },

@@ -9,19 +9,22 @@ class BookingGym extends Model
 {
     use HasFactory;
 
-	protected $table = 'booking_gym';
+    protected $table = 'booking_gym';
+
     protected $primaryKey = 'id_booking_gym';
-	public $timestamps = false;
+
+    public $timestamps = false;
+
     /**
      * fillable
-     * 
-     * @var array
+     *
+     * @var list<string>
      */
     protected $fillable = [
-		'id_booking_gym',
+        'id_booking_gym',
         'id_member',
         'tanggal',
         'slot_waktu',
-		'status',
+        'status',
     ];
 }

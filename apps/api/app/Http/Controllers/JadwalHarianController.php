@@ -10,9 +10,7 @@ use Illuminate\Validation\Rule;
 
 class JadwalHarianController extends Controller
 {
-    public function __construct(private ScheduleService $schedule)
-    {
-    }
+    public function __construct(private ScheduleService $schedule) {}
 
     /**
      * Sessions with their class, the instructor who teaches them and their
@@ -55,6 +53,7 @@ class JadwalHarianController extends Controller
         $row->status_jadwal = (int) $row->status_jadwal;
         $row->status = $row->status_jadwal === ScheduleService::LIBUR ? ($row->keterangan ?: 'Libur') : null;
         $row->label_status = ScheduleService::LABELS[$row->status_jadwal] ?? null;
+
         return $row;
     }
 

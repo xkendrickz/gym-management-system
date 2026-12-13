@@ -1,13 +1,14 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Instruktur;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class InstrukturTest extends TestCase
 {
@@ -29,8 +30,8 @@ class InstrukturTest extends TestCase
         Instruktur::factory()->create();
 
         $this->getJson('/api/instruktur')
-             ->assertStatus(200)
-             ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
     }
 
     #[Group('FR-ADM-02')]
@@ -44,8 +45,8 @@ class InstrukturTest extends TestCase
             'username'        => 'andi01',
             'password'        => 'password123',
         ])
-        ->assertStatus(201)
-        ->assertJsonStructure(['message', 'data']);
+            ->assertStatus(201)
+            ->assertJsonStructure(['message', 'data']);
 
         $this->assertDatabaseHas('instruktur', ['username' => 'andi01']);
     }
@@ -71,10 +72,10 @@ class InstrukturTest extends TestCase
         $this->actingAsAdmin();
 
         $this->postJson('/api/instruktur', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors([
-                 'nama_instruktur', 'tanggal_lahir', 'username', 'password'
-             ]);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'nama_instruktur', 'tanggal_lahir', 'username', 'password',
+            ]);
     }
 
     public function test_instruktur_username_must_be_unique()
@@ -88,8 +89,8 @@ class InstrukturTest extends TestCase
             'username'        => 'taken01',
             'password'        => 'password123',
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['username']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['username']);
     }
 
     public function test_can_show_instruktur()
@@ -98,8 +99,8 @@ class InstrukturTest extends TestCase
         $instruktur = Instruktur::factory()->create();
 
         $this->getJson("/api/instruktur/{$instruktur->id_instruktur}")
-             ->assertStatus(200)
-             ->assertJsonPath('data.nama_instruktur', $instruktur->nama_instruktur);
+            ->assertStatus(200)
+            ->assertJsonPath('data.nama_instruktur', $instruktur->nama_instruktur);
     }
 
     #[Group('FR-ADM-02')]
@@ -113,8 +114,8 @@ class InstrukturTest extends TestCase
             'tanggal_lahir'   => '1990-03-15',
             'username'        => $instruktur->username,
         ])
-        ->assertStatus(200)
-        ->assertJsonStructure(['message', 'data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data']);
 
         $this->assertDatabaseHas('instruktur', [
             'id_instruktur'   => $instruktur->id_instruktur,
@@ -145,8 +146,8 @@ class InstrukturTest extends TestCase
         $instruktur = Instruktur::factory()->create();
 
         $this->deleteJson("/api/instruktur/{$instruktur->id_instruktur}")
-             ->assertStatus(200)
-             ->assertJsonStructure(['message', 'data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data']);
 
         $this->assertSoftDeleted('instruktur', [
             'id_instruktur' => $instruktur->id_instruktur,
@@ -158,6 +159,6 @@ class InstrukturTest extends TestCase
         $this->actingAsAdmin();
 
         $this->getJson('/api/instruktur/99999')
-             ->assertStatus(404);
+            ->assertStatus(404);
     }
 }

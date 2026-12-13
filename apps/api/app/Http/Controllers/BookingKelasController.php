@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class BookingKelasController extends Controller
 {
-    public function __construct(private BookingService $bookings)
-    {
-    }
+    public function __construct(private BookingService $bookings) {}
 
     public function store(Request $request)
     {

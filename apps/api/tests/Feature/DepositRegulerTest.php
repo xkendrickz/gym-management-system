@@ -1,13 +1,14 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Member;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class DepositRegulerTest extends TestCase
 {
@@ -22,6 +23,7 @@ class DepositRegulerTest extends TestCase
             'id_role'      => 3,
         ]);
         Sanctum::actingAs($kasir);
+
         return $kasir;
     }
 
@@ -53,8 +55,8 @@ class DepositRegulerTest extends TestCase
             'id_pegawai' => $kasir->id_pegawai,
             'deposit'    => 100000,
         ])
-        ->assertStatus(201)
-        ->assertJsonPath('message', 'Deposit reguler berhasil disimpan.');
+            ->assertStatus(201)
+            ->assertJsonPath('message', 'Deposit reguler berhasil disimpan.');
     }
 
     public function test_deposit_updates_member_balance()
@@ -100,8 +102,8 @@ class DepositRegulerTest extends TestCase
         $this->actingAsKasir();
 
         $this->postJson('/api/depositReguler', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors(['id_member', 'deposit']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['id_member', 'deposit']);
     }
 
     public function test_deposit_must_be_positive()
@@ -114,7 +116,7 @@ class DepositRegulerTest extends TestCase
             'id_pegawai' => $kasir->id_pegawai,
             'deposit'    => 0,
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['deposit']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['deposit']);
     }
 }

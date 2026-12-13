@@ -1,12 +1,13 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
 use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class PegawaiTest extends TestCase
 {
@@ -21,6 +22,7 @@ class PegawaiTest extends TestCase
             'id_role'      => 1,
         ]);
         Sanctum::actingAs($admin);
+
         return $admin;
     }
 
@@ -35,8 +37,8 @@ class PegawaiTest extends TestCase
         ]);
 
         $this->getJson('/api/pegawai')
-             ->assertStatus(200)
-             ->assertJsonStructure(['data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Group('FR-ADM-01')]
@@ -51,7 +53,7 @@ class PegawaiTest extends TestCase
             'id_role'       => 3,
             'tanggal_lahir' => '1995-05-10',
         ])
-        ->assertStatus(201);
+            ->assertStatus(201);
 
         $this->assertDatabaseHas('pegawai', [
             'username' => 'kasirbaru',
@@ -92,8 +94,8 @@ class PegawaiTest extends TestCase
             'password'     => 'password123',
             'id_role'      => 3,
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['username']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['username']);
     }
 
     #[Group('FR-ADM-01')]
@@ -114,7 +116,7 @@ class PegawaiTest extends TestCase
             'id_role'      => 3,
             'password'     => '',
         ])
-        ->assertStatus(200);
+            ->assertStatus(200);
 
         $this->assertDatabaseHas('pegawai', ['nama_pegawai' => 'Kasir Updated']);
         $updated = Pegawai::find($pegawai->id_pegawai);
@@ -133,7 +135,7 @@ class PegawaiTest extends TestCase
         ]);
 
         $this->deleteJson("/api/pegawai/{$pegawai->id_pegawai}")
-             ->assertStatus(200);
+            ->assertStatus(200);
 
         $this->assertSoftDeleted('pegawai', ['id_pegawai' => $pegawai->id_pegawai]);
     }
@@ -148,7 +150,7 @@ class PegawaiTest extends TestCase
             'password'     => 'password123',
             'id_role'      => 5,
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['id_role']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['id_role']);
     }
 }

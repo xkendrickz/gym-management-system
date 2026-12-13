@@ -1,9 +1,11 @@
 <?php
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::create('jadwal_umum', function (Blueprint $table) {
@@ -18,5 +20,9 @@ return new class extends Migration {
             $table->foreign('id_kelas')->references('id_kelas')->on('kelas')->cascadeOnDelete();
         });
     }
-    public function down(): void { Schema::dropIfExists('jadwal_umum'); }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('jadwal_umum');
+    }
 };

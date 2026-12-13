@@ -19,12 +19,10 @@ class UsernameAvailable implements ValidationRule
     ];
 
     /**
-     * @param string|null $ignoreTable the table of the account being edited
-     * @param int|string|null $ignoreId its key, so it may keep its own username
+     * @param  string|null  $ignoreTable  the table of the account being edited
+     * @param  int|string|null  $ignoreId  its key, so it may keep its own username
      */
-    public function __construct(private ?string $ignoreTable = null, private $ignoreId = null)
-    {
-    }
+    public function __construct(private ?string $ignoreTable = null, private $ignoreId = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -36,6 +34,7 @@ class UsernameAvailable implements ValidationRule
             }
             if ($query->exists()) {
                 $fail('Username sudah digunakan.');
+
                 return;
             }
         }

@@ -18,6 +18,8 @@ return [
     'auth' => [
         // Failed logins allowed per username and IP before a lockout
         'max_login_attempts' => (int) env('GYM_MAX_LOGIN_ATTEMPTS', 5),
+        // Failed logins allowed per IP, over all usernames
+        'max_login_attempts_per_ip' => (int) env('GYM_MAX_LOGIN_ATTEMPTS_PER_IP', 20),
         // Lockout length in seconds
         'login_decay_seconds' => (int) env('GYM_LOGIN_DECAY_SECONDS', 60),
         // Token lifetime in days, per client
@@ -27,7 +29,6 @@ return [
         ],
         'password_min' => 8,
     ],
-
 
     'membership' => [
         // Aktivasi price in rupiah and the length of one membership period

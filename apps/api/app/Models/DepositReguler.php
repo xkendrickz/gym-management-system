@@ -9,21 +9,23 @@ class DepositReguler extends Model
 {
     use HasFactory;
 
-	protected $table = 'deposit_reguler';
+    protected $table = 'deposit_reguler';
+
     protected $primaryKey = 'id_deposit_reguler';
+
     /**
      * fillable
-     * 
-     * @var array
+     *
+     * @var list<string>
      */
     protected $fillable = [
         'id_deposit_reguler',
         'id_member',
         'id_pegawai',
-		'no_struk',
+        'no_struk',
         'tanggal',
         'deposit',
-		'bonus',
-		'total_deposit_reguler',
+        'bonus',
+        'total_deposit_reguler',
     ];
 }

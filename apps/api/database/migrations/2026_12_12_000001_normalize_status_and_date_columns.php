@@ -23,8 +23,9 @@ return new class extends Migration
             // izin.konfirmasi: 0 = pending, 1 = approved, 2 = rejected
             $this->pgToInt('izin', 'konfirmasi', "CASE WHEN konfirmasi IN ('1', 'true') THEN 1 WHEN konfirmasi = '2' THEN 2 ELSE 0 END");
             // waktu_terlambat: accumulated lateness in minutes
-            $this->pgToInt('instruktur', 'waktu_terlambat', "COALESCE(EXTRACT(EPOCH FROM waktu_terlambat)::int / 60, 0)");
+            $this->pgToInt('instruktur', 'waktu_terlambat', 'COALESCE(EXTRACT(EPOCH FROM waktu_terlambat)::int / 60, 0)');
             DB::statement('ALTER TABLE jadwal_harian ALTER COLUMN hari TYPE date USING hari::date');
+
             return;
         }
 

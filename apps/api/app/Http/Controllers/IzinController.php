@@ -10,9 +10,7 @@ use Illuminate\Http\Request;
 
 class IzinController extends Controller
 {
-    public function __construct(private LeaveService $leave)
-    {
-    }
+    public function __construct(private LeaveService $leave) {}
 
     /**
      * Leave requests, pending first; ?konfirmasi=0 (or a list, 1,2) narrows
@@ -23,7 +21,7 @@ class IzinController extends Controller
         $request->validate(['konfirmasi' => ['nullable', 'regex:/^[012](,[012])*$/']]);
 
         $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_harian.jam',
-                'pegawai.nama_pegawai as diputuskan_oleh')
+            'pegawai.nama_pegawai as diputuskan_oleh')
             ->join('instruktur', 'izin.id_instruktur', '=', 'instruktur.id_instruktur')
             ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
             ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')

@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Member;
 use App\Rules\EmailAvailable;
 use App\Rules\UsernameAvailable;
 use App\Services\DepositService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use App\Models\Member;
-use Carbon\Carbon;
 
 class MemberController extends Controller
 {
@@ -27,6 +26,7 @@ class MemberController extends Controller
     public function show($id)
     {
         $member = Member::findOrFail($id);
+
         return $this->ok($member);
     }
 
@@ -37,8 +37,8 @@ class MemberController extends Controller
             'alamat'        => 'required|string',
             'tanggal_lahir' => 'required|date|before:today|after:1900-01-01',
             'telepon'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 -]{5,19}$/'],
-            'email'         => ['required', 'email', 'max:255', new EmailAvailable()],
-            'username'      => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'email'         => ['required', 'email', 'max:255', new EmailAvailable],
+            'username'      => ['required', 'string', 'max:255', new UsernameAvailable],
             'password'      => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
@@ -70,7 +70,7 @@ class MemberController extends Controller
     {
         $this->abortUnlessSelf($request, $id);
 
-        $member = Member::findOrFail($id);
+        $member = Member::findOrFail((int) $id);
         $pakets = $deposits->usablePakets((int) $member->id_member);
 
         $data = [

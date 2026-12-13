@@ -1,15 +1,16 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
-use App\Models\Member;
 use App\Models\Kelas;
+use App\Models\Member;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class DepositKelasTest extends TestCase
 {
@@ -24,6 +25,7 @@ class DepositKelasTest extends TestCase
             'id_role'      => 3,
         ]);
         Sanctum::actingAs($kasir);
+
         return $kasir;
     }
 
@@ -57,8 +59,8 @@ class DepositKelasTest extends TestCase
             'id_kelas'   => $kelas->id_kelas,
             'deposit'    => 5,
         ])
-        ->assertStatus(201)
-        ->assertJsonPath('message', 'Deposit kelas berhasil disimpan.');
+            ->assertStatus(201)
+            ->assertJsonPath('message', 'Deposit kelas berhasil disimpan.');
     }
 
     #[Group('FR-DEP-02')]
@@ -126,8 +128,8 @@ class DepositKelasTest extends TestCase
             'id_kelas'   => $kelas->id_kelas,
             'deposit'    => 5,
         ])
-        ->assertStatus(400)
-        ->assertJsonPath('message', 'Member masih memiliki deposit aktif untuk kelas ini.');
+            ->assertStatus(400)
+            ->assertJsonPath('message', 'Member masih memiliki deposit aktif untuk kelas ini.');
     }
 
     public function test_deposit_must_be_5_or_10()
@@ -142,8 +144,8 @@ class DepositKelasTest extends TestCase
             'id_kelas'   => $kelas->id_kelas,
             'deposit'    => 7,
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['deposit']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['deposit']);
     }
 
     public function test_deposit_kelas_requires_all_fields()
@@ -151,9 +153,9 @@ class DepositKelasTest extends TestCase
         $this->actingAsKasir();
 
         $this->postJson('/api/depositKelas', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors([
-                 'id_member', 'id_kelas', 'deposit'
-             ]);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'id_member', 'id_kelas', 'deposit',
+            ]);
     }
 }

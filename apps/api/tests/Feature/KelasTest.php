@@ -1,13 +1,14 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Kelas;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class KelasTest extends TestCase
 {
@@ -22,6 +23,7 @@ class KelasTest extends TestCase
             'id_role'      => 1,
         ]);
         Sanctum::actingAs($admin);
+
         return $admin;
     }
 
@@ -32,8 +34,8 @@ class KelasTest extends TestCase
         Kelas::create(['nama_kelas' => 'Zumba', 'tarif' => 75000]);
 
         $this->getJson('/api/kelas')
-             ->assertStatus(200)
-             ->assertJsonCount(2, 'data');
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data');
     }
 
     #[Group('FR-ADM-03')]
@@ -45,7 +47,7 @@ class KelasTest extends TestCase
             'nama_kelas' => 'Pilates',
             'tarif'      => 60000,
         ])
-        ->assertStatus(201);
+            ->assertStatus(201);
 
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'Pilates']);
     }
@@ -55,8 +57,8 @@ class KelasTest extends TestCase
         $this->actingAsAdmin();
 
         $this->postJson('/api/kelas', ['tarif' => 50000])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors(['nama_kelas']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nama_kelas']);
     }
 
     #[Group('FR-ADM-03')]
@@ -69,7 +71,7 @@ class KelasTest extends TestCase
             'nama_kelas' => 'Yoga Advanced',
             'tarif'      => 75000,
         ])
-        ->assertStatus(200);
+            ->assertStatus(200);
 
         $this->assertDatabaseHas('kelas', ['nama_kelas' => 'Yoga Advanced']);
     }
@@ -81,7 +83,7 @@ class KelasTest extends TestCase
         $kelas = Kelas::create(['nama_kelas' => 'Yoga', 'tarif' => 50000]);
 
         $this->deleteJson("/api/kelas/{$kelas->id_kelas}")
-             ->assertStatus(200);
+            ->assertStatus(200);
 
         $this->assertSoftDeleted('kelas', ['id_kelas' => $kelas->id_kelas]);
     }

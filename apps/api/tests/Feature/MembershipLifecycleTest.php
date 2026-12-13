@@ -7,13 +7,14 @@ use App\Models\Kelas;
 use App\Models\Member;
 use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
-use Tests\TestCase;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 /**
  * FR-MEM, FR-EXP, FR-DEP and FR-BKG rules from the DPPL review.
@@ -134,7 +135,7 @@ class MembershipLifecycleTest extends TestCase
     #[Group('FR-EXP-01')]
     public function test_expiry_is_scheduled_nightly()
     {
-        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        $events = collect(app(Schedule::class)->events())
             ->filter(fn ($e) => str_contains($e->command, 'members:expire'));
 
         $this->assertCount(1, $events);

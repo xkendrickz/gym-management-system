@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Instruktur;
 use App\Rules\UsernameAvailable;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use App\Models\Instruktur;
 
 class InstrukturController extends Controller
 {
@@ -23,7 +23,7 @@ class InstrukturController extends Controller
         $validated = $request->validate([
             'nama_instruktur' => 'required|string|max:255',
             'tanggal_lahir'   => 'required|date|before:today|after:1900-01-01',
-            'username'        => ['required', 'string', 'max:255', new UsernameAvailable()],
+            'username'        => ['required', 'string', 'max:255', new UsernameAvailable],
             'password'        => 'required|string|min:' . config('gym.auth.password_min'),
         ]);
 
@@ -43,6 +43,7 @@ class InstrukturController extends Controller
     public function show($id)
     {
         $instruktur = Instruktur::findOrFail($id);
+
         return response()->json([
             'message' => 'Data Instruktur Berhasil Ditampilkan!',
             'data'    => $instruktur,

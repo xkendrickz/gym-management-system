@@ -6,9 +6,7 @@ use App\Services\ReportService;
 
 class LaporanController extends Controller
 {
-    public function __construct(private ReportService $reports)
-    {
-    }
+    public function __construct(private ReportService $reports) {}
 
     /**
      * Refuse a month or year that is not a number in range, so a bad link
@@ -40,6 +38,7 @@ class LaporanController extends Controller
     public function laporanPendapatan($tahun)
     {
         $this->period(null, $tahun);
+
         return $this->report($this->reports->revenue((int) $tahun));
     }
 
@@ -51,6 +50,7 @@ class LaporanController extends Controller
     public function laporanAktivitasGym($bulan, $tahun)
     {
         $this->period($bulan, $tahun);
+
         return $this->report($this->reports->gymActivity((int) $bulan, (int) $tahun));
     }
 
@@ -62,12 +62,14 @@ class LaporanController extends Controller
     public function laporanAktivitasKelas($bulan, $tahun)
     {
         $this->period($bulan, $tahun);
+
         return $this->report($this->reports->classActivity((int) $bulan, (int) $tahun));
     }
 
     public function laporanKinerjaInstruktur($bulan, $tahun)
     {
         $this->period($bulan, $tahun);
+
         return $this->report($this->reports->instructorPerformance((int) $bulan, (int) $tahun));
     }
 }

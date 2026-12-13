@@ -1,14 +1,16 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Member;
+use App\Models\Pegawai;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class AktivasiTest extends TestCase
 {
@@ -23,6 +25,7 @@ class AktivasiTest extends TestCase
             'id_role'      => 3,
         ]);
         Sanctum::actingAs($kasir);
+
         return $kasir;
     }
 
@@ -53,8 +56,8 @@ class AktivasiTest extends TestCase
             'id_member'  => $member->id_member,
             'id_pegawai' => $kasir->id_pegawai,
         ])
-        ->assertStatus(201)
-        ->assertJsonPath('message', 'Berhasil Transaksi Aktivasi');
+            ->assertStatus(201)
+            ->assertJsonPath('message', 'Berhasil Transaksi Aktivasi');
     }
 
     #[Group('FR-MEM-04')]
@@ -90,7 +93,7 @@ class AktivasiTest extends TestCase
             ->first();
 
         $this->assertNotNull($aktivasi);
-        $masaAktif = \Carbon\Carbon::parse($aktivasi->masa_aktif);
+        $masaAktif = Carbon::parse($aktivasi->masa_aktif);
         $this->assertTrue($masaAktif->isAfter(now()->addMonths(11)));
     }
 }

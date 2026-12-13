@@ -29,6 +29,7 @@ Route::name('api.')->group(function () {
 
     // ── Public ──
     Route::post('loginAndroid', [AuthController::class, 'loginAndroid'])->name('loginAndroid');
+    Route::post('login', [AuthController::class, 'login'])->name('login');
     Route::post('loginWeb', [AuthController::class, 'loginWeb'])->name('loginWeb');
     // Weekly schedule and prices for the app's guest screen (no personal data)
     Route::get('jadwalPublik', [JadwalUmumController::class, 'publik'])->middleware('throttle:60,1')->name('jadwalPublik');

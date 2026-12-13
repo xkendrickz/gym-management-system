@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use App\Models\Member;
 use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +22,9 @@ class SpecGapsTest extends TestCase
     use RefreshDatabase;
 
     private Instruktur $instruktur;
+
     private Kelas $kelas;
+
     private int $umum;
 
     protected function setUp(): void
@@ -44,7 +47,7 @@ class SpecGapsTest extends TestCase
         parent::tearDown();
     }
 
-    private function pegawai(int $role, string $username = null): Pegawai
+    private function pegawai(int $role, ?string $username = null): Pegawai
     {
         return Pegawai::create([
             'nama_pegawai' => "Staff {$role}", 'username' => $username ?? 'staff_' . uniqid(),
@@ -288,7 +291,7 @@ class SpecGapsTest extends TestCase
         }
         $member = $this->activeMember();
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('member')->where('id_member', $member->id_member)->update(['sisa_deposit_reguler' => -1]);
     }
 }

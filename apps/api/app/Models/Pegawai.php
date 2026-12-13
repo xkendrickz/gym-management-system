@@ -10,16 +10,18 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Pegawai extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'pegawai';
+
     protected $primaryKey = 'id_pegawai';
+
     public $timestamps = false;
 
     /**
      * fillable
-     * 
-     * @var array
+     *
+     * @var list<string>
      */
     protected $fillable = [
         'id_pegawai',
@@ -33,7 +35,7 @@ class Pegawai extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array
+     * @var list<string>
      */
     protected $hidden = [
         'password',

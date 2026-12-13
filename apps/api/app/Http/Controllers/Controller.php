@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 abstract class Controller
 {
     public const PER_PAGE = 50;
+
     public const MAX_PER_PAGE = 100;
 
     protected function ok(mixed $data = null, string $message = 'OK', int $status = 200, ?array $meta = null): JsonResponse

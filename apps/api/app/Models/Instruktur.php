@@ -10,16 +10,18 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Instruktur extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'instruktur';
+
     protected $primaryKey = 'id_instruktur';
+
     public $timestamps = false;
 
     /**
      * fillable
-     * 
-     * @var array
+     *
+     * @var list<string>
      */
     protected $fillable = [
         'id_instruktur',
@@ -32,7 +34,7 @@ class Instruktur extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array
+     * @var list<string>
      */
     protected $hidden = [
         'password',
