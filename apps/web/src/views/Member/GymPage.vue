@@ -14,7 +14,7 @@
 			<button v-for="slot in slots" :key="slot.slot_waktu" type="button" class="slot"
 				:disabled="!slot.tersedia || bookedOn(tanggalDipilih) || busy !== null" @click="book(slot.slot_waktu)">
 				<span class="slot-time">{{ jam(slot.slot_waktu) }}</span>
-				<span class="slot-meta">{{ slot.tersedia ? `${slot.kapasitas - slot.terisi} tempat` : 'Penuh' }}</span>
+				<span class="slot-meta">{{ slot.tersedia ? `${slot.kapasitas - slot.terisi} tempat` : slot.terisi >= slot.kapasitas ? 'Penuh' : 'Tutup' }}</span>
 			</button>
 		</div>
 		<p v-if="bookedOn(tanggalDipilih)" class="app-card-meta mt-2">

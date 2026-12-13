@@ -124,6 +124,7 @@ describe('app screens', () => {
 
       const slotButtons = wrapper.findAll('button.slot')
       expect(slotButtons[0]!.attributes('disabled')).toBeDefined()
+      expect(slotButtons[0]!.text()).toContain('Penuh')
       expect(slotButtons[1]!.text()).toContain('8 tempat')
 
       await slotButtons[1]!.trigger('click')
