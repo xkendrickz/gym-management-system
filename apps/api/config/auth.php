@@ -3,7 +3,6 @@
 use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
-use App\Models\User;
 
 return [
 
@@ -79,7 +78,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model'  => env('AUTH_MODEL', User::class),
+            'model'  => Pegawai::class,
         ],
         'pegawai' => [
             'driver' => 'eloquent',

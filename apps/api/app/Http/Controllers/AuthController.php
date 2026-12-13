@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -105,9 +104,9 @@ class AuthController extends Controller
      * Usernames match without regard to case, like the uniqueness rule, so
      * "Admin" signs in as "admin" on Postgres too.
      *
-     * @param  class-string<Model>  $model
+     * @param  class-string<Member|Instruktur|Pegawai>  $model
      */
-    private function findByUsername(string $model, string $username): ?Model
+    private function findByUsername(string $model, string $username): Member|Instruktur|Pegawai|null
     {
         return $model::whereRaw('LOWER(username) = ?', [mb_strtolower($username)])->first();
     }
@@ -141,7 +140,7 @@ class AuthController extends Controller
 
                 return response()->json([
                     'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
-                ], 429)->header('Retry-After', $seconds);
+                ], 429)->header('Retry-After', (string) $seconds);
             }
         }
 
@@ -159,7 +158,7 @@ class AuthController extends Controller
     /**
      * Tokens expire after the configured number of days (NFR-SEC-05).
      */
-    private function loggedIn(Request $request, Model $user, string $userType, string $client)
+    private function loggedIn(Request $request, Member|Instruktur|Pegawai $user, string $userType, string $client)
     {
         RateLimiter::clear($this->throttleKey($request));
 

@@ -16,7 +16,7 @@ class JadwalHarian extends Model
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_jadwal_harian',

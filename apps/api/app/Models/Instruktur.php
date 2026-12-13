@@ -21,7 +21,7 @@ class Instruktur extends Authenticatable
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_instruktur',
@@ -34,7 +34,7 @@ class Instruktur extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array
+     * @var list<string>
      */
     protected $hidden = [
         'password',

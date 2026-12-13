@@ -22,7 +22,7 @@ class Member extends Authenticatable
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_member',
@@ -43,7 +43,7 @@ class Member extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -52,6 +52,8 @@ class Member extends Authenticatable
 
     /**
      * Emails are stored in lower case, so uniqueness ignores letter case.
+     *
+     * @return Attribute<string, string|null>
      */
     protected function email(): Attribute
     {

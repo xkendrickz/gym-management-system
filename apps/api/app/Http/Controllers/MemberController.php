@@ -70,7 +70,7 @@ class MemberController extends Controller
     {
         $this->abortUnlessSelf($request, $id);
 
-        $member = Member::findOrFail($id);
+        $member = Member::findOrFail((int) $id);
         $pakets = $deposits->usablePakets((int) $member->id_member);
 
         $data = [

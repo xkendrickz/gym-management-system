@@ -12,8 +12,6 @@ use Illuminate\Support\Facades\DB;
 
 class PresensiKelasController extends Controller
 {
-    public function __construct(private ScheduleService $schedule) {}
-
     /**
      * Recorded class attendance, newest first; ?search= matches the
      * receipt number, member, class or instructor.

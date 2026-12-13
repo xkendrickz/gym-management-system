@@ -16,7 +16,7 @@ class Aktivasi extends Model
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_aktivasi',

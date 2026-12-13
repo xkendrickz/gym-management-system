@@ -16,7 +16,7 @@ class Izin extends Model
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_izin',

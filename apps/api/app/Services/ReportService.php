@@ -121,6 +121,7 @@ class ReportService
             ->where('status', BookingService::GYM_ATTENDED)
             ->groupBy('tanggal')
             ->orderBy('tanggal')
+            ->toBase()
             ->get()
             ->map(fn ($row) => [
                 'tanggal' => Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y'),

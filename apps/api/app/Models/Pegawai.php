@@ -21,7 +21,7 @@ class Pegawai extends Authenticatable
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_pegawai',
@@ -35,7 +35,7 @@ class Pegawai extends Authenticatable
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array
+     * @var list<string>
      */
     protected $hidden = [
         'password',

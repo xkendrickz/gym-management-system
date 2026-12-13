@@ -16,7 +16,7 @@ class DepositKelas extends Model
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_deposit_paket',

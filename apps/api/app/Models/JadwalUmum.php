@@ -17,7 +17,7 @@ class JadwalUmum extends Model
     /**
      * fillable
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'id_jadwal_umum',
