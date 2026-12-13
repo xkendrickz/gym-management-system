@@ -93,6 +93,8 @@ php artisan migrate --seed
 php artisan serve
 ```
 
+`composer.json` pins the platform to PHP 8.2, the version of the Docker image and CI, so `composer update` only picks packages that install there.
+
 **Web** (`apps/web`)
 ```bash
 cd apps/web
