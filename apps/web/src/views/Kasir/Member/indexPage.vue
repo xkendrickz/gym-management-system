@@ -106,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Member } from '@/api/types'
 import { tanggal } from '@/lib/format'
 import { memberCardHtml } from '@/lib/memberCard'
 import { useToast } from 'vue-toastification'
@@ -116,7 +117,7 @@ import api from '@/lib/axios'
 const toast = useToast()
 
 const { search, page, lastPage, total, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem }
-	= useTable<any>('/member')
+	= useTable<Member>('/member')
 
 async function printCard(id: number) {
 	try {

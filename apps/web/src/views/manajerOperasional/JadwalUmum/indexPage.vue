@@ -79,14 +79,16 @@
 </template>
 
 <script setup lang="ts">
+import type { JadwalUmum } from '@/api/types'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 import { jam, rupiah } from '@/lib/format'
 import { namaHari, urutanHari } from '@/lib/hari'
 
 const toast = useToast()
-const jadwal = ref<any[]>([])
+const jadwal = ref<JadwalUmum[]>([])
 const loading = ref(true)
 const deleteDialog = ref(false)
 const deleteLoading = ref(false)
@@ -118,8 +120,8 @@ async function deleteJadwal() {
 		jadwal.value = jadwal.value.filter(j => j.id_jadwal_umum !== toDeleteId.value)
 		toast.success('Berhasil Hapus Jadwal!', { timeout: 2000 })
 		deleteDialog.value = false
-	} catch (e: any) {
-		toast.error(e?.response?.data?.message ?? 'Gagal menghapus jadwal.', { timeout: 4000 })
+	} catch (e) {
+		toast.error(apiError(e)?.message ?? 'Gagal menghapus jadwal.', { timeout: 4000 })
 	} finally { deleteLoading.value = false }
 }
 </script>

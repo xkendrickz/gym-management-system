@@ -36,18 +36,20 @@
 </template>
 
 <script setup lang="ts">
+import type { Kelas } from '@/api/types'
 import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
 const { printStruk } = useStruk()
 const loading = ref(false)
-const kelass = ref<any[]>([])
+const kelass = ref<Kelas[]>([])
 const form = reactive({ id_member: '', id_kelas: '', deposit: '' })
 const errors = ref<Record<string, string[]>>({})
 
@@ -67,9 +69,10 @@ async function store() {
 		printStruk('depositKelas', detail.data.data)
 		toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
 		form.id_member = ''; form.id_kelas = ''; form.deposit = ''
-	} catch (e: any) {
-		if (e.response?.data?.errors) errors.value = e.response.data.errors
-		else toast.error('Gagal memproses deposit.', { timeout: 2000 })
+	} catch (e) {
+		const body = apiError(e)
+		if (body?.errors) errors.value = body.errors
+		else toast.error(body?.message ?? 'Gagal memproses deposit.', { timeout: 2000 })
 	} finally { loading.value = false }
 }
 </script>

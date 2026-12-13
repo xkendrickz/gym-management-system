@@ -95,17 +95,19 @@
 </template>
 
 <script setup lang="ts">
+import type { Instruktur, Izin } from '@/api/types'
 import { jam, tanggal } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 
 const toast = useToast()
-const izin = ref<any[]>([])
+const izin = ref<Izin[]>([])
 const loading = ref(true)
 const processingId = ref<number | null>(null)
 
-const instruktur = ref<any[]>([])
+const instruktur = ref<Instruktur[]>([])
 const pengganti = ref<Record<number, number | null>>({})
 const confirmed = computed(() => izin.value.filter(i => i.konfirmasi !== 0))
 const unconfirmed = computed(() => izin.value.filter(i => i.konfirmasi === 0))
@@ -132,7 +134,7 @@ async function konfirmasi(id: number) {
 		const item = izin.value.find(i => i.id_izin === id)
 		if (item) item.konfirmasi = 1
 		toast.success(idPengganti ? 'Izin dikonfirmasi, kelas digantikan.' : 'Izin dikonfirmasi, kelas diliburkan.', { timeout: 2000 })
-	} catch (e: any) { toast.error(e.response?.data?.message ?? 'Gagal konfirmasi izin.', { timeout: 3000 }) }
+	} catch (e) { toast.error(apiError(e)?.message ?? 'Gagal konfirmasi izin.', { timeout: 3000 }) }
 	finally { processingId.value = null }
 }
 
@@ -143,7 +145,7 @@ async function tolak(id: number) {
 		const item = izin.value.find(i => i.id_izin === id)
 		if (item) item.konfirmasi = 2
 		toast.success('Izin ditolak.', { timeout: 2000 })
-	} catch (e: any) { toast.error(e.response?.data?.message ?? 'Gagal menolak izin.', { timeout: 3000 }) }
+	} catch (e) { toast.error(apiError(e)?.message ?? 'Gagal menolak izin.', { timeout: 3000 }) }
 	finally { processingId.value = null }
 }
 </script>

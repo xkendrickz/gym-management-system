@@ -53,6 +53,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import type { Instruktur, JadwalUmum, Kelas } from '@/api/types'
 import { HARI } from '@/lib/hari'
 import api from '@/lib/axios'
 
@@ -63,10 +64,10 @@ const id = route.params.id
 const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
 	hari: '', jam: '', id_kelas: null as number | null, id_instruktur: null as number | null,
 })
-const kelass = ref<any[]>([])
-const instrukturs = ref<any[]>([])
+const kelass = ref<Kelas[]>([])
+const instrukturs = ref<Instruktur[]>([])
 
-fetchData(`/jadwalUmum/${id}`, data => ({
+fetchData<JadwalUmum>(`/jadwalUmum/${id}`, data => ({
 	hari: data.hari,
 	jam: String(data.jam).slice(0, 5),
 	id_kelas: data.id_kelas,

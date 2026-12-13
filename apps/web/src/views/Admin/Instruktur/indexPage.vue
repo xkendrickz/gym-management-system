@@ -82,10 +82,11 @@
 </template>
 
 <script setup lang="ts">
+import type { Instruktur } from '@/api/types'
 import { tanggal } from '@/lib/format'
 import { useTable } from '@/composables/useTable'
 import TablePager from '@/components/TablePager.vue'
 
 const { search, page, lastPage, total, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =
-	useTable<any>('/instruktur')
+	useTable<Instruktur>('/instruktur')
 </script>

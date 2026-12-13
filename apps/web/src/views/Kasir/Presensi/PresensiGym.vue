@@ -41,7 +41,7 @@
 								</v-btn>
 								<v-btn v-else size="small" rounded="lg" variant="outlined" color="orange"
 									prepend-icon="mdi-printer" :loading="processingId === item.id_booking_gym"
-									@click="cetak(item.id_booking_gym, item.id_presensi_gym)">
+									@click="item.id_presensi_gym && cetak(item.id_booking_gym, item.id_presensi_gym)">
 									Cetak Struk
 								</v-btn>
 							</td>
@@ -58,8 +58,9 @@ import { usePresensi } from '@/composables/usePresensi'
 import { useStruk } from '@/composables/useStruk'
 import { jam, tanggal } from '@/lib/format'
 import api from '@/lib/axios'
+import type { PresensiGym as PresensiGymRow } from '@/api/types'
 
-const { bookings, loading, processingId, markPresent, run } = usePresensi('presensiGym?per_page=100')
+const { bookings, loading, processingId, markPresent, run } = usePresensi<PresensiGymRow>('presensiGym?per_page=100')
 const { printStruk } = useStruk()
 
 async function print(idPresensi: number) {

@@ -33,7 +33,7 @@
 							<tr v-if="member.length === 0">
 								<td colspan="3" class="empty-row">Tidak ada data.</td>
 							</tr>
-							<tr v-for="item in member" :key="item.member_id">
+							<tr v-for="item in member" :key="item.id_member">
 								<td>{{ item.member_id }} / {{ item.nama_member }}</td>
 								<td>{{ item.telepon }}</td>
 								<td>
@@ -87,16 +87,18 @@
 </template>
 
 <script setup lang="ts">
+import type { Expiring } from '@/api/types'
 import { ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 import { tanggal } from '@/lib/format'
 
 // FR-EXP-02
 const toast = useToast()
 const days = 7
-const member = ref<any[]>([])
-const paket = ref<any[]>([])
+const member = ref<Expiring['member']>([])
+const paket = ref<Expiring['paket']>([])
 const loading = ref(true)
 const running = ref(false)
 
@@ -122,8 +124,8 @@ async function expireNow() {
 		const res = await api.post('/resetMember')
 		toast.success(res.data.message, { timeout: 2000 })
 		await load()
-	} catch (e: any) {
-		toast.error(e?.response?.data?.message ?? 'Gagal menonaktifkan member.', { timeout: 3000 })
+	} catch (e) {
+		toast.error(apiError(e)?.message ?? 'Gagal menonaktifkan member.', { timeout: 3000 })
 	} finally {
 		running.value = false
 	}

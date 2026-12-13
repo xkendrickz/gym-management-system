@@ -54,7 +54,9 @@ class IzinController extends Controller
 
         $izin = $this->leave->request($user->id_instruktur, (int) $request->id_jadwal_harian, $request->detail_izin);
 
-        return $this->ok(new IzinResource($izin->load(self::DETAILS)), 'Izin berhasil diajukan.', 201);
+        $izin->load(self::DETAILS);
+
+        return $this->ok(new IzinResource($izin), 'Izin berhasil diajukan.', 201);
     }
 
     /**
@@ -80,8 +82,10 @@ class IzinController extends Controller
             $request->filled('id_instruktur_pengganti') ? (int) $request->id_instruktur_pengganti : null
         );
 
+        $izin->load(self::DETAILS);
+
         return $this->ok(
-            new IzinResource($izin->load(self::DETAILS)),
+            new IzinResource($izin),
             $konfirmasi === LeaveStatus::Approved ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
         );
     }

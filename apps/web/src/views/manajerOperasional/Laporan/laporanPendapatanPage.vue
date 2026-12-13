@@ -29,7 +29,7 @@
 import { useLaporan } from '@/composables/useLaporan'
 import { rupiah } from '@/lib/format'
 
-const { form, dropdown, loading, cetak } = useLaporan(
+const { form, dropdown, loading, cetak } = useLaporan<'laporanPendapatan'>(
 	'dropdownPendapatan',
 	(f) => `/laporanPendapatan/${f.tahun}`,
 	({ data, meta: { total_tahunan, tahun, tanggal } }, { printLaporan }) => {
@@ -37,7 +37,7 @@ const { form, dropdown, loading, cetak } = useLaporan(
 			`LAPORAN PENDAPATAN — ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,
 			['Bulan', 'Aktivasi', 'Deposit', 'Total'],
-			data.map((i: any) => [i.nama_bulan, rupiah(i.total_aktivasi), rupiah(i.total_deposit), rupiah(i.total_bulanan)]),
+			data.map((i) => [i.nama_bulan, rupiah(i.total_aktivasi), rupiah(i.total_deposit), rupiah(i.total_bulanan)]),
 			['TOTAL', rupiah(total_tahunan)]
 		)
 	},

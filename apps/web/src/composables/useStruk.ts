@@ -1,3 +1,4 @@
+import type { Aktivasi, DepositKelas, DepositReguler, PresensiGym, StrukKelas } from '@/api/types'
 import { escapeHtml as e, rupiah, tanggal } from '@/lib/format'
 
 // Every value from the API goes through e() (or rp/tgl, which escape too),
@@ -39,15 +40,21 @@ const GYM_HEADER = `
     <p class="address">Jl. Qlipoth Tree No. 5, Yogyakarta</p>
 `
 
-type StrukType = 'gym' | 'kelas' | 'aktivasi' | 'depositKelas' | 'depositReguler' | 'laporan'
+/** The record each receipt prints, as the API returns it. */
+interface StrukData {
+  gym: PresensiGym
+  kelas: StrukKelas
+  aktivasi: Aktivasi
+  depositKelas: DepositKelas
+  depositReguler: DepositReguler
+}
 
-export function useStruk() {
-  function printStruk(type: StrukType, data: any) {
-    switch (type) {
-      case 'gym':
-        openPopup(
-          'Struk Presensi Gym',
-          `
+type StrukType = keyof StrukData
+
+const STRUK: { [K in StrukType]: { title: string; body: (data: StrukData[K]) => string } } = {
+  gym: {
+    title: 'Struk Presensi Gym',
+    body: (data) => `
                     <div class="card" style="width:320px">
                         ${GYM_HEADER}
                         <span class="badge">STRUK PRESENSI GYM</span>
@@ -57,13 +64,10 @@ export function useStruk() {
                         <p class="label">Member</p><p class="value">${e(data.member_id)} / ${e(data.nama_member)}</p>
                         <p class="label">Slot Waktu</p><p class="value">${e(String(data.slot_waktu ?? '').slice(0, 5))}</p>
                     </div>`,
-        )
-        break
-
-      case 'kelas':
-        openPopup(
-          'Struk Presensi Kelas',
-          `
+  },
+  kelas: {
+    title: 'Struk Presensi Kelas',
+    body: (data) => `
                     <div class="card" style="width:320px">
                         ${GYM_HEADER}
                         <span class="badge">STRUK PRESENSI KELAS</span>
@@ -81,13 +85,10 @@ export function useStruk() {
                                <p class="label">Berlaku Sampai</p><p class="value">${tgl(data.berlaku_sampai)}</p>`
                         }
                     </div>`,
-        )
-        break
-
-      case 'aktivasi':
-        openPopup(
-          'Struk Aktivasi',
-          `
+  },
+  aktivasi: {
+    title: 'Struk Aktivasi',
+    body: (data) => `
                     <div class="card" style="width:380px">
                         <div class="header">
                             <div>${GYM_HEADER}</div>
@@ -100,13 +101,10 @@ export function useStruk() {
                         <p class="label">Masa Aktif Hingga</p><p class="value">${tgl(data.masa_aktif)}</p>
                         <p class="label">Kasir</p><p class="value">P${e(data.id_pegawai)} / ${e(data.nama_pegawai)}</p>
                     </div>`,
-        )
-        break
-
-      case 'depositKelas':
-        openPopup(
-          'Struk Deposit Kelas',
-          `
+  },
+  depositKelas: {
+    title: 'Struk Deposit Kelas',
+    body: (data) => `
                     <div class="card" style="width:380px">
                         <div class="header">
                             <div>${GYM_HEADER}</div>
@@ -121,13 +119,10 @@ export function useStruk() {
                         <p class="label">Berlaku Sampai</p><p class="value">${tgl(data.berlaku_sampai)}</p>
                         <p class="label">Kasir</p><p class="value">P${e(data.id_pegawai)} / ${e(data.nama_pegawai)}</p>
                     </div>`,
-        )
-        break
-
-      case 'depositReguler':
-        openPopup(
-          'Struk Deposit Reguler',
-          `
+  },
+  depositReguler: {
+    title: 'Struk Deposit Reguler',
+    body: (data) => `
                     <div class="card" style="width:380px">
                         <div class="header">
                             <div>${GYM_HEADER}</div>
@@ -142,9 +137,13 @@ export function useStruk() {
                         <p class="label">Total Deposit</p><p class="value">${rp(data.total_deposit_reguler)}</p>
                         <p class="label">Kasir</p><p class="value">P${e(data.id_pegawai)} / ${e(data.nama_pegawai)}</p>
                     </div>`,
-        )
-        break
-    }
+  },
+}
+
+export function useStruk() {
+  function printStruk<K extends StrukType>(type: K, data: StrukData[K]) {
+    const struk = STRUK[type]
+    openPopup(struk.title, struk.body(data))
   }
 
   function printLaporan(
@@ -155,7 +154,9 @@ export function useStruk() {
     totals?: string[],
   ) {
     const headerRow = headers.map((h) => `<th>${e(h)}</th>`).join('')
-    const dataRows = rows.map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('')
+    const dataRows = rows
+      .map((r) => `<tr>${r.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`)
+      .join('')
     const totalRow = totals
       ? `<tr class="total-row">${totals.map((t, i) => `<td${i === 0 ? ` colspan="${headers.length - totals.length + 1}" style="text-align:right"` : ''}>${e(t)}</td>`).join('')}</tr>`
       : ''

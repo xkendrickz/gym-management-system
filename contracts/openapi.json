@@ -3774,66 +3774,32 @@
                                                 "months": {
                                                     "type": "array",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "month": {
-                                                                        "type": "integer"
-                                                                    },
-                                                                    "nama_bulan": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "month",
-                                                                    "nama_bulan"
-                                                                ]
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "month": {
+                                                                "type": "integer"
                                                             },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "year": {
-                                                                        "type": "integer"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "year"
-                                                                ]
+                                                            "nama_bulan": {
+                                                                "type": "string"
                                                             }
+                                                        },
+                                                        "required": [
+                                                            "month",
+                                                            "nama_bulan"
                                                         ]
                                                     }
                                                 },
                                                 "years": {
                                                     "type": "array",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "month": {
-                                                                        "type": "integer"
-                                                                    },
-                                                                    "nama_bulan": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "month",
-                                                                    "nama_bulan"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "year": {
-                                                                        "type": "integer"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "year"
-                                                                ]
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "year": {
+                                                                "type": "integer"
                                                             }
+                                                        },
+                                                        "required": [
+                                                            "year"
                                                         ]
                                                     }
                                                 }
@@ -3904,7 +3870,27 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "type": "object",
+                                                "properties": {
+                                                    "nama_kelas": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama_instruktur": {
+                                                        "type": "string"
+                                                    },
+                                                    "total_peserta": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total_libur": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "nama_kelas",
+                                                    "nama_instruktur",
+                                                    "total_peserta",
+                                                    "total_libur"
+                                                ]
                                             }
                                         },
                                         "meta": {
@@ -3966,66 +3952,32 @@
                                                 "months": {
                                                     "type": "array",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "month": {
-                                                                        "type": "integer"
-                                                                    },
-                                                                    "nama_bulan": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "month",
-                                                                    "nama_bulan"
-                                                                ]
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "month": {
+                                                                "type": "integer"
                                                             },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "year": {
-                                                                        "type": "integer"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "year"
-                                                                ]
+                                                            "nama_bulan": {
+                                                                "type": "string"
                                                             }
+                                                        },
+                                                        "required": [
+                                                            "month",
+                                                            "nama_bulan"
                                                         ]
                                                     }
                                                 },
                                                 "years": {
                                                     "type": "array",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "month": {
-                                                                        "type": "integer"
-                                                                    },
-                                                                    "nama_bulan": {
-                                                                        "type": "string"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "month",
-                                                                    "nama_bulan"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "year": {
-                                                                        "type": "integer"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "year"
-                                                                ]
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "year": {
+                                                                "type": "integer"
                                                             }
+                                                        },
+                                                        "required": [
+                                                            "year"
                                                         ]
                                                     }
                                                 }
@@ -4177,7 +4129,7 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "year": {
-                                                                "type": "string"
+                                                                "type": "integer"
                                                             }
                                                         },
                                                         "required": [

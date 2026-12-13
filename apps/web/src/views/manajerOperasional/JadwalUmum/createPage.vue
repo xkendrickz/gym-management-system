@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Instruktur, Kelas } from '@/api/types'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -57,8 +58,8 @@ import { HARI } from '@/lib/hari'
 
 const router = useRouter()
 const toast = useToast()
-const kelass = ref<any[]>([])
-const instrukturs = ref<any[]>([])
+const kelass = ref<Kelas[]>([])
+const instrukturs = ref<Instruktur[]>([])
 
 const { form, errors, loading, submit } = useForm({
 	hari: '', id_kelas: '', id_instruktur: '', jam: ''

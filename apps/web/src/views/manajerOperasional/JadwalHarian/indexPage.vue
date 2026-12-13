@@ -125,26 +125,27 @@
 </template>
 
 <script setup lang="ts">
+import type { JadwalHarian } from '@/api/types'
 import { jam } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
 
 const toast = useToast()
-const jadwal = ref<any[]>([])
+const jadwal = ref<JadwalHarian[]>([])
 const search = ref('')
 const loading = ref(true)
 const generating = ref(false)
 
 // Every session gets its own row, so two sessions of a class on one day both show
-function rows(data: any[], searchVal: string) {
+function rows(data: JadwalHarian[], searchVal: string) {
 	return data.filter(i => i.nama_kelas?.toLowerCase().includes(searchVal.toLowerCase()))
 }
 const morningRows = computed(() =>
-	rows(jadwal.value.filter(i => i.jam >= '00:00' && i.jam < '12:00'), search.value)
+	rows(jadwal.value.filter(i => i.jam !== null && i.jam < '12:00'), search.value)
 )
 const eveningRows = computed(() =>
-	rows(jadwal.value.filter(i => i.jam >= '12:00' && i.jam <= '23:59'), search.value)
+	rows(jadwal.value.filter(i => i.jam !== null && i.jam >= '12:00'), search.value)
 )
 const formatDay = (date: string) =>
 	new Date(date).toLocaleDateString('id-ID', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()

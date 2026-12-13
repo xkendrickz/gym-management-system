@@ -9,10 +9,12 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
+    "gen:api": "openapi-typescript ../../contracts/openapi.json -o src/api/schema.d.ts",
     "lint": "run-s lint:*",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "format": "prettier --write --experimental-cli src/",
+    "check:lint": "oxlint . && eslint ."
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
@@ -40,6 +42,7 @@
     "happy-dom": "^20.9.0",
     "jiti": "^2.6.1",
     "npm-run-all2": "^8.0.4",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "~1.50.0",
     "prettier": "3.8.1",
     "typescript": "~5.9.3",

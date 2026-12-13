@@ -89,6 +89,8 @@ cp .env.example .env   # VITE_API_BASE_URL=http://127.0.0.1:8000/api/
 npm run dev
 ```
 
+The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does.
+
 **Android** (`apps/android`): open the `apps/android` folder in Android Studio, set `BASE_URL` in `api/RetrofitClient.kt`, and run.
 
 ---
