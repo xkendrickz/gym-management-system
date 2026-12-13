@@ -1,17 +1,27 @@
 import { defineStore } from 'pinia'
 
-export type Role = 'admin' | 'mo' | 'kasir'
+/** Staff roles use the portal; members and instructors use the app screens. */
+export type Role = 'admin' | 'mo' | 'kasir' | 'member' | 'instruktur'
+
+export const STAFF_ROLES: readonly Role[] = ['admin', 'mo', 'kasir']
+
+/** The signed-in account. `id` is id_member / id_instruktur / id_pegawai. */
+export interface AuthUser {
+  id?: number
+  name: string
+  email: string
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: null as null | { name: string; email: string },
+    user: null as null | AuthUser,
     token: null as null | string,
     role: null as null | Role,
   }),
 
   actions: {
     login(
-      userData: { name: string; email: string },
+      userData: AuthUser,
       token: string,
       role: Role,
     ) {
@@ -47,5 +57,6 @@ export const useAuthStore = defineStore('auth', {
     isAdmin: (state) => state.role === 'admin',
     isKasir: (state) => state.role === 'kasir',
     isMO: (state) => state.role === 'mo',
+    isStaff: (state) => state.role !== null && STAFF_ROLES.includes(state.role),
   },
 })

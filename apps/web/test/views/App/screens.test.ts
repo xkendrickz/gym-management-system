@@ -1,0 +1,193 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import api from '@/lib/axios'
+import { useAuthStore } from '@/stores/auth'
+import { hariIni } from '@/lib/format'
+import MemberKelas from '@/views/Member/KelasPage.vue'
+import MemberGym from '@/views/Member/GymPage.vue'
+import InstrukturKelas from '@/views/Instruktur/KelasPage.vue'
+import InstrukturJadwal from '@/views/Instruktur/JadwalPage.vue'
+import GuestJadwal from '@/views/Guest/JadwalPage.vue'
+
+vi.mock('@/lib/axios')
+const toast = { error: vi.fn(), success: vi.fn() }
+vi.mock('vue-toastification', () => ({ useToast: () => toast }))
+
+const RouterLink = { props: ['to'], template: '<a><slot /></a>' }
+
+/** api.get answers by URL, as {data: {message, data}}. */
+function answers(map: Record<string, unknown>) {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (!(url in map)) throw new Error(`unexpected GET ${url}`)
+    return { data: { message: 'ok', data: map[url] } }
+  })
+}
+
+const besok = hariIni(1)
+const lusa = hariIni(2)
+
+const session = (id: number, hari: string, status_jadwal = 0) => ({
+  id_jadwal_harian: id,
+  hari,
+  jam: '08:00:00',
+  id_kelas: 1,
+  nama_kelas: `Kelas ${id}`,
+  tarif: 150000,
+  id_instruktur: 3,
+  nama_instruktur: 'Sari',
+  nama_instruktur_jadwal: 'Sari',
+  id_instruktur_pengganti: null,
+  nama_instruktur_pengganti: null,
+  status_jadwal,
+  label_status: null,
+  keterangan: null,
+  status: null,
+})
+
+const profile = {
+  nama_member: 'Budi',
+  status: 1,
+  sisa_deposit_reguler: 500000,
+  masa_aktif: '2027-06-01',
+  paket: [],
+  sisa_deposit_paket: 0,
+  nama_kelas: null,
+}
+
+describe('app screens', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    setActivePinia(createPinia())
+    window.confirm = vi.fn(() => true)
+  })
+
+  describe('member', () => {
+    beforeEach(() => useAuthStore().login({ id: 7, name: 'Budi', email: '' }, 't', 'member'))
+
+    it('FR-BKG-03 books a session for the signed-in member, and hides Booking where already booked or Libur', async () => {
+      answers({
+        '/profileMember/7': profile,
+        '/jadwalHarian': [session(1, besok), session(2, besok), session(3, lusa, 1)],
+        '/bookingKelas/7': [
+          { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'reguler', harga: 150000, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
+        ],
+      })
+      vi.mocked(api.post).mockResolvedValue({ data: { message: 'Booking kelas berhasil.', data: {} } })
+
+      const wrapper = mount(MemberKelas)
+      await flushPromises()
+
+      const bookButtons = wrapper.findAll('button').filter((b) => b.text() === 'Booking')
+      expect(bookButtons).toHaveLength(1)
+      expect(wrapper.text()).toContain('Terdaftar')
+      expect(wrapper.text()).toContain('Libur')
+
+      await bookButtons[0]!.trigger('click')
+      await flushPromises()
+      expect(api.post).toHaveBeenCalledWith('/bookingKelas', { id_member: 7, id_jadwal_harian: 1 })
+      expect(toast.success).toHaveBeenCalledWith('Booking kelas berhasil.', expect.anything())
+    })
+
+    it('FR-BKG-04 cancels a class booking and shows the API refusal when it is too late', async () => {
+      answers({
+        '/profileMember/7': profile,
+        '/jadwalHarian': [],
+        '/bookingKelas/7': [
+          { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'paket', harga: 0, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
+        ],
+      })
+      vi.mocked(api.delete).mockRejectedValue({
+        response: { data: { message: 'Booking hanya bisa dibatalkan paling lambat H-1.' } },
+      })
+
+      const wrapper = mount(MemberKelas)
+      await flushPromises()
+      await wrapper.findAll('button').find((b) => b.text() === 'Batal')!.trigger('click')
+      await flushPromises()
+
+      expect(api.delete).toHaveBeenCalledWith('/bookingKelas/9')
+      expect(toast.error).toHaveBeenCalledWith('Booking hanya bisa dibatalkan paling lambat H-1.', expect.anything())
+    })
+
+    it('FR-BKG-01 books a free gym slot on the chosen day; full slots cannot be picked', async () => {
+      const slots = [
+        { slot_waktu: '07:00:00', terisi: 10, kapasitas: 10, tersedia: false },
+        { slot_waktu: '09:00:00', terisi: 2, kapasitas: 10, tersedia: true },
+      ]
+      answers({ '/slotGym': slots, '/bookingGym/7': [] })
+      vi.mocked(api.post).mockResolvedValue({ data: { message: 'Booking gym berhasil.', data: {} } })
+
+      const wrapper = mount(MemberGym)
+      await flushPromises()
+
+      const slotButtons = wrapper.findAll('button.slot')
+      expect(slotButtons[0]!.attributes('disabled')).toBeDefined()
+      expect(slotButtons[1]!.text()).toContain('8 tempat')
+
+      await slotButtons[1]!.trigger('click')
+      await flushPromises()
+      expect(api.post).toHaveBeenCalledWith('/bookingGym', { id_member: 7, tanggal: hariIni(), slot_waktu: '09:00:00' })
+    })
+
+    it('FR-BKG-02 allows one gym booking a day', async () => {
+      answers({
+        '/slotGym': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
+        '/bookingGym/7': [{ id_booking_gym: 4, id_member: 7, tanggal: hariIni(), slot_waktu: '07:00:00', status: 0 }],
+      })
+      const wrapper = mount(MemberGym)
+      await flushPromises()
+      expect(wrapper.find('button.slot').attributes('disabled')).toBeDefined()
+      expect(wrapper.text()).toContain('Satu booking per hari')
+    })
+  })
+
+  describe('instructor', () => {
+    beforeEach(() => useAuthStore().login({ id: 3, name: 'Sari', email: '' }, 't', 'instruktur'))
+
+    it('FR-ATT-02 marks a participant present in today\'s session', async () => {
+      answers({
+        '/presensiKelas/3': [
+          { id_booking_kelas: 11, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Budi', jenis: 'paket', status: 0 },
+          { id_booking_kelas: 12, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Ani', jenis: 'reguler', status: 1 },
+        ],
+      })
+      vi.mocked(api.put).mockResolvedValue({ data: { message: 'Presensi Kelas berhasil dicatat.', data: null } })
+
+      const wrapper = mount(InstrukturKelas)
+      await flushPromises()
+      expect(wrapper.text()).toContain('1/2 hadir')
+
+      await wrapper.findAll('button').find((b) => b.text() === 'Hadir')!.trigger('click')
+      await flushPromises()
+      expect(api.put).toHaveBeenCalledWith('/presensiKelas/11')
+      expect(wrapper.text()).toContain('2/2 hadir')
+    })
+
+    it('FR-LEV-01 offers leave only for future sessions that take place', async () => {
+      answers({
+        '/jadwalHarian': [session(1, hariIni()), session(2, besok), session(3, lusa, 1)],
+      })
+      const wrapper = mount(InstrukturJadwal, { global: { stubs: { 'v-dialog': true } } })
+      await flushPromises()
+
+      expect(api.get).toHaveBeenCalledWith('/jadwalHarian', { params: { id_instruktur: 3 } })
+      expect(wrapper.findAll('button').filter((b) => b.text() === 'Ajukan izin')).toHaveLength(1)
+    })
+  })
+
+  it('shows guests the weekly schedule by weekday', async () => {
+    answers({
+      '/jadwalPublik': [
+        { hari: 'tuesday', jam: '09:00:00', nama_kelas: 'Zumba', tarif: 100000, nama_instruktur: 'Sari' },
+        { hari: 'monday', jam: '08:00:00', nama_kelas: 'Yoga', tarif: 150000, nama_instruktur: 'Andi' },
+      ],
+    })
+    const wrapper = mount(GuestJadwal, { global: { stubs: { RouterLink } } })
+    await flushPromises()
+    const text = wrapper.text()
+    expect(text.indexOf('Senin')).toBeLessThan(text.indexOf('Selasa'))
+    expect(text).toContain('Rp 150.000')
+  })
+})

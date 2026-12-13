@@ -15,6 +15,37 @@ const routes = [
     component: () => import('@/components/LoginPage.vue'),
   },
 
+  // The weekly schedule for guests
+  {
+    path: '/jadwal',
+    name: 'jadwal',
+    component: () => import('@/views/Guest/JadwalPage.vue'),
+  },
+
+  // Member and instructor screens (the installable app)
+  {
+    path: '/member',
+    component: () => import('@/components/MemberApp.vue'),
+    meta: { requiresAuth: true, role: 'member' as const },
+    children: [
+      { path: '', name: 'member.beranda', component: () => import('@/views/Member/KelasPage.vue') },
+      { path: 'gym', name: 'member.gym', component: () => import('@/views/Member/GymPage.vue') },
+      { path: 'riwayat', name: 'member.riwayat', component: () => import('@/views/Member/RiwayatPage.vue') },
+      { path: 'profil', name: 'member.profil', component: () => import('@/views/Member/ProfilPage.vue') },
+    ],
+  },
+  {
+    path: '/instruktur',
+    component: () => import('@/components/InstrukturApp.vue'),
+    meta: { requiresAuth: true, role: 'instruktur' as const },
+    children: [
+      { path: '', name: 'instruktur.beranda', component: () => import('@/views/Instruktur/KelasPage.vue') },
+      { path: 'jadwal', name: 'instruktur.jadwal', component: () => import('@/views/Instruktur/JadwalPage.vue') },
+      { path: 'riwayat', name: 'instruktur.riwayat', component: () => import('@/views/Instruktur/RiwayatPage.vue') },
+      { path: 'profil', name: 'instruktur.profil', component: () => import('@/views/Instruktur/ProfilPage.vue') },
+    ],
+  },
+
   {
     path: '/admin',
     name: 'admin.beranda',
@@ -104,6 +135,11 @@ const routes = [
         path: 'izin',
         name: 'mo.izin.index',
         component: () => import('@/views/manajerOperasional/Izin/indexPage.vue'),
+      },
+      {
+        path: 'presensiInstruktur',
+        name: 'mo.presensiInstruktur',
+        component: () => import('@/views/manajerOperasional/PresensiInstruktur/indexPage.vue'),
       },
       {
         path: 'laporan/pendapatan',

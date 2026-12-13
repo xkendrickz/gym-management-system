@@ -15,7 +15,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // A failed sign-in is a 401 too; the login page shows that one itself
+    const isLogin = /^\/?login(Web|Android)?$/.test(error.config?.url ?? '')
+    if (error.response?.status === 401 && !isLogin) {
       localStorage.removeItem('token')
       localStorage.removeItem('role')
       localStorage.removeItem('user')

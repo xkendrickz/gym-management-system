@@ -1,6 +1,6 @@
 # Gym Management System
 
-A full-stack gym management platform built for three user roles: Admin, Kasir (Cashier), and Manajer Operasional (Operations Manager). Covers member management, class scheduling, attendance tracking, deposit transactions, and operational reports.
+A full-stack gym management platform for staff (Admin, Kasir, Manajer Operasional), members and instructors. Covers member management, class scheduling, bookings, attendance tracking, deposit transactions, and operational reports.
 
 ---
 
@@ -11,8 +11,8 @@ This is a monorepo. Each app keeps its own toolchain; there is no shared build t
 | Folder | App | Stack | Deploys to |
 |---|---|---|---|
 | [`apps/api`](apps/api) | Backend API | Laravel 12, PostgreSQL, Sanctum | Railway |
-| [`apps/web`](apps/web) | Staff web portal (Admin, Kasir, MO) | Vue 3, Vuetify, Pinia | Vercel |
-| [`apps/android`](apps/android) | Mobile app (Member, Instruktur, MO) | Kotlin, Retrofit | APK |
+| [`apps/web`](apps/web) | Staff portal (Admin, Kasir, MO) and installable app for members and instructors (PWA) | Vue 3, Vuetify, Pinia | Vercel |
+| [`apps/android`](apps/android) | Old Android app, replaced by the web app's member and instructor screens | Kotlin, Retrofit | APK |
 
 CI in `.github/workflows/` runs only for the app whose folder changed. API tests run on both SQLite and PostgreSQL.
 
@@ -34,8 +34,22 @@ The full Git history of the original API, web and Android repositories is kept: 
 
 **Manajer Operasional**
 - General and daily class schedule management
-- Instructor leave requests
+- Instructor leave requests and instructor attendance (start and end times)
 - Revenue, gym activity, class activity, and instructor performance reports
+
+**Member** (installable app)
+- Book and cancel classes (package or regular deposit) and gym slots
+- Attendance and transaction history, profile with deposits and packages
+
+**Instruktur** (installable app)
+- Today's participants and marking them present
+- Teaching schedule and leave requests
+- Teaching history and lateness
+
+**Guests**
+- Weekly class schedule at `/jadwal`, no login
+
+Everyone signs in on the same page; the app opens the screens of the account's role. On a phone, open the site in Chrome or Safari and choose "Install app" / "Add to Home Screen" to use it like a native app. The app shell works offline; API answers are never cached.
 
 ---
 
@@ -44,15 +58,13 @@ The full Git history of the original API, web and Android repositories is kept: 
 - **Frontend**: Vue.js 3, Vuetify 3, Pinia, Vue Router, TypeScript
 - **Backend**: Laravel 12, PHP, Sanctum (API token auth)
 - **Database**: PostgreSQL
-- **Mobile**: Kotlin (Android)
+- **Mobile**: the web app as an installable PWA (vite-plugin-pwa)
 
 ---
 
 ## Architecture
 ```
-apps/web (Vue)          ─┐
-                         ├─ REST /api (Bearer token) ─→ apps/api (Laravel) ─→ PostgreSQL
-apps/android (Kotlin)   ─┘
+apps/web (Vue, PWA) ─ REST /api (Bearer token) ─→ apps/api (Laravel) ─→ PostgreSQL
 ```
 
 ---

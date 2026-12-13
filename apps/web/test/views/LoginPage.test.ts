@@ -14,118 +14,105 @@ vi.mock('vue-toastification', () => ({
   }),
 }))
 
+const page = { template: '<div/>' }
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/', name: 'login', component: LoginPage },
-    { path: '/admin', name: 'admin.beranda', component: { template: '<div/>' } },
-    { path: '/mo', name: 'mo.beranda', component: { template: '<div/>' } },
-    { path: '/kasir', name: 'kasir.beranda', component: { template: '<div/>' } },
+    { path: '/jadwal', name: 'jadwal', component: page },
+    { path: '/admin', name: 'admin.beranda', component: page },
+    { path: '/mo', name: 'mo.beranda', component: page },
+    { path: '/kasir', name: 'kasir.beranda', component: page },
+    { path: '/member', name: 'member.beranda', component: page },
+    { path: '/instruktur', name: 'instruktur.beranda', component: page },
   ],
 })
+
+const pegawai = (id_role: number, nama_pegawai: string) => ({
+  id_pegawai: 1,
+  id_role,
+  nama_pegawai,
+  tanggal_lahir: null,
+  username: 'u',
+})
+
+function answer(role: string, user: object) {
+  return { data: { data: { token: 'test-token', expires_at: '', userType: '', role, user } } }
+}
+
+async function signIn(username = 'user', password = 'secret') {
+  const wrapper = mount(LoginPage, { global: { plugins: [router, createPinia()] } })
+  const [usernameInput, passwordInput] = wrapper.findAll('input')
+  await usernameInput!.setValue(username)
+  await passwordInput!.setValue(password)
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+  await router.isReady()
+  return wrapper
+}
 
 describe('LoginPage', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    localStorage.clear()
     setActivePinia(createPinia())
     await router.push('/')
     await router.isReady()
   })
 
   it('NFR-SEC-06 shows no account names or passwords', () => {
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
+    const wrapper = mount(LoginPage, { global: { plugins: [router, createPinia()] } })
     expect(wrapper.text()).not.toMatch(/admin123|mo123|kasir123|Demo Credentials/i)
   })
 
-  it('renders login form', () => {
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
+  it('renders login form and a link to the guest schedule', () => {
+    const wrapper = mount(LoginPage, { global: { plugins: [router, createPinia()] } })
     expect(wrapper.find('input').exists()).toBe(true)
     expect(wrapper.find('button').exists()).toBe(true)
+    expect(wrapper.find('a[href="/jadwal"]').exists()).toBe(true)
   })
 
-  it('redirects admin to admin dashboard on login', async () => {
-    vi.mocked(api.post).mockResolvedValue({
-      data: {
-        data: { token: 'test-token', user: { id_role: 1, id_pegawai: 1, nama_pegawai: 'Admin Test' } },
-      },
-    })
-
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
-
-    const [usernameInput, passwordInput] = wrapper.findAll('input')
-    await usernameInput!.setValue('admin01')
-    await passwordInput!.setValue('password123')
-
-    // trigger form submit directly - more reliable than clicking button
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    await router.isReady()
-
-    expect(router.currentRoute.value.name).toBe('admin.beranda')
+  it('FR-AUT-01 signs in through the one login endpoint', async () => {
+    vi.mocked(api.post).mockResolvedValue(answer('admin', pegawai(1, 'Admin Test')))
+    await signIn('admin01', 'password123')
+    expect(api.post).toHaveBeenCalledWith('/login', { username: 'admin01', password: 'password123' })
   })
 
-  it('redirects kasir to kasir dashboard on login', async () => {
-    vi.mocked(api.post).mockResolvedValue({
-      data: {
-        data: { token: 'test-token', user: { id_role: 3, id_pegawai: 2, nama_pegawai: 'Kasir Test' } },
-      },
-    })
-
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
-
-    const [usernameInput, passwordInput] = wrapper.findAll('input')
-    await usernameInput!.setValue('kasir01')
-    await passwordInput!.setValue('password123')
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    await router.isReady()
-
-    expect(router.currentRoute.value.name).toBe('kasir.beranda')
+  it.each([
+    ['admin', 'admin.beranda'],
+    ['mo', 'mo.beranda'],
+    ['kasir', 'kasir.beranda'],
+  ])('FR-AUT-04 sends %s to their dashboard', async (role, route) => {
+    vi.mocked(api.post).mockResolvedValue(answer(role, pegawai(1, 'Staff')))
+    await signIn()
+    expect(router.currentRoute.value.name).toBe(route)
+    expect(localStorage.getItem('role')).toBe(role)
   })
 
-  it('redirects manajer operasional to MO dashboard on login', async () => {
-    vi.mocked(api.post).mockResolvedValue({
-      data: {
-        data: { token: 'test-token', user: { id_role: 2, id_pegawai: 3, nama_pegawai: 'MO Test' } },
-      },
-    })
+  it('FR-AUT-02 sends a member to the member screens and keeps their id', async () => {
+    vi.mocked(api.post).mockResolvedValue(
+      answer('member', { id_member: 7, nama_member: 'Budi', email: 'b@x.id', username: 'budi', status: 1 }),
+    )
+    await signIn()
+    expect(router.currentRoute.value.name).toBe('member.beranda')
+    expect(JSON.parse(localStorage.getItem('user')!)).toEqual({ id: 7, name: 'Budi', email: 'b@x.id' })
+  })
 
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
-
-    const [usernameInput, passwordInput] = wrapper.findAll('input')
-    await usernameInput!.setValue('mo')
-    await passwordInput!.setValue('mo123')
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    await router.isReady()
-
-    expect(router.currentRoute.value.name).toBe('mo.beranda')
-    expect(localStorage.getItem('role')).toBe('mo')
+  it('FR-AUT-02 sends an instructor to the instructor screens', async () => {
+    vi.mocked(api.post).mockResolvedValue(
+      answer('instruktur', { id_instruktur: 3, nama_instruktur: 'Sari', tanggal_lahir: null, username: 'sari' }),
+    )
+    await signIn()
+    expect(router.currentRoute.value.name).toBe('instruktur.beranda')
+    expect(JSON.parse(localStorage.getItem('user')!).id).toBe(3)
   })
 
   it('shows error alert on failed login', async () => {
-    // component uses v-alert with loginError ref, NOT toast.error()
     vi.mocked(api.post).mockRejectedValue({
-      response: { data: { message: 'Username atau password salah.' } },
+      response: { status: 401, data: { message: 'Username atau password salah.' } },
     })
-
-    const wrapper = mount(LoginPage, {
-      global: { plugins: [router, createPinia()] },
-    })
-
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-
+    const wrapper = await signIn()
     expect(wrapper.text()).toContain('Username atau password salah.')
+    expect(router.currentRoute.value.name).toBe('login')
   })
 })
