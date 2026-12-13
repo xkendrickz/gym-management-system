@@ -15,7 +15,7 @@
 
 				<!-- Heading -->
 				<h1 class="login-title">Welcome back.</h1>
-				<p class="login-subtitle">Sign in to manage your gym.</p>
+				<p class="login-subtitle">Sign in as a member, instructor or staff.</p>
 
 				<!-- Error alert -->
 				<v-alert v-if="loginError" type="error" variant="tonal" class="mb-4" density="compact" closable
@@ -47,6 +47,11 @@
 					</v-btn>
 				</form>
 
+				<router-link :to="{ name: 'jadwal' }" class="guest-link">
+					<v-icon size="18">mdi-calendar-month</v-icon>
+					Lihat jadwal kelas tanpa login
+				</router-link>
+
 			</div>
 		</div>
 
@@ -71,11 +76,11 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore, type Role } from '@/stores/auth'
+import { useAuthStore, type AuthUser, type Role } from '@/stores/auth'
 import axios from 'axios'
 import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
-import type { Pegawai } from '@/api/types'
+import type { LoginResult } from '@/api/types'
 import { useToast } from 'vue-toastification'
 
 const router = useRouter()
@@ -100,27 +105,19 @@ async function login() {
 	validation.value = {}
 
 	try {
-		const response = await api.post<{ data: { token: string; user: Pegawai } }>('/loginWeb', {
+		// One sign-in for every account (FR-AUT-01): the answer says which role
+		const response = await api.post<{ data: LoginResult }>('/login', {
 			username: pegawai.username,
 			password: pegawai.password,
 		})
-
-		if (response?.data) {
-			const token = response.data.data.token
-			const data = response.data.data.user
-			auth.login(
-				{ name: data.nama_pegawai, email: '' },
-				token,
-				roleFromId(data.id_role)
-			)
-			toast.success('Berhasil Login!', { timeout: 2000 })
-			const roleRoutes: Record<number, string> = {
-				1: 'admin.beranda',
-				2: 'mo.beranda',
-				3: 'kasir.beranda'
-			}
-			router.push({ name: roleRoutes[data.id_role] ?? 'login' })
+		const { token, role, user } = response.data.data
+		if (!isRole(role)) {
+			loginError.value = 'Akun ini tidak punya akses.'
+			return
 		}
+		auth.login(accountOf(user), token, role)
+		toast.success('Berhasil Login!', { timeout: 2000 })
+		router.push({ name: `${role}.beranda` })
 	} catch (error) {
 		const body = apiError(error)
 		if (body?.errors) {
@@ -136,15 +133,34 @@ async function login() {
 	}
 }
 
-function roleFromId(id: number): Role {
-	const map: Record<number, Role> = {
-		1: 'admin', 2: 'mo', 3: 'kasir',
-	}
-	return map[id] ?? 'kasir'
+const ROLES: Role[] = ['admin', 'mo', 'kasir', 'member', 'instruktur']
+
+function isRole(role: string | null): role is Role {
+	return ROLES.includes(role as Role)
+}
+
+function accountOf(user: LoginResult['user']): AuthUser {
+	if ('id_member' in user) return { id: user.id_member, name: user.nama_member, email: user.email ?? '' }
+	if ('id_instruktur' in user) return { id: user.id_instruktur, name: user.nama_instruktur, email: '' }
+	return { id: user.id_pegawai, name: user.nama_pegawai, email: '' }
 }
 </script>
 
 <style scoped>
+.guest-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 20px;
+	color: #9ca3af;
+	font-size: 0.875rem;
+	text-decoration: none;
+}
+
+.guest-link:hover {
+	color: #f97316;
+}
+
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Inter:wght@400;500&display=swap');
 
 .login-wrapper {

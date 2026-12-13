@@ -12,6 +12,7 @@ const navGroups = [
             { name: 'mo.jadwalUmum', label: 'Jadwal Umum', icon: 'mdi-calendar-clock', route: 'mo.jadwalUmum.index' },
             { name: 'mo.jadwalHarian', label: 'Jadwal Harian', icon: 'mdi-calendar-today', route: 'mo.jadwalHarian.index' },
             { name: 'mo.izin', label: 'Izin', icon: 'mdi-account-clock', route: 'mo.izin.index' },
+            { name: 'mo.presensiInstruktur', label: 'Presensi Instruktur', icon: 'mdi-clock-check', route: 'mo.presensiInstruktur' },
         ],
     },
     {

@@ -6,13 +6,12 @@ import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 import 'vuetify/styles'
 import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 import '@mdi/font/css/materialdesignicons.css'
 import { useAuthStore } from '@/stores/auth'
-import '@/assets/shared.css' // ← add this
+import '@/assets/shared.css'
 
-const vuetify = createVuetify({ components, directives })
+// vite-plugin-vuetify imports only the components the templates use
+const vuetify = createVuetify()
 const pinia = createPinia()
 const app = createApp(App)
 

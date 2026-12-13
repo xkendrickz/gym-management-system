@@ -16,6 +16,9 @@ describe('router', () => {
     'mo.jadwalHarian.index', 'mo.jadwalHarian.edit', 'mo.izin.index',
     'mo.laporan.pendapatan', 'mo.laporan.kinerja',
     'admin.pegawai.index', 'kasir.depositreguler', 'kasir.masaAktif',
+    'mo.presensiInstruktur', 'jadwal',
+    'member.beranda', 'member.gym', 'member.riwayat', 'member.profil',
+    'instruktur.beranda', 'instruktur.jadwal', 'instruktur.riwayat', 'instruktur.profil',
   ])('defines %s', (name) => {
     expect(router.hasRoute(name)).toBe(true)
   })
@@ -43,5 +46,22 @@ describe('router', () => {
   it('FR-AUT-04 sends a signed-out user to the login page', async () => {
     await router.push({ name: 'kasir.member.index' })
     expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('FR-AUT-04 keeps members and instructors on their own screens', async () => {
+    useAuthStore().login({ id: 7, name: 'Budi', email: '' }, 'token', 'member')
+    await router.push({ name: 'member.gym' })
+    expect(router.currentRoute.value.name).toBe('member.gym')
+
+    await router.push({ name: 'kasir.member.index' })
+    expect(router.currentRoute.value.name).toBe('member.beranda')
+
+    await router.push({ name: 'instruktur.jadwal' })
+    expect(router.currentRoute.value.name).toBe('member.beranda')
+  })
+
+  it('lets anyone see the guest schedule', async () => {
+    await router.push({ name: 'jadwal' })
+    expect(router.currentRoute.value.name).toBe('jadwal')
   })
 })
