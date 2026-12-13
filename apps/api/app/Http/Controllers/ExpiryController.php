@@ -36,6 +36,7 @@ class ExpiryController extends Controller
             ->map(function ($row) use ($today) {
                 $row->status = (int) $row->status;
                 $row->sudah_berakhir = Carbon::parse($row->masa_aktif)->lt($today);
+
                 return $row;
             });
 
@@ -56,6 +57,7 @@ class ExpiryController extends Controller
             ->map(function ($row) use ($today) {
                 $row->jumlah_deposit_paket = (int) $row->jumlah_deposit_paket;
                 $row->sudah_berakhir = Carbon::parse($row->berlaku_sampai)->lt($today);
+
                 return $row;
             });
 

@@ -54,6 +54,7 @@ class JadwalUmumController extends Controller
             ->values()
             ->map(function ($row) {
                 $row->tarif = (float) $row->tarif;
+
                 return $row;
             });
 
@@ -85,6 +86,7 @@ class JadwalUmumController extends Controller
     private function normalise(array $data): array
     {
         $data['jam'] = Carbon::parse($data['jam'])->format('H:i:s');
+
         return $data;
     }
 

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Instruktur;
+use App\Models\Member;
+use App\Models\Pegawai;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Models\Member;
-use App\Models\Instruktur;
-use App\Models\Pegawai;
 
 class AuthController extends Controller
 {
@@ -38,8 +38,10 @@ class AuthController extends Controller
                 // The app's staff screens are for the MO (and admin); the kasir works on the web
                 if ($user instanceof Pegawai && (int) $user->id_role === 3) {
                     RateLimiter::clear($this->throttleKey($request));
+
                     return response()->json(['message' => 'Kasir menggunakan portal web, bukan aplikasi.'], 403);
                 }
+
                 return $this->loggedIn($request, $user, $userType, 'mobile');
             }
         }
@@ -95,6 +97,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
         return $this->ok(null, 'Logout berhasil.');
     }
 
@@ -102,7 +105,7 @@ class AuthController extends Controller
      * Usernames match without regard to case, like the uniqueness rule, so
      * "Admin" signs in as "admin" on Postgres too.
      *
-     * @param class-string<Model> $model
+     * @param  class-string<Model>  $model
      */
     private function findByUsername(string $model, string $username): ?Model
     {
@@ -135,6 +138,7 @@ class AuthController extends Controller
         foreach ($limits as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
                 $seconds = RateLimiter::availableIn($key);
+
                 return response()->json([
                     'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
                 ], 429)->header('Retry-After', $seconds);
@@ -148,6 +152,7 @@ class AuthController extends Controller
     {
         RateLimiter::hit($this->throttleKey($request), config('gym.auth.login_decay_seconds'));
         RateLimiter::hit($this->ipThrottleKey($request), config('gym.auth.login_decay_seconds'));
+
         return response()->json(['message' => 'Username atau password salah.'], 401);
     }
 

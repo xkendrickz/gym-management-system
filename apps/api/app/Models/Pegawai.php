@@ -10,15 +10,17 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Pegawai extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'pegawai';
+
     protected $primaryKey = 'id_pegawai';
+
     public $timestamps = false;
 
     /**
      * fillable
-     * 
+     *
      * @var array
      */
     protected $fillable = [

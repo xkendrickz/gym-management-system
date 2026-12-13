@@ -1,15 +1,16 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Member;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
+use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class PresensiGymTest extends TestCase
 {
@@ -24,6 +25,7 @@ class PresensiGymTest extends TestCase
             'id_role'      => 3,
         ]);
         Sanctum::actingAs($kasir);
+
         return $kasir;
     }
 
@@ -42,8 +44,8 @@ class PresensiGymTest extends TestCase
         $this->actingAsKasir();
 
         $this->getJson('/api/presensiGym')
-             ->assertStatus(200)
-             ->assertJsonStructure(['data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Group('FR-ATT-01')]
@@ -54,8 +56,8 @@ class PresensiGymTest extends TestCase
         $bookingId = $this->createBooking($member->id_member);
 
         $this->putJson("/api/presensiGym/{$bookingId}")
-             ->assertStatus(200)
-             ->assertJsonPath('message', 'Presensi Gym berhasil dicatat.');
+            ->assertStatus(200)
+            ->assertJsonPath('message', 'Presensi Gym berhasil dicatat.');
 
         $this->assertDatabaseHas('booking_gym', [
             'id_booking_gym' => $bookingId,
@@ -72,6 +74,6 @@ class PresensiGymTest extends TestCase
         $this->actingAsKasir();
 
         $this->putJson('/api/presensiGym/99999')
-             ->assertStatus(404);
+            ->assertStatus(404);
     }
 }

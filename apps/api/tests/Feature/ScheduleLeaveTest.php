@@ -7,13 +7,14 @@ use App\Models\Kelas;
 use App\Models\Member;
 use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
-use Tests\TestCase;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 /**
  * FR-SCH, FR-LEV, FR-BKG and FR-ATT rules from the DPPL review.
@@ -23,7 +24,9 @@ class ScheduleLeaveTest extends TestCase
     use RefreshDatabase;
 
     private Instruktur $instruktur;
+
     private Kelas $kelas;
+
     private int $umum;
 
     protected function setUp(): void
@@ -68,6 +71,7 @@ class ScheduleLeaveTest extends TestCase
     private function book(Member $member, int $harian): int
     {
         Sanctum::actingAs($member);
+
         return $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])
             ->assertStatus(201)->json('data.id_booking_kelas');
     }
@@ -90,7 +94,7 @@ class ScheduleLeaveTest extends TestCase
     #[Group('FR-SCH-02')]
     public function test_generation_is_scheduled_on_sunday()
     {
-        $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        $event = collect(app(Schedule::class)->events())
             ->first(fn ($e) => str_contains($e->command, 'jadwal:generate'));
 
         $this->assertSame('10 0 * * 0', $event->expression);

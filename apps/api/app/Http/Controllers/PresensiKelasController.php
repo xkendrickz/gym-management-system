@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 use App\Models\Instruktur;
 use App\Services\AttendanceService;
 use App\Services\BookingService;
 use App\Services\ScheduleService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PresensiKelasController extends Controller
 {
-    public function __construct(private ScheduleService $schedule)
-    {
-    }
+    public function __construct(private ScheduleService $schedule) {}
 
     /**
      * Recorded class attendance, newest first; ?search= matches the

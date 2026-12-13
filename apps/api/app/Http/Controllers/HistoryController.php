@@ -42,6 +42,7 @@ class HistoryController extends Controller
             $row->harga = $row->sesi === null
                 ? Rupiah::format($row->nominal)
                 : "{$row->sesi} sesi (" . Rupiah::format($row->nominal) . ')';
+
             return $row;
         });
     }

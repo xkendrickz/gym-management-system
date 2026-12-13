@@ -1,15 +1,14 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Member;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Carbon\Carbon;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class BookingGymTest extends TestCase
 {
@@ -19,6 +18,7 @@ class BookingGymTest extends TestCase
     {
         $member = Member::factory()->create();
         Sanctum::actingAs($member);
+
         return $member;
     }
 
@@ -32,7 +32,7 @@ class BookingGymTest extends TestCase
             'tanggal'    => Carbon::tomorrow()->toDateString(),
             'slot_waktu' => '07:00:00',
         ])
-        ->assertStatus(201);
+            ->assertStatus(201);
 
         $this->assertDatabaseHas('booking_gym', [
             'id_member'  => $member->id_member,
@@ -52,9 +52,9 @@ class BookingGymTest extends TestCase
         ]);
 
         $this->getJson("/api/bookingGym/{$member->id_member}")
-             ->assertStatus(200)
-             ->assertJsonStructure(['data'])
-             ->assertJsonCount(1, 'data');
+            ->assertStatus(200)
+            ->assertJsonStructure(['data'])
+            ->assertJsonCount(1, 'data');
     }
 
     #[Group('FR-BKG-02')]
@@ -70,7 +70,7 @@ class BookingGymTest extends TestCase
         ]);
 
         $this->deleteJson("/api/bookingGym/{$member->id_member}/{$tanggal}")
-             ->assertStatus(200);
+            ->assertStatus(200);
 
         // The row stays, marked cancelled
         $this->assertDatabaseHas('booking_gym', [
@@ -87,7 +87,7 @@ class BookingGymTest extends TestCase
         $this->postJson('/api/bookingGym', [
             'id_member' => $member->id_member,
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['tanggal', 'slot_waktu']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['tanggal', 'slot_waktu']);
     }
 }

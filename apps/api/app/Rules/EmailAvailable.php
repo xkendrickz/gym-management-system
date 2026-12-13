@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EmailAvailable implements ValidationRule
 {
-    public function __construct(private $ignoreId = null)
-    {
-    }
+    public function __construct(private $ignoreId = null) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

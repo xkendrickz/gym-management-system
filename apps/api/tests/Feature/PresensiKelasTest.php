@@ -1,17 +1,18 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
-use App\Models\Member;
 use App\Models\Instruktur;
 use App\Models\Kelas;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
+use App\Models\Member;
+use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class PresensiKelasTest extends TestCase
 {
@@ -59,8 +60,8 @@ class PresensiKelasTest extends TestCase
         $this->actingAsKasir();
 
         $this->getJson('/api/presensiKelas')
-             ->assertStatus(200)
-             ->assertJsonStructure(['message', 'data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data']);
     }
 
     #[Group('FR-ATT-02')]
@@ -71,8 +72,8 @@ class PresensiKelasTest extends TestCase
         $bookingId = $this->seedBookingKelas($instruktur);
 
         $this->putJson("/api/presensiKelas/{$bookingId}")
-             ->assertStatus(200)
-             ->assertJsonPath('message', 'Presensi Kelas berhasil dicatat.');
+            ->assertStatus(200)
+            ->assertJsonPath('message', 'Presensi Kelas berhasil dicatat.');
 
         $this->assertDatabaseHas('booking_kelas', [
             'id_booking_kelas' => $bookingId,

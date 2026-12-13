@@ -11,8 +11,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
-use Tests\TestCase;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 /**
  * NFR-DAT-01/02 (history is kept, receipts store their values), FR-RPT and
@@ -60,7 +60,7 @@ class HistoryAndReportsTest extends TestCase
 
         $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
         $this->assertDatabaseHas('aktivasi', ['id_member' => $member->id_member]);
-        $this->getJson("/api/laporanPendapatan/" . now()->year)->assertStatus(403); // kasir
+        $this->getJson('/api/laporanPendapatan/' . now()->year)->assertStatus(403); // kasir
 
         // A deactivated member cannot log in or be charged again
         $this->postJson('/api/loginAndroid', ['username' => 'budi', 'password' => 'password123'])->assertStatus(401);

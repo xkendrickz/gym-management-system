@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DepositService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use App\Services\DepositService;
 
 class DepositKelasController extends Controller
 {
-    public function __construct(private DepositService $deposits)
-    {
-    }
+    public function __construct(private DepositService $deposits) {}
 
     public function store(Request $request)
     {

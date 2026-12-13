@@ -14,9 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AttendanceService
 {
-    public function __construct(private ScheduleService $schedule)
-    {
-    }
+    public function __construct(private ScheduleService $schedule) {}
 
     /**
      * The kasir checks a member in, once, on the booking date (FR-ATT-01).
@@ -61,7 +59,7 @@ class AttendanceService
      * The teaching instructor marks a member present, once, on the session
      * date (FR-ATT-02). The receipt values are stored now (NFR-DAT-02).
      *
-     * @param int|null $idInstruktur the caller when an instructor; null skips the teacher check
+     * @param  int|null  $idInstruktur  the caller when an instructor; null skips the teacher check
      */
     public function markKelas(int $idBooking, ?int $idInstruktur): int
     {
@@ -114,8 +112,8 @@ class AttendanceService
      * date. Lateness is stored on the row and credited to the instructor who
      * taught: the substitute when the session is Digantikan (BR-22).
      *
-     * @param string $mulai   start time, H:i
-     * @param string $selesai end time, H:i
+     * @param  string  $mulai  start time, H:i
+     * @param  string  $selesai  end time, H:i
      */
     public function recordInstruktur(int $idJadwalHarian, string $mulai, string $selesai): PresensiInstruktur
     {

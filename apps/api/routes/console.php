@@ -1,7 +1,14 @@
 <?php
 
+use App\Models\Pegawai;
+use App\Rules\UsernameAvailable;
+use App\Services\MembershipService;
+use App\Services\ScheduleService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -12,10 +19,10 @@ Artisan::command('app:create-admin {username?}', function (?string $username = n
     $nama = $this->ask('Nama', 'Administrator');
     $password = $this->secret('Password (min ' . config('gym.auth.password_min') . ' karakter)');
 
-    $validator = \Illuminate\Support\Facades\Validator::make(
+    $validator = Validator::make(
         ['username' => $username, 'password' => $password],
         [
-            'username' => ['required', 'string', 'max:255', new \App\Rules\UsernameAvailable()],
+            'username' => ['required', 'string', 'max:255', new UsernameAvailable],
             'password' => 'required|string|min:' . config('gym.auth.password_min'),
         ]
     );
@@ -23,31 +30,33 @@ Artisan::command('app:create-admin {username?}', function (?string $username = n
         foreach ($validator->errors()->all() as $error) {
             $this->error($error);
         }
+
         return 1;
     }
 
-    \App\Models\Pegawai::create([
+    Pegawai::create([
         'id_role'      => 1,
         'nama_pegawai' => $nama,
         'username'     => $username,
-        'password'     => \Illuminate\Support\Facades\Hash::make($password),
+        'password'     => Hash::make($password),
     ]);
     $this->info("Admin {$username} dibuat.");
+
     return 0;
 })->purpose('Create an admin account with a password typed at the prompt');
 
-Artisan::command('members:expire', function (\App\Services\MembershipService $membership) {
+Artisan::command('members:expire', function (MembershipService $membership) {
     $count = $membership->expire();
     $this->info("{$count} member dinonaktifkan.");
 })->purpose('Deactivate members whose masa_aktif ended before today');
 
 // Railway runs `php artisan schedule:run` every minute (see README)
-\Illuminate\Support\Facades\Schedule::command('members:expire')->dailyAt('00:05');
+Schedule::command('members:expire')->dailyAt('00:05');
 
-Artisan::command('jadwal:generate', function (\App\Services\ScheduleService $schedule) {
+Artisan::command('jadwal:generate', function (ScheduleService $schedule) {
     $created = $schedule->generateWeek();
     $this->info("{$created} jadwal harian dibuat.");
 })->purpose('Create the sessions of the coming week from the weekly schedule');
 
 // Sunday 00:10 WIB: the sessions for Monday to Sunday of the coming week
-\Illuminate\Support\Facades\Schedule::command('jadwal:generate')->weeklyOn(0, '00:10');
+Schedule::command('jadwal:generate')->weeklyOn(0, '00:10');

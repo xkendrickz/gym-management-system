@@ -1,13 +1,14 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Member;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class MemberTest extends TestCase
 {
@@ -46,8 +47,8 @@ class MemberTest extends TestCase
         $this->makeMember();
 
         $this->getJson('/api/member')
-             ->assertStatus(200)
-             ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data', 'meta' => ['page', 'per_page', 'total', 'last_page']]);
     }
 
     public function test_can_get_single_member()
@@ -56,8 +57,8 @@ class MemberTest extends TestCase
         $member = $this->makeMember();
 
         $this->getJson("/api/member/{$member->id_member}")
-             ->assertStatus(200)
-             ->assertJsonStructure(['data']);
+            ->assertStatus(200)
+            ->assertJsonStructure(['data']);
     }
 
     #[Group('FR-MEM-01')]
@@ -74,8 +75,8 @@ class MemberTest extends TestCase
             'username'      => 'budi01',
             'password'      => 'password123',
         ])
-        ->assertStatus(201)
-        ->assertJsonPath('message', 'Member berhasil didaftarkan.');
+            ->assertStatus(201)
+            ->assertJsonPath('message', 'Member berhasil didaftarkan.');
 
         $this->assertDatabaseHas('member', ['username' => 'budi01']);
     }
@@ -105,11 +106,11 @@ class MemberTest extends TestCase
         $this->actingAsKasir();
 
         $this->postJson('/api/member', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors([
-                 'nama_member', 'alamat', 'tanggal_lahir',
-                 'telepon', 'email', 'username', 'password',
-             ]);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'nama_member', 'alamat', 'tanggal_lahir',
+                'telepon', 'email', 'username', 'password',
+            ]);
     }
 
     #[Group('FR-MEM-01')]
@@ -127,8 +128,8 @@ class MemberTest extends TestCase
             'username'      => 'othermember',
             'password'      => 'password123',
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['email']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_username_must_be_unique()
@@ -145,8 +146,8 @@ class MemberTest extends TestCase
             'username'      => 'taken01',
             'password'      => 'password123',
         ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['username']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['username']);
     }
 
     public function test_member_id_is_auto_generated()

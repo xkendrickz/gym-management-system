@@ -9,8 +9,10 @@ class PresensiInstruktur extends Model
 {
     use HasFactory;
 
-	protected $table = 'presensi_instruktur';
+    protected $table = 'presensi_instruktur';
+
     protected $primaryKey = 'id_presensi_instruktur';
+
     public $timestamps = false;
 
     /**
@@ -19,12 +21,11 @@ class PresensiInstruktur extends Model
      * @var array
      */
     protected $fillable = [
-		'id_presensi_instruktur',
+        'id_presensi_instruktur',
         'id_jadwal_harian',
         'mulai_kelas',
         'selesai_kelas',
         'id_instruktur',
         'terlambat_menit',
     ];
-
 }

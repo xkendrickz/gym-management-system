@@ -9,20 +9,22 @@ class Aktivasi extends Model
 {
     use HasFactory;
 
-	protected $table = 'aktivasi';
+    protected $table = 'aktivasi';
+
     protected $primaryKey = 'id_aktivasi';
+
     /**
      * fillable
-     * 
+     *
      * @var array
      */
     protected $fillable = [
         'id_aktivasi',
         'id_member',
         'id_pegawai',
-		'no_struk',
+        'no_struk',
         'tanggal_aktivasi',
         'harga',
-		'masa_aktif',
+        'masa_aktif',
     ];
 }

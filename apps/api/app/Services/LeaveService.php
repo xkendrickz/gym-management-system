@@ -13,12 +13,12 @@ class LeaveService
 {
     // izin.konfirmasi
     public const PENDING = 0;
+
     public const APPROVED = 1;
+
     public const REJECTED = 2;
 
-    public function __construct(private ScheduleService $schedule)
-    {
-    }
+    public function __construct(private ScheduleService $schedule) {}
 
     /**
      * An instructor asks leave for a session they teach, at least one day

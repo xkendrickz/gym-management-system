@@ -30,7 +30,6 @@ return [
         'password_min' => 8,
     ],
 
-
     'membership' => [
         // Aktivasi price in rupiah and the length of one membership period
         'price'  => 3000000,

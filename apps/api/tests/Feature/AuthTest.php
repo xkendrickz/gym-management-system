@@ -1,14 +1,16 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Instruktur;
 use App\Models\Member;
+use App\Models\Pegawai;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
@@ -33,9 +35,9 @@ class AuthTest extends TestCase
             'username' => 'testuser',
             'password' => 'password123',
         ])
-        ->assertStatus(200)
-        ->assertJsonStructure(['message', 'data' => ['token', 'expires_at', 'userType', 'user']])
-        ->assertJsonPath('data.user.id_role', 1);
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'data' => ['token', 'expires_at', 'userType', 'user']])
+            ->assertJsonPath('data.user.id_role', 1);
     }
 
     #[Group('FR-AUT-01')]
@@ -47,8 +49,8 @@ class AuthTest extends TestCase
             'username' => 'testuser',
             'password' => 'password123',
         ])
-        ->assertStatus(200)
-        ->assertJsonPath('data.user.id_role', 3);
+            ->assertStatus(200)
+            ->assertJsonPath('data.user.id_role', 3);
     }
 
     #[Group('FR-AUT-01')]
@@ -60,15 +62,15 @@ class AuthTest extends TestCase
             'username' => 'testuser',
             'password' => 'wrongpassword',
         ])
-        ->assertStatus(401)
-        ->assertJsonPath('message', 'Username atau password salah.');
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Username atau password salah.');
     }
 
     public function test_login_requires_username_and_password()
     {
         $this->postJson('/api/loginWeb', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors(['username', 'password']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['username', 'password']);
     }
 
     #[Group('FR-AUT-02')]
@@ -84,8 +86,8 @@ class AuthTest extends TestCase
             'username' => 'member01',
             'password' => 'password123',
         ])
-        ->assertStatus(200)
-        ->assertJsonPath('data.userType', 'member');
+            ->assertStatus(200)
+            ->assertJsonPath('data.userType', 'member');
     }
 
     #[Group('FR-AUT-02')]
@@ -101,8 +103,8 @@ class AuthTest extends TestCase
             'username' => 'instruktur01',
             'password' => 'password123',
         ])
-        ->assertStatus(200)
-        ->assertJsonPath('data.userType', 'instruktur');
+            ->assertStatus(200)
+            ->assertJsonPath('data.userType', 'instruktur');
     }
 
     #[Group('FR-AUT-03')]
@@ -112,8 +114,8 @@ class AuthTest extends TestCase
         Sanctum::actingAs($pegawai);
 
         $this->postJson('/api/logout')
-             ->assertStatus(200)
-             ->assertJsonPath('message', 'Logout berhasil.');
+            ->assertStatus(200)
+            ->assertJsonPath('message', 'Logout berhasil.');
     }
 
     // NFR-SEC-04: five failed attempts per username and IP, then 429
@@ -160,8 +162,8 @@ class AuthTest extends TestCase
         $mobile = $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
             ->assertOk()->json('data');
 
-        $this->assertEqualsWithDelta(now()->addDays(7)->timestamp, \Carbon\Carbon::parse($web['expires_at'])->timestamp, 5);
-        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, \Carbon\Carbon::parse($mobile['expires_at'])->timestamp, 5);
+        $this->assertEqualsWithDelta(now()->addDays(7)->timestamp, Carbon::parse($web['expires_at'])->timestamp, 5);
+        $this->assertEqualsWithDelta(now()->addDays(30)->timestamp, Carbon::parse($mobile['expires_at'])->timestamp, 5);
 
         $this->withToken($web['token'])->getJson('/api/pegawai')->assertOk();
 

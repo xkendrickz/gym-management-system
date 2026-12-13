@@ -1,15 +1,16 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Instruktur;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
+use App\Models\Pegawai;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class JadwalHarianTest extends TestCase
 {
@@ -38,6 +39,7 @@ class JadwalHarianTest extends TestCase
             'hari'          => 'monday',
             'jam'           => '07:00:00',
         ], 'id_jadwal_umum');
+
         return $this->insertSession([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => $tanggal,
@@ -56,8 +58,8 @@ class JadwalHarianTest extends TestCase
         $this->seedJadwal($instruktur->id_instruktur, Carbon::today()->toDateString());
 
         $this->getJson('/api/jadwalHarian')
-             ->assertStatus(200)
-             ->assertJsonCount(1, 'data');
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
     }
 
     public function test_filters_by_tanggal()
@@ -76,9 +78,9 @@ class JadwalHarianTest extends TestCase
         $this->seedJadwal($instruktur->id_instruktur, $tomorrow);
 
         $this->getJson("/api/jadwalHarian?tanggal={$today}")
-             ->assertStatus(200)
-             ->assertJsonCount(1, 'data')
-             ->assertJsonPath('data.0.hari', $today);
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.hari', $today);
     }
 
     #[Group('FR-SCH-04')]
@@ -102,8 +104,8 @@ class JadwalHarianTest extends TestCase
         $this->seedJadwal($instrukturB->id_instruktur, $tanggal);
 
         $this->getJson("/api/jadwalHarian?id_instruktur={$instrukturA->id_instruktur}")
-             ->assertStatus(200)
-             ->assertJsonCount(1, 'data')
-             ->assertJsonPath('data.0.nama_instruktur', 'Instruktur A');
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.nama_instruktur', 'Instruktur A');
     }
 }

@@ -3,24 +3,27 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class JadwalUmum extends Model
 {
     use HasFactory, SoftDeletes;
-	protected $table = 'jadwal_umum';
+
+    protected $table = 'jadwal_umum';
+
     protected $primaryKey = 'id_jadwal_umum';
+
     /**
      * fillable
-     * 
+     *
      * @var array
      */
     protected $fillable = [
         'id_jadwal_umum',
-		'id_instruktur',
-		'id_kelas',
-		'jam',
-		'hari'
+        'id_instruktur',
+        'id_kelas',
+        'jam',
+        'hari',
     ];
 }

@@ -1,9 +1,10 @@
 <?php
+
 namespace Database\Seeders;
 
+use App\Models\Pegawai;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use App\Models\Pegawai;
 
 class PegawaiSeeder extends Seeder
 {

@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class BookingGymController extends Controller
 {
-    public function __construct(private BookingService $bookings)
-    {
-    }
+    public function __construct(private BookingService $bookings) {}
 
     public function store(Request $request)
     {

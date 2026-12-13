@@ -1,5 +1,10 @@
 <?php
 
+use App\Models\Instruktur;
+use App\Models\Member;
+use App\Models\Pegawai;
+use App\Models\User;
+
 return [
 
     /*
@@ -74,19 +79,19 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model'  => env('AUTH_MODEL', App\Models\User::class),
+            'model'  => env('AUTH_MODEL', User::class),
         ],
         'pegawai' => [
             'driver' => 'eloquent',
-            'model'  => App\Models\Pegawai::class,
+            'model'  => Pegawai::class,
         ],
         'member' => [
             'driver' => 'eloquent',
-            'model'  => App\Models\Member::class,
+            'model'  => Member::class,
         ],
         'instruktur' => [
             'driver' => 'eloquent',
-            'model'  => App\Models\Instruktur::class,
+            'model'  => Instruktur::class,
         ],
     ],
 

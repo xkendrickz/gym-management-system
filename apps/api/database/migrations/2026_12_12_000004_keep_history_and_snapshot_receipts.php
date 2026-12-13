@@ -102,6 +102,7 @@ return new class extends Migration
         foreach ($rows as $row) {
             if (isset($seen[$row->id_jadwal_harian])) {
                 DB::table('presensi_instruktur')->where('id_presensi_instruktur', $row->id_presensi_instruktur)->delete();
+
                 continue;
             }
             $seen[$row->id_jadwal_harian] = true;

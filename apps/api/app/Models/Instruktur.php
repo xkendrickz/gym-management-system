@@ -10,15 +10,17 @@ use Laravel\Sanctum\HasApiTokens;
 
 class Instruktur extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'instruktur';
+
     protected $primaryKey = 'id_instruktur';
+
     public $timestamps = false;
 
     /**
      * fillable
-     * 
+     *
      * @var array
      */
     protected $fillable = [

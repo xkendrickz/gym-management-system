@@ -1,14 +1,15 @@
 <?php
+
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\Pegawai;
 use App\Models\Instruktur;
+use App\Models\Pegawai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\TestCase;
 
 class IzinTest extends TestCase
 {
@@ -23,6 +24,7 @@ class IzinTest extends TestCase
             'id_role'      => 2,
         ]);
         Sanctum::actingAs($mo);
+
         return $mo;
     }
 
@@ -38,6 +40,7 @@ class IzinTest extends TestCase
             'hari'          => 'monday',
             'jam'           => '07:00:00',
         ], 'id_jadwal_umum');
+
         return $this->insertSession([
             'id_jadwal_umum' => $jadwalUmum,
             'hari'           => now()->addDays(7)->toDateString(),
@@ -61,7 +64,7 @@ class IzinTest extends TestCase
             'detail_izin'      => 'Sakit demam',
             'tanggal_izin'     => now()->addDays(7)->toDateString(),
         ])
-        ->assertStatus(201);
+            ->assertStatus(201);
 
         $this->assertDatabaseHas('izin', [
             'id_instruktur' => $instruktur->id_instruktur,
@@ -110,10 +113,10 @@ class IzinTest extends TestCase
         ]));
 
         $this->postJson('/api/izin', [])
-             ->assertStatus(422)
-             ->assertJsonValidationErrors([
-                 'id_jadwal_harian',
-                 'detail_izin',
-             ]);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'id_jadwal_harian',
+                'detail_izin',
+            ]);
     }
 }

@@ -9,8 +9,10 @@ class PresensiGym extends Model
 {
     use HasFactory;
 
-	protected $table = 'presensi_gym';
+    protected $table = 'presensi_gym';
+
     protected $primaryKey = 'id_presensi_gym';
+
     public $timestamps = false;
 
     /**
@@ -19,10 +21,10 @@ class PresensiGym extends Model
      * @var array
      */
     protected $fillable = [
-		'id_presensi_gym',
+        'id_presensi_gym',
         'id_booking_gym',
-		'no_struk',
-		'tanggal',
-		'id_pegawai',
+        'no_struk',
+        'tanggal',
+        'id_pegawai',
     ];
 }
