@@ -17,6 +17,17 @@ updates:
       web:
         patterns: ['*']
         update-types: [minor, patch]
+      # vitest and its plugins must move to a new major together
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+        update-types: [major]
+    ignore:
+      # @vue/tsconfig and vue-tsc support TypeScript 5 only
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # vue-router 5 needs pinia 3
+      - dependency-name: pinia
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
