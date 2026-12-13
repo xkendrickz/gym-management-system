@@ -64,7 +64,7 @@ class MembershipLifecycleTest extends TestCase
             ->assertJsonPath('data.masa_aktif', Carbon::today()->addYear()->toDateString());
 
         $member->refresh();
-        $this->assertSame(1, (int) $member->status);
+        $this->assertSame(1, $member->status->value);
         $this->assertSame(Carbon::today()->addYear()->toDateString(), Carbon::parse($member->masa_aktif)->toDateString());
     }
 
@@ -90,7 +90,7 @@ class MembershipLifecycleTest extends TestCase
 
         $this->postJson('/api/aktivasi', ['id_member' => $member->id_member])
             ->assertJsonPath('data.masa_aktif', Carbon::today()->addYear()->toDateString());
-        $this->assertSame(1, (int) $member->fresh()->status);
+        $this->assertSame(1, $member->fresh()->status->value);
     }
 
     // ── Expiry ──
@@ -110,9 +110,9 @@ class MembershipLifecycleTest extends TestCase
 
         Artisan::call('members:expire');
 
-        $this->assertSame(0, (int) $ended->fresh()->status);
-        $this->assertSame(1, (int) $lastDay->fresh()->status);
-        $this->assertSame(1, (int) $renewed->fresh()->status);
+        $this->assertSame(0, $ended->fresh()->status->value);
+        $this->assertSame(1, $lastDay->fresh()->status->value);
+        $this->assertSame(1, $renewed->fresh()->status->value);
     }
 
     #[Group('FR-EXP-01')]
@@ -128,7 +128,7 @@ class MembershipLifecycleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.dinonaktifkan', 1);
 
-        $this->assertSame(0, (int) $ended->fresh()->status);
+        $this->assertSame(0, $ended->fresh()->status->value);
         $this->getJson('/api/expiring')->assertJsonPath('data.member.0.status', 0);
     }
 

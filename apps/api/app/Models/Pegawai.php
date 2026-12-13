@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
+use App\Enums\StaffRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -18,13 +20,8 @@ class Pegawai extends Authenticatable
 
     public $timestamps = false;
 
-    /**
-     * fillable
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_pegawai',
         'id_role',
         'nama_pegawai',
         'tanggal_lahir',
@@ -32,13 +29,17 @@ class Pegawai extends Authenticatable
         'password',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'id_role'       => StaffRole::class,
+            'tanggal_lahir' => DateOnly::class,
+        ];
+    }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DepositReguler extends Model
 {
@@ -13,13 +14,8 @@ class DepositReguler extends Model
 
     protected $primaryKey = 'id_deposit_reguler';
 
-    /**
-     * fillable
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_deposit_reguler',
         'id_member',
         'id_pegawai',
         'no_struk',
@@ -28,4 +24,25 @@ class DepositReguler extends Model
         'bonus',
         'total_deposit_reguler',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'deposit'               => 'float',
+            'bonus'                 => 'float',
+            'total_deposit_reguler' => 'float',
+        ];
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'id_member')->withTrashed();
+    }
+
+    /** @return BelongsTo<Pegawai, $this> */
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
+    }
 }

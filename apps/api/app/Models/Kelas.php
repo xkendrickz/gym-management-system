@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Kelas extends Model
@@ -14,14 +15,22 @@ class Kelas extends Model
 
     protected $primaryKey = 'id_kelas';
 
-    /**
-     * fillable
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_kelas',
         'nama_kelas',
         'tarif',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tarif' => 'float',
+        ];
+    }
+
+    /** @return HasMany<JadwalUmum, $this> */
+    public function jadwalUmum(): HasMany
+    {
+        return $this->hasMany(JadwalUmum::class, 'id_kelas');
+    }
 }

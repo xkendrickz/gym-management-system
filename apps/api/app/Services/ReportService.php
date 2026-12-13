@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\ClassBookingStatus;
+use App\Enums\GymBookingStatus;
+use App\Enums\LeaveStatus;
+use App\Enums\SessionStatus;
 use App\Models\Aktivasi;
 use App\Models\BookingGym;
 use App\Models\DepositKelas;
@@ -99,7 +103,7 @@ class ReportService
      */
     public function gymPeriods(): array
     {
-        $dates = BookingGym::where('status', BookingService::GYM_ATTENDED)->pluck('tanggal');
+        $dates = BookingGym::where('status', GymBookingStatus::Attended->value)->pluck('tanggal');
 
         return [
             'data' => [
@@ -118,7 +122,7 @@ class ReportService
 
         $data = BookingGym::select('tanggal', DB::raw('COUNT(id_member) as jumlah_member'))
             ->whereBetween('tanggal', [$from, $to])
-            ->where('status', BookingService::GYM_ATTENDED)
+            ->where('status', GymBookingStatus::Attended->value)
             ->groupBy('tanggal')
             ->orderBy('tanggal')
             ->toBase()
@@ -160,7 +164,7 @@ class ReportService
         $attended = DB::table('booking_kelas')
             ->selectRaw('COUNT(*)')
             ->whereColumn('booking_kelas.id_jadwal_harian', 'jadwal_harian.id_jadwal_harian')
-            ->where('booking_kelas.status', BookingService::KELAS_ATTENDED);
+            ->where('booking_kelas.status', ClassBookingStatus::Attended->value);
 
         $sessions = DB::table('jadwal_harian')
             ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
@@ -172,7 +176,7 @@ class ReportService
         $data = DB::query()->fromSub($sessions, 's')
             ->select('nama_kelas', 'nama_instruktur')
             ->selectRaw('SUM(hadir) as total_peserta')
-            ->selectRaw('SUM(CASE WHEN status = ' . ScheduleService::LIBUR . ' THEN 1 ELSE 0 END) as total_libur')
+            ->selectRaw('SUM(CASE WHEN status = ' . SessionStatus::Libur->value . ' THEN 1 ELSE 0 END) as total_libur')
             ->groupBy('nama_kelas', 'nama_instruktur')
             ->orderBy('nama_kelas')
             ->orderBy('nama_instruktur')
@@ -212,7 +216,7 @@ class ReportService
             ->get()->keyBy('id_instruktur');
 
         $libur = DB::table('izin')
-            ->where('konfirmasi', LeaveService::APPROVED)
+            ->where('konfirmasi', LeaveStatus::Approved->value)
             ->whereBetween('tanggal_izin', [$from, $to])
             ->groupBy('id_instruktur')
             ->select('id_instruktur', DB::raw('COUNT(*) as jumlah_libur'))

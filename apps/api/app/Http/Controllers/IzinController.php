@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LeaveStatus;
+use App\Http\Resources\IzinResource;
 use App\Models\Instruktur;
 use App\Models\Izin;
 use App\Models\Pegawai;
 use App\Services\LeaveService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class IzinController extends Controller
 {
     public function __construct(private LeaveService $leave) {}
+
+    private const DETAILS = ['instruktur', 'jadwalHarian.kelas', 'decidedBy'];
 
     /**
      * Leave requests, pending first; ?konfirmasi=0 (or a list, 1,2) narrows
@@ -20,18 +25,13 @@ class IzinController extends Controller
     {
         $request->validate(['konfirmasi' => ['nullable', 'regex:/^[012](,[012])*$/']]);
 
-        $izin = Izin::select('izin.*', 'instruktur.nama_instruktur', 'kelas.nama_kelas', 'jadwal_harian.jam',
-            'pegawai.nama_pegawai as diputuskan_oleh')
-            ->join('instruktur', 'izin.id_instruktur', '=', 'instruktur.id_instruktur')
-            ->join('jadwal_harian', 'izin.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->leftJoin('pegawai', 'izin.decided_by', '=', 'pegawai.id_pegawai')
-            ->when($request->filled('konfirmasi'), fn ($q) => $q->whereIn('izin.konfirmasi', array_map('intval', explode(',', $request->konfirmasi))))
-            ->orderBy('izin.konfirmasi')
-            ->orderBy('izin.tanggal_izin', 'desc')
-            ->orderBy('izin.id_izin', 'desc');
+        $izin = Izin::with(self::DETAILS)
+            ->when($request->filled('konfirmasi'), fn ($q) => $q->whereIn('konfirmasi', array_map('intval', explode(',', $request->konfirmasi))))
+            ->orderBy('konfirmasi')
+            ->orderByDesc('tanggal_izin')
+            ->orderByDesc('id_izin');
 
-        return $this->paginated($izin, $request);
+        return $this->paginated($izin, $request, fn (Izin $i) => new IzinResource($i));
     }
 
     /**
@@ -50,12 +50,9 @@ class IzinController extends Controller
             abort(403);
         }
 
-        $id = $this->leave->request((int) $user->id_instruktur, (int) $request->id_jadwal_harian, $request->detail_izin);
+        $izin = $this->leave->request($user->id_instruktur, (int) $request->id_jadwal_harian, $request->detail_izin);
 
-        return response()->json([
-            'message' => 'Izin berhasil diajukan.',
-            'data'    => Izin::find($id),
-        ], 201);
+        return $this->ok(new IzinResource($izin->load(self::DETAILS)), 'Izin berhasil diajukan.', 201);
     }
 
     /**
@@ -64,24 +61,26 @@ class IzinController extends Controller
      * substitute; without one the session becomes Libur and its bookings are
      * refunded.
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, Izin $izin)
     {
         $request->validate([
             'konfirmasi'              => 'nullable|in:1,2',
-            'id_instruktur_pengganti' => 'nullable|exists:instruktur,id_instruktur,deleted_at,NULL',
+            'id_instruktur_pengganti' => ['nullable', Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
         ]);
 
-        Izin::findOrFail($id);
-        $konfirmasi = (int) $request->input('konfirmasi', LeaveService::APPROVED);
+        $konfirmasi = LeaveStatus::from((int) $request->input('konfirmasi', LeaveStatus::Approved->value));
         $user = $request->user();
 
-        $this->leave->decide(
-            (int) $id,
+        $izin = $this->leave->decide(
+            $izin->id_izin,
             $konfirmasi,
             $user instanceof Pegawai ? $user->id_pegawai : null,
             $request->filled('id_instruktur_pengganti') ? (int) $request->id_instruktur_pengganti : null
         );
 
-        return $this->ok(Izin::find($id), $konfirmasi === LeaveService::APPROVED ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.');
+        return $this->ok(
+            new IzinResource($izin->load(self::DETAILS)),
+            $konfirmasi === LeaveStatus::Approved ? 'Izin berhasil dikonfirmasi.' : 'Izin ditolak.',
+        );
     }
 }

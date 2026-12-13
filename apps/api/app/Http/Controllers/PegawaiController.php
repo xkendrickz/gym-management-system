@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StaffRole;
+use App\Http\Requests\PegawaiRequest;
+use App\Http\Resources\PegawaiResource;
 use App\Models\Pegawai;
-use App\Rules\UsernameAvailable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -11,79 +13,43 @@ class PegawaiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
-            ->orderBy('id_role')
-            ->orderBy('nama_pegawai');
+        $query = Pegawai::orderBy('id_role')->orderBy('nama_pegawai');
 
-        return $this->paginated($this->search($query, $request, ['nama_pegawai', 'username']), $request);
+        return $this->paginated(
+            $this->search($query, $request, ['nama_pegawai', 'username']),
+            $request,
+            fn (Pegawai $p) => new PegawaiResource($p),
+        );
     }
 
-    public function store(Request $request)
+    public function store(PegawaiRequest $request)
     {
-        $request->validate([
-            'nama_pegawai'  => 'required|string|max:255',
-            'tanggal_lahir' => 'nullable|date|before:today|after:1900-01-01',
-            'username'      => ['required', 'string', 'max:255', new UsernameAvailable],
-            'password'      => 'required|string|min:' . config('gym.auth.password_min'),
-            'id_role'       => 'required|in:1,2,3',
-        ]);
-
         $pegawai = Pegawai::create([
-            'id_role'       => $request->id_role,
-            'nama_pegawai'  => $request->nama_pegawai,
-            'tanggal_lahir' => $request->tanggal_lahir,
-            'username'      => $request->username,
-            'password'      => Hash::make($request->password),
+            ...$request->safe()->only(['id_role', 'nama_pegawai', 'tanggal_lahir', 'username']),
+            'password' => Hash::make($request->validated('password')),
         ]);
 
-        return response()->json([
-            'message' => 'Akun berhasil ditambahkan.',
-            'data'    => $pegawai,
-        ], 201);
+        return $this->ok(new PegawaiResource($pegawai), 'Akun berhasil ditambahkan.', 201);
     }
 
-    public function show($id)
+    public function show(Pegawai $pegawai)
     {
-        $pegawai = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
-            ->findOrFail($id);
-
-        return $this->ok($pegawai);
+        return $this->ok(new PegawaiResource($pegawai));
     }
 
-    public function update(Request $request, $id)
+    public function update(PegawaiRequest $request, Pegawai $pegawai)
     {
-        $pegawai = Pegawai::findOrFail($id);
-
-        $request->validate([
-            'nama_pegawai'  => 'required|string|max:255',
-            'tanggal_lahir' => 'nullable|date|before:today|after:1900-01-01',
-            'username'      => ['required', 'string', 'max:255', new UsernameAvailable('pegawai', $id)],
-            'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
-            'id_role'       => 'required|in:1,2,3',
-        ]);
-
-        $data = [
-            'id_role'       => $request->id_role,
-            'nama_pegawai'  => $request->nama_pegawai,
-            'tanggal_lahir' => $request->tanggal_lahir,
-            'username'      => $request->username,
-        ];
-
+        $data = $request->safe()->only(['id_role', 'nama_pegawai', 'tanggal_lahir', 'username']);
         if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
+            $data['password'] = Hash::make($request->validated('password'));
         }
-
         $pegawai->update($data);
 
-        return response()->json([
-            'message' => 'Akun berhasil diupdate.',
-            'data'    => $pegawai,
-        ]);
+        return $this->ok(new PegawaiResource($pegawai), 'Akun berhasil diupdate.');
     }
 
-    public function destroy($id)
+    public function destroy(Pegawai $pegawai)
     {
-        $pegawai = Pegawai::findOrFail($id);
         $pegawai->tokens()->delete();
         $pegawai->delete();
 
@@ -93,16 +59,13 @@ class PegawaiController extends Controller
     /**
      * A staff member's own profile; an admin may read anyone's.
      */
-    public function profilePegawai(Request $request, $id)
+    public function profilePegawai(Request $request, Pegawai $pegawai)
     {
         $user = $request->user();
-        if ((int) $user->id_role !== 1 && (int) $user->id_pegawai !== (int) $id) {
+        if (!$user instanceof Pegawai || ($user->id_role !== StaffRole::Admin && !$user->is($pegawai))) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
         }
 
-        $pegawai = Pegawai::select('id_pegawai', 'id_role', 'nama_pegawai', 'tanggal_lahir', 'username')
-            ->findOrFail($id);
-
-        return $this->ok($pegawai);
+        return $this->ok(new PegawaiResource($pegawai));
     }
 }

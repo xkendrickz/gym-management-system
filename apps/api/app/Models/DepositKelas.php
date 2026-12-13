@@ -2,9 +2,15 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * A class package (deposit_paket): sessions of one class, valid until a date.
+ */
 class DepositKelas extends Model
 {
     use HasFactory;
@@ -13,13 +19,8 @@ class DepositKelas extends Model
 
     protected $primaryKey = 'id_deposit_paket';
 
-    /**
-     * fillable
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_deposit_paket',
         'id_member',
         'id_pegawai',
         'id_kelas',
@@ -30,4 +31,43 @@ class DepositKelas extends Model
         'jumlah_deposit_paket',
         'berlaku_sampai',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'harga'                => 'float',
+            'deposit'              => 'integer',
+            'jumlah_deposit_paket' => 'integer',
+            'berlaku_sampai'       => DateOnly::class,
+        ];
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'id_member')->withTrashed();
+    }
+
+    /** @return BelongsTo<Kelas, $this> */
+    public function kelas(): BelongsTo
+    {
+        return $this->belongsTo(Kelas::class, 'id_kelas')->withTrashed();
+    }
+
+    /** @return BelongsTo<Pegawai, $this> */
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
+    }
+
+    /**
+     * Packages with sessions left that are valid on a date (today by default).
+     *
+     * @param  Builder<DepositKelas>  $query
+     */
+    public function scopeUsable(Builder $query, ?string $onDate = null): void
+    {
+        $query->where('deposit_paket.jumlah_deposit_paket', '>', 0)
+            ->where('deposit_paket.berlaku_sampai', '>=', $onDate ?? now()->toDateString());
+    }
 }

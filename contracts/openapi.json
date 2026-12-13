@@ -23,21 +23,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "id_member": {
-                                        "type": "integer"
-                                    },
-                                    "id_pegawai": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "id_member"
-                                ]
+                                "$ref": "#/components/schemas/TransaksiRequest"
                             }
                         }
                     }
@@ -55,43 +41,31 @@
                                             "const": "Berhasil Transaksi Aktivasi"
                                         },
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id_aktivasi": {
-                                                    "type": "integer"
-                                                },
-                                                "no_struk": {
-                                                    "type": "string"
-                                                },
-                                                "masa_aktif": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id_aktivasi",
-                                                "no_struk",
-                                                "masa_aktif"
-                                            ]
+                                            "$ref": "#/components/schemas/AktivasiResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/aktivasi/{id}": {
+        "/aktivasi/{aktivasi}": {
             "get": {
                 "operationId": "aktivasi.show",
                 "tags": [
@@ -99,11 +73,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "aktivasi",
                         "in": "path",
                         "required": true,
+                        "description": "The aktivasi id aktivasi",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -120,14 +95,7 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/components/schemas/Aktivasi"
-                                                },
-                                                {
-                                                    "type": "null"
-                                                }
-                                            ]
+                                            "$ref": "#/components/schemas/AktivasiResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -143,23 +111,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Aktivasi tidak ditemukan."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -249,16 +201,13 @@
                                                         "user": {
                                                             "anyOf": [
                                                                 {
-                                                                    "$ref": "#/components/schemas/Member"
+                                                                    "$ref": "#/components/schemas/MemberResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                    "$ref": "#/components/schemas/InstrukturResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Pegawai"
-                                                                },
-                                                                {
-                                                                    "type": "null"
+                                                                    "$ref": "#/components/schemas/PegawaiResource"
                                                                 }
                                                             ]
                                                         }
@@ -415,16 +364,13 @@
                                                         "user": {
                                                             "anyOf": [
                                                                 {
-                                                                    "$ref": "#/components/schemas/Member"
+                                                                    "$ref": "#/components/schemas/MemberResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                    "$ref": "#/components/schemas/InstrukturResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Pegawai"
-                                                                },
-                                                                {
-                                                                    "type": "null"
+                                                                    "$ref": "#/components/schemas/PegawaiResource"
                                                                 }
                                                             ]
                                                         }
@@ -535,34 +481,21 @@
                                                             "const": "pegawai"
                                                         },
                                                         "role": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "type": "string"
-                                                                },
-                                                                {
-                                                                    "type": "null"
-                                                                },
-                                                                {
-                                                                    "type": "string",
-                                                                    "enum": [
-                                                                        "pegawai"
-                                                                    ]
-                                                                }
+                                                            "type": [
+                                                                "string",
+                                                                "null"
                                                             ]
                                                         },
                                                         "user": {
                                                             "anyOf": [
                                                                 {
-                                                                    "$ref": "#/components/schemas/Member"
+                                                                    "$ref": "#/components/schemas/MemberResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Instruktur"
+                                                                    "$ref": "#/components/schemas/InstrukturResource"
                                                                 },
                                                                 {
-                                                                    "$ref": "#/components/schemas/Pegawai"
-                                                                },
-                                                                {
-                                                                    "type": "null"
+                                                                    "$ref": "#/components/schemas/PegawaiResource"
                                                                 }
                                                             ]
                                                         }
@@ -722,12 +655,16 @@
                                             "const": "Booking gym berhasil."
                                         },
                                         "data": {
-                                            "type": "object"
+                                            "$ref": "#/components/schemas/BookingGymResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -777,11 +714,15 @@
                                         "data": {
                                             "type": "array",
                                             "items": {}
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -831,13 +772,17 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/BookingGymResource"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -879,15 +824,16 @@
                                             "const": "Booking gym dibatalkan."
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/BookingGymResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -903,14 +849,10 @@
                                         "message": {
                                             "type": "string",
                                             "const": "Booking gym tidak ditemukan."
-                                        },
-                                        "data": {
-                                            "type": "null"
                                         }
                                     },
                                     "required": [
-                                        "message",
-                                        "data"
+                                        "message"
                                     ]
                                 }
                             }
@@ -960,15 +902,16 @@
                                             "const": "Booking gym dibatalkan."
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/BookingGymResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -984,14 +927,10 @@
                                         "message": {
                                             "type": "string",
                                             "const": "Booking gym tidak ditemukan."
-                                        },
-                                        "data": {
-                                            "type": "null"
                                         }
                                     },
                                     "required": [
-                                        "message",
-                                        "data"
+                                        "message"
                                     ]
                                 }
                             }
@@ -1044,29 +983,16 @@
                                             "const": "Booking kelas berhasil."
                                         },
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id_booking_kelas": {
-                                                    "type": "integer"
-                                                },
-                                                "no_booking": {
-                                                    "type": "string"
-                                                },
-                                                "jenis": {
-                                                    "type": "string",
-                                                    "const": "reguler"
-                                                }
-                                            },
-                                            "required": [
-                                                "id_booking_kelas",
-                                                "no_booking",
-                                                "jenis"
-                                            ]
+                                            "$ref": "#/components/schemas/BookingKelasResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -1084,7 +1010,7 @@
         "/bookingKelas/{id_member}": {
             "get": {
                 "operationId": "bookingKelas.show",
-                "summary": "A member's bookings that haven't happened yet",
+                "summary": "A member's bookings that haven't happened yet. Refunded Libur bookings\nstay listed so the member sees the class is off (Q-8)",
                 "tags": [
                     "BookingKelas"
                 ],
@@ -1113,7 +1039,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/BookingKelasResource"
                                             }
                                         },
                                         "meta": {
@@ -1235,33 +1161,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "id_member": {
-                                        "type": "integer"
-                                    },
-                                    "id_pegawai": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "id_kelas": {
-                                        "type": "integer"
-                                    },
-                                    "deposit": {
-                                        "type": "string",
-                                        "enum": [
-                                            "5",
-                                            "10"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "id_member",
-                                    "id_kelas",
-                                    "deposit"
-                                ]
+                                "$ref": "#/components/schemas/TransaksiRequest"
                             }
                         }
                     }
@@ -1279,39 +1179,31 @@
                                             "const": "Deposit kelas berhasil disimpan."
                                         },
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id_deposit_paket": {
-                                                    "type": "integer"
-                                                },
-                                                "no_struk": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id_deposit_paket",
-                                                "no_struk"
-                                            ]
+                                            "$ref": "#/components/schemas/DepositKelasResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/depositKelas/{id}": {
+        "/depositKelas/{depositKela}": {
             "get": {
                 "operationId": "depositKelas.show",
                 "tags": [
@@ -1319,11 +1211,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "depositKela",
                         "in": "path",
                         "required": true,
+                        "description": "The deposit kela id deposit paket",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1340,10 +1233,7 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/DepositKelasResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -1359,23 +1249,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Data tidak ditemukan."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1394,27 +1268,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "id_member": {
-                                        "type": "integer"
-                                    },
-                                    "id_pegawai": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "deposit": {
-                                        "type": "number",
-                                        "minimum": 1,
-                                        "maximum": 1000000000
-                                    }
-                                },
-                                "required": [
-                                    "id_member",
-                                    "deposit"
-                                ]
+                                "$ref": "#/components/schemas/TransaksiRequest"
                             }
                         }
                     }
@@ -1432,39 +1286,31 @@
                                             "const": "Deposit reguler berhasil disimpan."
                                         },
                                         "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id_deposit_reguler": {
-                                                    "type": "integer"
-                                                },
-                                                "no_struk": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "id_deposit_reguler",
-                                                "no_struk"
-                                            ]
+                                            "$ref": "#/components/schemas/DepositRegulerResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/depositReguler/{id}": {
+        "/depositReguler/{depositReguler}": {
             "get": {
                 "operationId": "depositReguler.show",
                 "tags": [
@@ -1472,11 +1318,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "depositReguler",
                         "in": "path",
                         "required": true,
+                        "description": "The deposit reguler id deposit reguler",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -1493,10 +1340,7 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/DepositRegulerResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -1512,23 +1356,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Data tidak ditemukan."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1575,13 +1403,93 @@
                                                 "member": {
                                                     "type": "array",
                                                     "items": {
-                                                        "type": "object"
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id_member": {
+                                                                "type": "integer"
+                                                            },
+                                                            "member_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "nama_member": {
+                                                                "type": "string"
+                                                            },
+                                                            "telepon": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "masa_aktif": {
+                                                                "type": "string"
+                                                            },
+                                                            "status": {
+                                                                "$ref": "#/components/schemas/MemberStatus"
+                                                            },
+                                                            "sudah_berakhir": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id_member",
+                                                            "member_id",
+                                                            "nama_member",
+                                                            "telepon",
+                                                            "masa_aktif",
+                                                            "status",
+                                                            "sudah_berakhir"
+                                                        ]
                                                     }
                                                 },
                                                 "paket": {
                                                     "type": "array",
                                                     "items": {
-                                                        "type": "object"
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id_deposit_paket": {
+                                                                "type": "integer"
+                                                            },
+                                                            "member_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "nama_member": {
+                                                                "type": "string"
+                                                            },
+                                                            "telepon": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "nama_kelas": {
+                                                                "type": "string"
+                                                            },
+                                                            "jumlah_deposit_paket": {
+                                                                "type": "integer"
+                                                            },
+                                                            "berlaku_sampai": {
+                                                                "type": "string"
+                                                            },
+                                                            "sudah_berakhir": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id_deposit_paket",
+                                                            "member_id",
+                                                            "nama_member",
+                                                            "telepon",
+                                                            "nama_kelas",
+                                                            "jumlah_deposit_paket",
+                                                            "berlaku_sampai",
+                                                            "sudah_berakhir"
+                                                        ]
                                                     }
                                                 }
                                             },
@@ -1589,11 +1497,15 @@
                                                 "member",
                                                 "paket"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -1630,18 +1542,21 @@
                                             "type": "object",
                                             "properties": {
                                                 "dinonaktifkan": {
-                                                    "type": "integer",
-                                                    "minimum": 0
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
                                                 "dinonaktifkan"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -1944,31 +1859,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_instruktur": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": "string",
-                                        "minLength": 8
-                                    }
-                                },
-                                "required": [
-                                    "nama_instruktur",
-                                    "tanggal_lahir",
-                                    "username",
-                                    "password"
-                                ]
+                                "$ref": "#/components/schemas/InstrukturRequest"
                             }
                         }
                     }
@@ -1986,27 +1877,31 @@
                                             "const": "Data Instruktur Berhasil Ditambahkan!"
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Instruktur"
+                                            "$ref": "#/components/schemas/InstrukturResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/instruktur/{id}": {
+        "/instruktur/{instruktur}": {
             "get": {
                 "operationId": "instruktur.show",
                 "tags": [
@@ -2014,11 +1909,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "instruktur",
                         "in": "path",
                         "required": true,
+                        "description": "The instruktur id instruktur",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2035,16 +1931,23 @@
                                             "const": "Data Instruktur Berhasil Ditampilkan!"
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Instruktur"
+                                            "$ref": "#/components/schemas/InstrukturResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2058,11 +1961,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "instruktur",
                         "in": "path",
                         "required": true,
+                        "description": "The instruktur id instruktur",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2071,33 +1975,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_instruktur": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "minLength": 8
-                                    }
-                                },
-                                "required": [
-                                    "nama_instruktur",
-                                    "tanggal_lahir",
-                                    "username"
-                                ]
+                                "$ref": "#/components/schemas/InstrukturRequest"
                             }
                         }
                     }
@@ -2115,22 +1993,29 @@
                                             "const": "Data Instruktur Berhasil Diubah!"
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Instruktur"
+                                            "$ref": "#/components/schemas/InstrukturResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -2141,11 +2026,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "instruktur",
                         "in": "path",
                         "required": true,
+                        "description": "The instruktur id instruktur",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2195,6 +2081,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2252,11 +2141,15 @@
                                                 "tanggal_lahir",
                                                 "waktu_terlambat"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -2389,19 +2282,29 @@
                                             "const": "Izin berhasil diajukan."
                                         },
                                         "data": {
-                                            "anyOf": [
+                                            "allOf": [
                                                 {
-                                                    "$ref": "#/components/schemas/Izin"
+                                                    "$ref": "#/components/schemas/IzinResource"
                                                 },
                                                 {
-                                                    "type": "null"
+                                                    "type": "object",
+                                                    "required": [
+                                                        "nama_instruktur",
+                                                        "nama_kelas",
+                                                        "jam",
+                                                        "diputuskan_oleh"
+                                                    ]
                                                 }
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -2438,7 +2341,7 @@
                 }
             }
         },
-        "/izin/{id}": {
+        "/izin/{izin}": {
             "put": {
                 "operationId": "izin.update",
                 "summary": "Approve (konfirmasi = 1, the default) or reject (konfirmasi = 2) a\npending request. On approval, id_instruktur_pengganti names a\nsubstitute; without one the session becomes Libur and its bookings are\nrefunded",
@@ -2447,11 +2350,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "izin",
                         "in": "path",
                         "required": true,
+                        "description": "The izin id izin",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2499,12 +2403,18 @@
                                             ]
                                         },
                                         "data": {
-                                            "anyOf": [
+                                            "allOf": [
                                                 {
-                                                    "$ref": "#/components/schemas/Izin"
+                                                    "$ref": "#/components/schemas/IzinResource"
                                                 },
                                                 {
-                                                    "type": "null"
+                                                    "type": "object",
+                                                    "required": [
+                                                        "nama_instruktur",
+                                                        "nama_kelas",
+                                                        "jam",
+                                                        "diputuskan_oleh"
+                                                    ]
                                                 }
                                             ]
                                         },
@@ -2524,6 +2434,9 @@
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -2533,6 +2446,7 @@
         "/jadwalHarian": {
             "get": {
                 "operationId": "jadwalHarian.index",
+                "summary": "The sessions of the next 7 days, or of ?tanggal=; ?id_instruktur=\nnarrows to the sessions an instructor teaches (FR-SCH-04)",
                 "tags": [
                     "JadwalHarian"
                 ],
@@ -2541,14 +2455,21 @@
                         "name": "tanggal",
                         "in": "query",
                         "schema": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
                         }
                     },
                     {
                         "name": "id_instruktur",
                         "in": "query",
                         "schema": {
-                            "type": "string"
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
                         }
                     }
                 ],
@@ -2567,7 +2488,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/JadwalHarianResource"
                                             }
                                         },
                                         "meta": {
@@ -2582,6 +2503,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2625,11 +2549,15 @@
                                             "required": [
                                                 "dibuat"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -2670,10 +2598,7 @@
                                             "const": "Jadwal Harian"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/JadwalHarianResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -2711,7 +2636,9 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
-            },
+            }
+        },
+        "/jadwalHarian/{jadwalHarian}": {
             "put": {
                 "operationId": "jadwalHarian.update",
                 "summary": "Mark a session Libur (cancels and refunds its bookings), name a\nsubstitute (Digantikan), or go back to the scheduled instructor",
@@ -2720,11 +2647,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "jadwalHarian",
                         "in": "path",
                         "required": true,
+                        "description": "The jadwal harian id jadwal harian",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -2738,9 +2666,9 @@
                                     "status": {
                                         "type": "string",
                                         "enum": [
+                                            "Normal",
                                             "Libur",
                                             "Digantikan",
-                                            "Normal",
                                             "0",
                                             "1",
                                             "2",
@@ -2776,25 +2704,26 @@
                                             "const": "Status Jadwal Harian berhasil diupdate."
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/JadwalHarianResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -2824,13 +2753,41 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "type": "object",
+                                                "properties": {
+                                                    "hari": {
+                                                        "type": "string"
+                                                    },
+                                                    "jam": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama_kelas": {
+                                                        "type": "string"
+                                                    },
+                                                    "tarif": {
+                                                        "type": "number"
+                                                    },
+                                                    "nama_instruktur": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "hari",
+                                                    "jam",
+                                                    "nama_kelas",
+                                                    "tarif",
+                                                    "nama_instruktur"
+                                                ]
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -2931,36 +2888,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "hari": {
-                                        "type": "string",
-                                        "enum": [
-                                            "monday",
-                                            "tuesday",
-                                            "wednesday",
-                                            "thursday",
-                                            "friday",
-                                            "saturday",
-                                            "sunday"
-                                        ]
-                                    },
-                                    "id_kelas": {
-                                        "type": "integer"
-                                    },
-                                    "id_instruktur": {
-                                        "type": "integer"
-                                    },
-                                    "jam": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "hari",
-                                    "id_kelas",
-                                    "id_instruktur",
-                                    "jam"
-                                ]
+                                "$ref": "#/components/schemas/JadwalUmumRequest"
                             }
                         }
                     }
@@ -2978,12 +2906,16 @@
                                             "const": "Jadwal Umum berhasil ditambahkan."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/JadwalUmum"
+                                            "$ref": "#/components/schemas/JadwalUmumResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -2998,7 +2930,7 @@
                 }
             }
         },
-        "/jadwalUmum/{id}": {
+        "/jadwalUmum/{jadwalUmum}": {
             "get": {
                 "operationId": "jadwalUmum.show",
                 "tags": [
@@ -3006,11 +2938,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "jadwalUmum",
                         "in": "path",
                         "required": true,
+                        "description": "The jadwal umum id jadwal umum",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -3027,10 +2960,7 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/JadwalUmumResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -3046,23 +2976,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Jadwal Umum tidak ditemukan."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3077,11 +2991,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "jadwalUmum",
                         "in": "path",
                         "required": true,
+                        "description": "The jadwal umum id jadwal umum",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -3090,36 +3005,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "hari": {
-                                        "type": "string",
-                                        "enum": [
-                                            "monday",
-                                            "tuesday",
-                                            "wednesday",
-                                            "thursday",
-                                            "friday",
-                                            "saturday",
-                                            "sunday"
-                                        ]
-                                    },
-                                    "id_kelas": {
-                                        "type": "integer"
-                                    },
-                                    "id_instruktur": {
-                                        "type": "integer"
-                                    },
-                                    "jam": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "hari",
-                                    "id_kelas",
-                                    "id_instruktur",
-                                    "jam"
-                                ]
+                                "$ref": "#/components/schemas/JadwalUmumRequest"
                             }
                         }
                     }
@@ -3137,12 +3023,16 @@
                                             "const": "Jadwal Umum berhasil diubah."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/JadwalUmum"
+                                            "$ref": "#/components/schemas/JadwalUmumResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -3150,6 +3040,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3164,11 +3057,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "jadwalUmum",
                         "in": "path",
                         "required": true,
+                        "description": "The jadwal umum id jadwal umum",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -3218,6 +3112,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -3297,22 +3194,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_kelas": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tarif": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "maximum": 1000000000
-                                    }
-                                },
-                                "required": [
-                                    "nama_kelas",
-                                    "tarif"
-                                ]
+                                "$ref": "#/components/schemas/KelasRequest"
                             }
                         }
                     }
@@ -3330,56 +3212,7 @@
                                             "const": "Kelas berhasil ditambahkan."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Kelas"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/kelas/{id}": {
-            "get": {
-                "operationId": "kelas.show",
-                "tags": [
-                    "Kelas"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "OK"
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/Kelas"
+                                            "$ref": "#/components/schemas/KelasResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -3396,6 +3229,63 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/kelas/{kelas}": {
+            "get": {
+                "operationId": "kelas.show",
+                "tags": [
+                    "Kelas"
+                ],
+                "parameters": [
+                    {
+                        "name": "kelas",
+                        "in": "path",
+                        "required": true,
+                        "description": "The kelas id kelas",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/KelasResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             },
@@ -3406,11 +3296,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "kelas",
                         "in": "path",
                         "required": true,
+                        "description": "The kelas id kelas",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -3419,22 +3310,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_kelas": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tarif": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "maximum": 1000000000
-                                    }
-                                },
-                                "required": [
-                                    "nama_kelas",
-                                    "tarif"
-                                ]
+                                "$ref": "#/components/schemas/KelasRequest"
                             }
                         }
                     }
@@ -3452,22 +3328,29 @@
                                             "const": "Kelas berhasil diupdate."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Kelas"
+                                            "$ref": "#/components/schemas/KelasResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -3478,11 +3361,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "kelas",
                         "in": "path",
                         "required": true,
+                        "description": "The kelas id kelas",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -3532,6 +3416,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -4265,47 +4152,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_member": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "alamat": {
-                                        "type": "string"
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "telepon": {
-                                        "type": "string",
-                                        "pattern": "^\\+?[0-9][0-9 -]{5,19}$",
-                                        "maxLength": 20
-                                    },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "maxLength": 255
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": "string",
-                                        "minLength": 8
-                                    }
-                                },
-                                "required": [
-                                    "nama_member",
-                                    "alamat",
-                                    "tanggal_lahir",
-                                    "telepon",
-                                    "email",
-                                    "username",
-                                    "password"
-                                ]
+                                "$ref": "#/components/schemas/MemberRequest"
                             }
                         }
                     }
@@ -4323,56 +4170,7 @@
                                             "const": "Member berhasil didaftarkan."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Member"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/member/{id}": {
-            "get": {
-                "operationId": "member.show",
-                "tags": [
-                    "Member"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "OK"
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/Member"
+                                            "$ref": "#/components/schemas/MemberResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -4389,6 +4187,63 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/member/{member}": {
+            "get": {
+                "operationId": "member.show",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "member",
+                        "in": "path",
+                        "required": true,
+                        "description": "The member id member",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/MemberResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             },
@@ -4399,11 +4254,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "member",
                         "in": "path",
                         "required": true,
+                        "description": "The member id member",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -4412,48 +4268,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_member": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "alamat": {
-                                        "type": "string"
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "telepon": {
-                                        "type": "string",
-                                        "pattern": "^\\+?[0-9][0-9 -]{5,19}$",
-                                        "maxLength": 20
-                                    },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "maxLength": 255
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "minLength": 8
-                                    }
-                                },
-                                "required": [
-                                    "nama_member",
-                                    "alamat",
-                                    "tanggal_lahir",
-                                    "telepon",
-                                    "email"
-                                ]
+                                "$ref": "#/components/schemas/MemberRequest"
                             }
                         }
                     }
@@ -4471,29 +4286,29 @@
                                             "const": "Data member berhasil diupdate."
                                         },
                                         "data": {
-                                            "anyOf": [
-                                                {
-                                                    "$ref": "#/components/schemas/Member"
-                                                },
-                                                {
-                                                    "type": "null"
-                                                }
-                                            ]
+                                            "$ref": "#/components/schemas/MemberResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -4504,11 +4319,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "member",
                         "in": "path",
                         "required": true,
+                        "description": "The member id member",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -4540,6 +4356,9 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -4549,6 +4368,7 @@
         "/profileMember/{id}": {
             "get": {
                 "operationId": "profileMember",
+                "summary": "A member's own profile with balance, masa aktif and usable packages",
                 "tags": [
                     "Member"
                 ],
@@ -4605,10 +4425,10 @@
                                                     ]
                                                 },
                                                 "status": {
-                                                    "type": "integer"
+                                                    "$ref": "#/components/schemas/MemberStatus"
                                                 },
                                                 "sisa_deposit_reguler": {
-                                                    "type": "string"
+                                                    "type": "number"
                                                 },
                                                 "masa_aktif": {
                                                     "type": [
@@ -4620,7 +4440,7 @@
                                                     "type": "array",
                                                     "description": "Usable packages, one per class (FR-DEP-03)",
                                                     "items": {
-                                                        "type": "object"
+                                                        "$ref": "#/components/schemas/PaketResource"
                                                     }
                                                 },
                                                 "sisa_deposit_paket": {
@@ -4647,11 +4467,15 @@
                                                 "sisa_deposit_paket",
                                                 "nama_kelas"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -4663,7 +4487,7 @@
                 }
             }
         },
-        "/profilePegawai/{id}": {
+        "/profilePegawai/{pegawai}": {
             "get": {
                 "operationId": "profilePegawai",
                 "summary": "A staff member's own profile; an admin may read anyone's",
@@ -4672,11 +4496,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "pegawai",
                         "in": "path",
                         "required": true,
+                        "description": "The pegawai id pegawai",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -4693,7 +4518,7 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Pegawai"
+                                            "$ref": "#/components/schemas/PegawaiResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -4726,6 +4551,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -4805,42 +4633,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_pegawai": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "format": "date-time"
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": "string",
-                                        "minLength": 8
-                                    },
-                                    "id_role": {
-                                        "type": "string",
-                                        "enum": [
-                                            "1",
-                                            "2",
-                                            "3"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "nama_pegawai",
-                                    "username",
-                                    "password",
-                                    "id_role"
-                                ]
+                                "$ref": "#/components/schemas/PegawaiRequest"
                             }
                         }
                     }
@@ -4858,56 +4651,7 @@
                                             "const": "Akun berhasil ditambahkan."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Pegawai"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/pegawai/{id}": {
-            "get": {
-                "operationId": "pegawai.show",
-                "tags": [
-                    "Pegawai"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "OK"
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/Pegawai"
+                                            "$ref": "#/components/schemas/PegawaiResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -4924,6 +4668,63 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/pegawai/{pegawai}": {
+            "get": {
+                "operationId": "pegawai.show",
+                "tags": [
+                    "Pegawai"
+                ],
+                "parameters": [
+                    {
+                        "name": "pegawai",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pegawai id pegawai",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PegawaiResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             },
@@ -4934,11 +4735,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "pegawai",
                         "in": "path",
                         "required": true,
+                        "description": "The pegawai id pegawai",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -4947,44 +4749,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "nama_pegawai": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "tanggal_lahir": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "format": "date-time"
-                                    },
-                                    "username": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    },
-                                    "password": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "minLength": 8
-                                    },
-                                    "id_role": {
-                                        "type": "string",
-                                        "enum": [
-                                            "1",
-                                            "2",
-                                            "3"
-                                        ]
-                                    }
-                                },
-                                "required": [
-                                    "nama_pegawai",
-                                    "username",
-                                    "id_role"
-                                ]
+                                "$ref": "#/components/schemas/PegawaiRequest"
                             }
                         }
                     }
@@ -5002,22 +4767,29 @@
                                             "const": "Akun berhasil diupdate."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Pegawai"
+                                            "$ref": "#/components/schemas/PegawaiResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -5028,11 +4800,12 @@
                 ],
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "pegawai",
                         "in": "path",
                         "required": true,
+                        "description": "The pegawai id pegawai",
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
@@ -5063,6 +4836,9 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -5153,6 +4929,7 @@
         "/presensiGym/{id}": {
             "get": {
                 "operationId": "presensiGym.show",
+                "summary": "A gym check-in receipt",
                 "tags": [
                     "PresensiGym"
                 ],
@@ -5179,9 +4956,34 @@
                                             "const": "OK"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
+                                            "type": "object",
+                                            "properties": {
+                                                "tanggal": {
+                                                    "type": "string",
+                                                    "description": "d/m/Y H:i"
+                                                },
+                                                "no_struk": {
+                                                    "type": "string"
+                                                },
+                                                "member_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "nama_member": {
+                                                    "type": "string"
+                                                },
+                                                "slot_waktu": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "tanggal",
+                                                "no_struk",
+                                                "member_id",
+                                                "nama_member",
+                                                "slot_waktu"
                                             ]
                                         },
                                         "meta": {
@@ -5267,11 +5069,15 @@
                                                 "no_struk",
                                                 "tanggal"
                                             ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5286,6 +5092,7 @@
         "/presensiInstruktur": {
             "get": {
                 "operationId": "presensiInstruktur.index",
+                "summary": "Today's sessions that take place, with the instructor who teaches\nthem and whether their attendance is recorded",
                 "tags": [
                     "PresensiInstruktur"
                 ],
@@ -5304,13 +5111,75 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "type": "object",
+                                                "properties": {
+                                                    "id_instruktur": {
+                                                        "type": "integer"
+                                                    },
+                                                    "nama_instruktur": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "id_kelas": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "nama_kelas": {
+                                                        "type": "string"
+                                                    },
+                                                    "id_jadwal_harian": {
+                                                        "type": "integer"
+                                                    },
+                                                    "jam": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "mulai_kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "selesai_kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "terlambat_menit": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id_instruktur",
+                                                    "nama_instruktur",
+                                                    "id_kelas",
+                                                    "nama_kelas",
+                                                    "id_jadwal_harian",
+                                                    "jam",
+                                                    "mulai_kelas",
+                                                    "selesai_kelas",
+                                                    "terlambat_menit"
+                                                ]
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5367,11 +5236,15 @@
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/PresensiInstruktur"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5480,15 +5353,16 @@
                                             "const": "Data Struk Berhasil Ditampilkan!"
                                         },
                                         "data": {
-                                            "type": [
-                                                "object",
-                                                "null"
-                                            ]
+                                            "$ref": "#/components/schemas/StrukKelasResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5551,13 +5425,17 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "object"
+                                                "$ref": "#/components/schemas/PesertaKelasResource"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "null"
                                         }
                                     },
                                     "required": [
                                         "message",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -5623,16 +5501,10 @@
     },
     "components": {
         "schemas": {
-            "Aktivasi": {
+            "AktivasiResource": {
                 "type": "object",
                 "properties": {
                     "id_aktivasi": {
-                        "type": "integer"
-                    },
-                    "id_member": {
-                        "type": "integer"
-                    },
-                    "id_pegawai": {
                         "type": "integer"
                     },
                     "no_struk": {
@@ -5642,7 +5514,7 @@
                         "type": "string"
                     },
                     "harga": {
-                        "type": "string"
+                        "type": "number"
                     },
                     "masa_aktif": {
                         "type": [
@@ -5650,35 +5522,317 @@
                             "null"
                         ]
                     },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                    "id_member": {
+                        "type": "integer"
                     },
-                    "updated_at": {
+                    "member_id": {
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "format": "date-time"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "id_pegawai": {
+                        "type": "integer"
+                    },
+                    "nama_pegawai": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "id_aktivasi",
-                    "id_member",
-                    "id_pegawai",
                     "no_struk",
                     "tanggal_aktivasi",
                     "harga",
                     "masa_aktif",
-                    "created_at",
-                    "updated_at"
+                    "id_member",
+                    "member_id",
+                    "nama_member",
+                    "id_pegawai",
+                    "nama_pegawai"
                 ],
-                "title": "Aktivasi"
+                "title": "AktivasiResource"
             },
-            "Instruktur": {
+            "BookingGymResource": {
+                "type": "object",
+                "properties": {
+                    "id_booking_gym": {
+                        "type": "integer"
+                    },
+                    "id_member": {
+                        "type": "integer"
+                    },
+                    "tanggal": {
+                        "type": "string"
+                    },
+                    "slot_waktu": {
+                        "type": "string",
+                        "description": "H:i:s"
+                    },
+                    "status": {
+                        "description": "0 booked, 1 attended, 2 cancelled",
+                        "$ref": "#/components/schemas/GymBookingStatus"
+                    }
+                },
+                "required": [
+                    "id_booking_gym",
+                    "id_member",
+                    "tanggal",
+                    "slot_waktu",
+                    "status"
+                ],
+                "title": "BookingGymResource"
+            },
+            "BookingKelasResource": {
+                "type": "object",
+                "properties": {
+                    "id_booking_kelas": {
+                        "type": "integer"
+                    },
+                    "no_booking": {
+                        "type": "string"
+                    },
+                    "jenis": {
+                        "anyOf": [
+                            {
+                                "description": "paket or reguler",
+                                "$ref": "#/components/schemas/PaymentType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "harga": {
+                        "type": "number",
+                        "description": "What it cost from the regular balance (0 for a package)"
+                    },
+                    "status": {
+                        "description": "0 booked, 1 attended, 2 cancelled, 3 refunded because the class was Libur",
+                        "$ref": "#/components/schemas/ClassBookingStatus"
+                    },
+                    "id_jadwal_harian": {
+                        "type": "integer"
+                    },
+                    "hari": {
+                        "type": "string"
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "nama_instruktur": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id_booking_kelas",
+                    "no_booking",
+                    "jenis",
+                    "harga",
+                    "status",
+                    "id_jadwal_harian",
+                    "hari",
+                    "jam",
+                    "nama_kelas",
+                    "nama_instruktur"
+                ],
+                "title": "BookingKelasResource"
+            },
+            "ClassBookingStatus": {
+                "type": "integer",
+                "description": "booking_kelas.status\n",
+                "enum": [
+                    0,
+                    1,
+                    2,
+                    3
+                ],
+                "title": "ClassBookingStatus"
+            },
+            "DepositKelasResource": {
+                "type": "object",
+                "properties": {
+                    "id_deposit_paket": {
+                        "type": "integer"
+                    },
+                    "no_struk": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string"
+                    },
+                    "deposit": {
+                        "type": "integer",
+                        "description": "Sessions paid for"
+                    },
+                    "harga": {
+                        "type": "number"
+                    },
+                    "jumlah_deposit_paket": {
+                        "type": "integer",
+                        "description": "Sessions given, bonus included"
+                    },
+                    "berlaku_sampai": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id_kelas": {
+                        "type": "integer"
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "id_member": {
+                        "type": "integer"
+                    },
+                    "member_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "id_pegawai": {
+                        "type": "integer"
+                    },
+                    "nama_pegawai": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id_deposit_paket",
+                    "no_struk",
+                    "tanggal",
+                    "deposit",
+                    "harga",
+                    "jumlah_deposit_paket",
+                    "berlaku_sampai",
+                    "id_kelas",
+                    "nama_kelas",
+                    "id_member",
+                    "member_id",
+                    "nama_member",
+                    "id_pegawai",
+                    "nama_pegawai"
+                ],
+                "title": "DepositKelasResource"
+            },
+            "DepositRegulerResource": {
+                "type": "object",
+                "properties": {
+                    "id_deposit_reguler": {
+                        "type": "integer"
+                    },
+                    "no_struk": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string"
+                    },
+                    "deposit": {
+                        "type": "number"
+                    },
+                    "bonus": {
+                        "type": "number"
+                    },
+                    "sisa_deposit_sebelum": {
+                        "type": "number",
+                        "description": "Balance before this top-up"
+                    },
+                    "total_deposit_reguler": {
+                        "type": "number",
+                        "description": "Balance after it"
+                    },
+                    "id_member": {
+                        "type": "integer"
+                    },
+                    "member_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "id_pegawai": {
+                        "type": "integer"
+                    },
+                    "nama_pegawai": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id_deposit_reguler",
+                    "no_struk",
+                    "tanggal",
+                    "deposit",
+                    "bonus",
+                    "sisa_deposit_sebelum",
+                    "total_deposit_reguler",
+                    "id_member",
+                    "member_id",
+                    "nama_member",
+                    "id_pegawai",
+                    "nama_pegawai"
+                ],
+                "title": "DepositRegulerResource"
+            },
+            "GymBookingStatus": {
+                "type": "integer",
+                "description": "booking_gym.status\n",
+                "enum": [
+                    0,
+                    1,
+                    2
+                ],
+                "title": "GymBookingStatus"
+            },
+            "InstrukturRequest": {
+                "type": "object",
+                "description": "Create or edit an instructor (FR-ADM-02). The password is required only\nwhen creating.",
+                "properties": {
+                    "nama_instruktur": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "tanggal_lahir": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "username": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8
+                    }
+                },
+                "required": [
+                    "nama_instruktur",
+                    "tanggal_lahir",
+                    "username",
+                    "password"
+                ],
+                "title": "InstrukturRequest"
+            },
+            "InstrukturResource": {
                 "type": "object",
                 "properties": {
                     "id_instruktur": {
@@ -5695,25 +5849,17 @@
                     },
                     "username": {
                         "type": "string"
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
                     }
                 },
                 "required": [
                     "id_instruktur",
                     "nama_instruktur",
                     "tanggal_lahir",
-                    "username",
-                    "deleted_at"
+                    "username"
                 ],
-                "title": "Instruktur"
+                "title": "InstrukturResource"
             },
-            "Izin": {
+            "IzinResource": {
                 "type": "object",
                 "properties": {
                     "id_izin": {
@@ -5722,8 +5868,20 @@
                     "id_instruktur": {
                         "type": "integer"
                     },
+                    "nama_instruktur": {
+                        "type": "string"
+                    },
                     "id_jadwal_harian": {
                         "type": "integer"
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "detail_izin": {
                         "type": [
@@ -5732,24 +5890,12 @@
                         ]
                     },
                     "tanggal_izin": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "The session date"
                     },
                     "konfirmasi": {
-                        "type": "integer"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                        "description": "0 pending, 1 approved, 2 rejected",
+                        "$ref": "#/components/schemas/LeaveStatus"
                     },
                     "decided_by": {
                         "type": [
@@ -5758,6 +5904,18 @@
                         ]
                     },
                     "decided_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "diputuskan_oleh": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
                         "type": [
                             "string",
                             "null"
@@ -5771,66 +5929,216 @@
                     "detail_izin",
                     "tanggal_izin",
                     "konfirmasi",
-                    "created_at",
-                    "updated_at",
                     "decided_by",
-                    "decided_at"
+                    "decided_at",
+                    "created_at"
                 ],
-                "title": "Izin"
+                "title": "IzinResource"
             },
-            "JadwalUmum": {
+            "JadwalHarianResource": {
                 "type": "object",
                 "properties": {
-                    "id_jadwal_umum": {
+                    "id_jadwal_harian": {
+                        "type": "integer"
+                    },
+                    "hari": {
+                        "type": "string"
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "id_kelas": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "tarif": {
+                        "type": "number"
+                    },
+                    "id_instruktur": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "nama_instruktur": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who teaches: the substitute when Digantikan"
+                    },
+                    "nama_instruktur_jadwal": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who is scheduled"
+                    },
+                    "id_instruktur_pengganti": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "nama_instruktur_pengganti": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status_jadwal": {
+                        "description": "0 normal, 1 Libur, 2 Digantikan",
+                        "$ref": "#/components/schemas/SessionStatus"
+                    },
+                    "label_status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "Libur",
+                            "Digantikan",
+                            null
+                        ]
+                    },
+                    "keterangan": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The approved leave reason, if any"
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "For older app versions: the leave reason (or \"Libur\") when Libur, else null"
+                    }
+                },
+                "required": [
+                    "id_jadwal_harian",
+                    "hari",
+                    "jam",
+                    "id_kelas",
+                    "nama_kelas",
+                    "tarif",
+                    "id_instruktur",
+                    "nama_instruktur",
+                    "nama_instruktur_jadwal",
+                    "id_instruktur_pengganti",
+                    "nama_instruktur_pengganti",
+                    "status_jadwal",
+                    "label_status",
+                    "keterangan",
+                    "status"
+                ],
+                "title": "JadwalHarianResource"
+            },
+            "JadwalUmumRequest": {
+                "type": "object",
+                "description": "Create or edit a weekly slot (FR-SCH-01). On edit, class and instructor\nmay be left out to keep them.",
+                "properties": {
+                    "hari": {
+                        "type": "string",
+                        "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                        ]
+                    },
+                    "id_kelas": {
                         "type": "integer"
                     },
                     "id_instruktur": {
                         "type": "integer"
                     },
-                    "id_kelas": {
+                    "jam": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "hari",
+                    "id_kelas",
+                    "id_instruktur",
+                    "jam"
+                ],
+                "title": "JadwalUmumRequest"
+            },
+            "JadwalUmumResource": {
+                "type": "object",
+                "properties": {
+                    "id_jadwal_umum": {
                         "type": "integer"
+                    },
+                    "hari": {
+                        "type": "string",
+                        "description": "monday to sunday"
                     },
                     "jam": {
                         "type": "string"
                     },
-                    "hari": {
+                    "id_kelas": {
+                        "type": "integer"
+                    },
+                    "nama_kelas": {
                         "type": "string"
                     },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                    "tarif": {
+                        "type": "number"
                     },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                    "id_instruktur": {
+                        "type": "integer"
                     },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                    "nama_instruktur": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "id_jadwal_umum",
-                    "id_instruktur",
-                    "id_kelas",
-                    "jam",
                     "hari",
-                    "created_at",
-                    "updated_at",
-                    "deleted_at"
+                    "jam",
+                    "id_kelas",
+                    "nama_kelas",
+                    "tarif",
+                    "id_instruktur",
+                    "nama_instruktur"
                 ],
-                "title": "JadwalUmum"
+                "title": "JadwalUmumResource"
             },
-            "Kelas": {
+            "KelasRequest": {
+                "type": "object",
+                "description": "Create or edit a class and its tarif per session (FR-ADM-03).",
+                "properties": {
+                    "nama_kelas": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "tarif": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000
+                    }
+                },
+                "required": [
+                    "nama_kelas",
+                    "tarif"
+                ],
+                "title": "KelasRequest"
+            },
+            "KelasResource": {
                 "type": "object",
                 "properties": {
                     "id_kelas": {
@@ -5840,41 +6148,73 @@
                         "type": "string"
                     },
                     "tarif": {
-                        "type": "string"
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
+                        "type": "number",
+                        "description": "Rupiah per session"
                     }
                 },
                 "required": [
                     "id_kelas",
                     "nama_kelas",
-                    "tarif",
-                    "created_at",
-                    "updated_at",
-                    "deleted_at"
+                    "tarif"
                 ],
-                "title": "Kelas"
+                "title": "KelasResource"
             },
-            "Member": {
+            "LeaveStatus": {
+                "type": "integer",
+                "description": "izin.konfirmasi\n",
+                "enum": [
+                    0,
+                    1,
+                    2
+                ],
+                "title": "LeaveStatus"
+            },
+            "MemberRequest": {
+                "type": "object",
+                "description": "Register or edit a member (FR-MEM-01, FR-MEM-02). The password is\nrequired only when registering, and the username may be left out on edit.",
+                "properties": {
+                    "nama_member": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "alamat": {
+                        "type": "string"
+                    },
+                    "tanggal_lahir": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "telepon": {
+                        "type": "string",
+                        "pattern": "^\\+?[0-9][0-9 -]{5,19}$",
+                        "maxLength": 20
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 255
+                    },
+                    "username": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8
+                    }
+                },
+                "required": [
+                    "nama_member",
+                    "alamat",
+                    "tanggal_lahir",
+                    "telepon",
+                    "email",
+                    "username",
+                    "password"
+                ],
+                "title": "MemberRequest"
+            },
+            "MemberResource": {
                 "type": "object",
                 "properties": {
                     "id_member": {
@@ -5884,7 +6224,8 @@
                         "type": [
                             "string",
                             "null"
-                        ]
+                        ],
+                        "description": "The printed member number, e.g. 26.12.7"
                     },
                     "nama_member": {
                         "type": "string"
@@ -5919,27 +6260,22 @@
                             "null"
                         ]
                     },
-                    "status": {
-                        "type": "integer"
-                    },
-                    "sisa_deposit_reguler": {
-                        "type": "string"
-                    },
                     "username": {
                         "type": "string"
+                    },
+                    "status": {
+                        "description": "1 active, 0 not activated or expired",
+                        "$ref": "#/components/schemas/MemberStatus"
+                    },
+                    "sisa_deposit_reguler": {
+                        "type": "number"
                     },
                     "masa_aktif": {
                         "type": [
                             "string",
                             "null"
-                        ]
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
                         ],
-                        "format": "date-time"
+                        "description": "Active through this date"
                     }
                 },
                 "required": [
@@ -5951,22 +6287,107 @@
                     "tanggal_daftar",
                     "telepon",
                     "email",
+                    "username",
                     "status",
                     "sisa_deposit_reguler",
-                    "username",
-                    "masa_aktif",
-                    "deleted_at"
+                    "masa_aktif"
                 ],
-                "title": "Member"
+                "title": "MemberResource"
             },
-            "Pegawai": {
+            "MemberStatus": {
+                "type": "integer",
+                "description": "member.status\n",
+                "enum": [
+                    0,
+                    1
+                ],
+                "title": "MemberStatus"
+            },
+            "PaketResource": {
+                "type": "object",
+                "properties": {
+                    "id_deposit_paket": {
+                        "type": "integer"
+                    },
+                    "id_kelas": {
+                        "type": "integer"
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "jumlah_deposit_paket": {
+                        "type": "integer",
+                        "description": "Sessions left"
+                    },
+                    "berlaku_sampai": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id_deposit_paket",
+                    "id_kelas",
+                    "nama_kelas",
+                    "jumlah_deposit_paket",
+                    "berlaku_sampai"
+                ],
+                "title": "PaketResource"
+            },
+            "PaymentType": {
+                "type": "string",
+                "description": "booking_kelas.jenis: how a class booking was paid\n",
+                "enum": [
+                    "paket",
+                    "reguler"
+                ],
+                "title": "PaymentType"
+            },
+            "PegawaiRequest": {
+                "type": "object",
+                "description": "Create or edit a staff account (FR-ADM-01). The password is required\nonly when creating.",
+                "properties": {
+                    "nama_pegawai": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "tanggal_lahir": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "username": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 8
+                    },
+                    "id_role": {
+                        "$ref": "#/components/schemas/StaffRole"
+                    }
+                },
+                "required": [
+                    "nama_pegawai",
+                    "username",
+                    "password",
+                    "id_role"
+                ],
+                "title": "PegawaiRequest"
+            },
+            "PegawaiResource": {
                 "type": "object",
                 "properties": {
                     "id_pegawai": {
                         "type": "integer"
                     },
                     "id_role": {
-                        "type": "integer"
+                        "description": "1 admin, 2 MO, 3 kasir",
+                        "$ref": "#/components/schemas/StaffRole"
                     },
                     "nama_pegawai": {
                         "type": "string"
@@ -5979,13 +6400,6 @@
                     },
                     "username": {
                         "type": "string"
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -5993,10 +6407,63 @@
                     "id_role",
                     "nama_pegawai",
                     "tanggal_lahir",
-                    "username",
-                    "deleted_at"
+                    "username"
                 ],
-                "title": "Pegawai"
+                "title": "PegawaiResource"
+            },
+            "PesertaKelasResource": {
+                "type": "object",
+                "properties": {
+                    "id_booking_kelas": {
+                        "type": "integer"
+                    },
+                    "id_jadwal_harian": {
+                        "type": "integer"
+                    },
+                    "jam": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "nama_instruktur": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "jenis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PaymentType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status": {
+                        "description": "0 booked, 1 present",
+                        "$ref": "#/components/schemas/ClassBookingStatus"
+                    }
+                },
+                "required": [
+                    "id_booking_kelas",
+                    "id_jadwal_harian",
+                    "jam",
+                    "nama_kelas",
+                    "nama_instruktur",
+                    "nama_member",
+                    "jenis",
+                    "status"
+                ],
+                "title": "PesertaKelasResource"
             },
             "PresensiInstruktur": {
                 "type": "object",
@@ -6038,6 +6505,121 @@
                     "terlambat_menit"
                 ],
                 "title": "PresensiInstruktur"
+            },
+            "SessionStatus": {
+                "type": "integer",
+                "description": "jadwal_harian.status\n",
+                "enum": [
+                    0,
+                    1,
+                    2
+                ],
+                "title": "SessionStatus"
+            },
+            "StaffRole": {
+                "type": "integer",
+                "description": "pegawai.id_role\n",
+                "enum": [
+                    1,
+                    2,
+                    3
+                ],
+                "title": "StaffRole"
+            },
+            "StrukKelasResource": {
+                "type": "object",
+                "properties": {
+                    "no_struk": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string",
+                        "description": "d/m/Y H:i"
+                    },
+                    "jenis": {
+                        "anyOf": [
+                            {
+                                "description": "paket or reguler",
+                                "$ref": "#/components/schemas/PaymentType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "member_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "nama_instruktur": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tarif": {
+                        "type": "number"
+                    },
+                    "sisa_deposit_reguler": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "sisa_deposit_paket": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "berlaku_sampai": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "no_struk",
+                    "tanggal",
+                    "jenis",
+                    "member_id",
+                    "nama_member",
+                    "nama_kelas",
+                    "nama_instruktur",
+                    "tarif",
+                    "sisa_deposit_reguler",
+                    "sisa_deposit_paket",
+                    "berlaku_sampai"
+                ],
+                "title": "StrukKelasResource"
+            },
+            "TransaksiRequest": {
+                "type": "object",
+                "description": "A kasir transaction for a member: activation, top-up or class package.\nThe route decides which fields apply.",
+                "properties": {
+                    "id_member": {
+                        "type": "integer"
+                    },
+                    "id_pegawai": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id_member"
+                ],
+                "title": "TransaksiRequest"
             }
         },
         "responses": {

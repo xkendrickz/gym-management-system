@@ -16,8 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureRole
 {
-    private const PEGAWAI_ROLES = [1 => 'admin', 2 => 'mo', 3 => 'kasir'];
-
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         if (!in_array(self::roleOf($request->user()), $roles, true)) {
@@ -30,7 +28,7 @@ class EnsureRole
     public static function roleOf($user): ?string
     {
         return match (true) {
-            $user instanceof Pegawai    => self::PEGAWAI_ROLES[(int) $user->id_role] ?? null,
+            $user instanceof Pegawai    => $user->id_role->key(),
             $user instanceof Member     => 'member',
             $user instanceof Instruktur => 'instruktur',
             default                     => null,

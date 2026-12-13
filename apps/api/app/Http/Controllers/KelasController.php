@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\KelasRequest;
+use App\Http\Resources\KelasResource;
 use App\Models\Kelas;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class KelasController extends Controller
 {
@@ -12,57 +13,31 @@ class KelasController extends Controller
     {
         $query = $this->search(Kelas::orderBy('nama_kelas'), $request, ['nama_kelas']);
 
-        return $this->paginated($query, $request);
+        return $this->paginated($query, $request, fn (Kelas $k) => new KelasResource($k));
     }
 
-    public function store(Request $request)
+    public function store(KelasRequest $request)
     {
-        $request->validate([
-            'nama_kelas' => 'required|string|max:255',
-            'tarif'      => 'required|numeric|multiple_of:1|min:0|max:' . config('gym.input.max_amount'),
-        ]);
+        $kelas = Kelas::create($request->validated());
 
-        $kelas = Kelas::create([
-            'nama_kelas' => $request->nama_kelas,
-            'tarif'      => $request->tarif,
-        ]);
-
-        return response()->json([
-            'message' => 'Kelas berhasil ditambahkan.',
-            'data'    => $kelas,
-        ], 201);
+        return $this->ok(new KelasResource($kelas), 'Kelas berhasil ditambahkan.', 201);
     }
 
-    public function show($id)
+    public function show(Kelas $kelas)
     {
-        return $this->ok(Kelas::findOrFail($id));
+        return $this->ok(new KelasResource($kelas));
     }
 
-    public function update(Request $request, $id)
+    public function update(KelasRequest $request, Kelas $kelas)
     {
-        $kelas = Kelas::findOrFail($id);
+        $kelas->update($request->validated());
 
-        $request->validate([
-            'nama_kelas' => 'required|string|max:255',
-            'tarif'      => 'required|numeric|multiple_of:1|min:0|max:' . config('gym.input.max_amount'),
-        ]);
-
-        $kelas->update([
-            'nama_kelas' => $request->nama_kelas,
-            'tarif'      => $request->tarif,
-        ]);
-
-        return response()->json([
-            'message' => 'Kelas berhasil diupdate.',
-            'data'    => $kelas,
-        ]);
+        return $this->ok(new KelasResource($kelas), 'Kelas berhasil diupdate.');
     }
 
-    public function destroy($id)
+    public function destroy(Kelas $kelas)
     {
-        $kelas = Kelas::findOrFail($id);
-
-        if (DB::table('jadwal_umum')->where('id_kelas', $id)->whereNull('deleted_at')->exists()) {
+        if ($kelas->jadwalUmum()->exists()) {
             return response()->json([
                 'message' => 'Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu.',
             ], 409);

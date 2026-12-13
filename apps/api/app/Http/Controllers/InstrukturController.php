@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InstrukturRequest;
+use App\Http\Resources\InstrukturResource;
 use App\Models\Instruktur;
-use App\Rules\UsernameAvailable;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class InstrukturController extends Controller
@@ -15,73 +15,38 @@ class InstrukturController extends Controller
     {
         $query = $this->search(Instruktur::orderBy('nama_instruktur'), $request, ['nama_instruktur', 'username']);
 
-        return $this->paginated($query, $request, null, 'List Data Instruktur');
+        return $this->paginated($query, $request, fn (Instruktur $i) => new InstrukturResource($i), 'List Data Instruktur');
     }
 
-    public function store(Request $request)
+    public function store(InstrukturRequest $request)
     {
-        $validated = $request->validate([
-            'nama_instruktur' => 'required|string|max:255',
-            'tanggal_lahir'   => 'required|date|before:today|after:1900-01-01',
-            'username'        => ['required', 'string', 'max:255', new UsernameAvailable],
-            'password'        => 'required|string|min:' . config('gym.auth.password_min'),
-        ]);
-
         $instruktur = Instruktur::create([
-            'nama_instruktur'  => $validated['nama_instruktur'],
-            'tanggal_lahir'    => $validated['tanggal_lahir'],
-            'username'         => $validated['username'],
-            'password'         => Hash::make($validated['password']),
+            ...$request->safe()->only(['nama_instruktur', 'tanggal_lahir', 'username']),
+            'password' => Hash::make($request->validated('password')),
         ]);
 
-        return response()->json([
-            'message' => 'Data Instruktur Berhasil Ditambahkan!',
-            'data'    => $instruktur,
-        ], 201);
+        return $this->ok(new InstrukturResource($instruktur), 'Data Instruktur Berhasil Ditambahkan!', 201);
     }
 
-    public function show($id)
+    public function show(Instruktur $instruktur)
     {
-        $instruktur = Instruktur::findOrFail($id);
-
-        return response()->json([
-            'message' => 'Data Instruktur Berhasil Ditampilkan!',
-            'data'    => $instruktur,
-        ]);
+        return $this->ok(new InstrukturResource($instruktur), 'Data Instruktur Berhasil Ditampilkan!');
     }
 
-    public function update(Request $request, $id)
+    public function update(InstrukturRequest $request, Instruktur $instruktur)
     {
-        $instruktur = Instruktur::findOrFail($id);
-
-        $validated = $request->validate([
-            'nama_instruktur' => 'required|string|max:255',
-            'tanggal_lahir'   => 'required|date|before:today|after:1900-01-01',
-            'username'        => ['required', 'string', 'max:255', new UsernameAvailable('instruktur', $id)],
-            'password'        => 'nullable|string|min:' . config('gym.auth.password_min'),
-        ]);
-
-        $instruktur->nama_instruktur = $validated['nama_instruktur'];
-        $instruktur->tanggal_lahir   = $validated['tanggal_lahir'];
-        $instruktur->username        = $validated['username'];
-
-        if (!empty($validated['password'])) {
-            $instruktur->password = Hash::make($validated['password']);
+        $instruktur->fill($request->safe()->only(['nama_instruktur', 'tanggal_lahir', 'username']));
+        if ($request->filled('password')) {
+            $instruktur->password = Hash::make($request->validated('password'));
         }
-
         $instruktur->save();
 
-        return response()->json([
-            'message' => 'Data Instruktur Berhasil Diubah!',
-            'data'    => $instruktur,
-        ]);
+        return $this->ok(new InstrukturResource($instruktur), 'Data Instruktur Berhasil Diubah!');
     }
 
-    public function destroy($id)
+    public function destroy(Instruktur $instruktur)
     {
-        $instruktur = Instruktur::findOrFail($id);
-
-        if (DB::table('jadwal_umum')->where('id_instruktur', $id)->whereNull('deleted_at')->exists()) {
+        if ($instruktur->jadwalUmum()->exists()) {
             return response()->json([
                 'message' => 'Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu.',
             ], 409);
@@ -98,23 +63,16 @@ class InstrukturController extends Controller
     {
         $this->abortUnlessSelf($request, $id);
 
-        $instruktur = Instruktur::findOrFail($id);
+        $instruktur = Instruktur::findOrFail((int) $id);
+        $month = [Carbon::today()->startOfMonth()->toDateString(), Carbon::today()->endOfMonth()->toDateString()];
 
-        return response()->json([
-            'message' => 'Data instruktur',
-            'data'    => [
-                'nama_instruktur' => $instruktur->nama_instruktur,
-                'tanggal_lahir'   => $instruktur->tanggal_lahir,
-                // Minutes late this month, summed per session (BR-22)
-                'waktu_terlambat' => (int) DB::table('presensi_instruktur')
-                    ->join('jadwal_harian', 'jadwal_harian.id_jadwal_harian', '=', 'presensi_instruktur.id_jadwal_harian')
-                    ->where('presensi_instruktur.id_instruktur', $instruktur->id_instruktur)
-                    ->whereBetween('jadwal_harian.hari', [
-                        Carbon::today()->startOfMonth()->toDateString(),
-                        Carbon::today()->endOfMonth()->toDateString(),
-                    ])
-                    ->sum('presensi_instruktur.terlambat_menit'),
-            ],
-        ]);
+        return $this->ok([
+            'nama_instruktur' => $instruktur->nama_instruktur,
+            'tanggal_lahir'   => $instruktur->tanggal_lahir?->toDateString(),
+            // Minutes late this month, summed per session (BR-22)
+            'waktu_terlambat' => (int) $instruktur->presensi()
+                ->whereHas('jadwalHarian', fn ($q) => $q->whereBetween('hari', $month))
+                ->sum('terlambat_menit'),
+        ], 'Data instruktur');
     }
 }

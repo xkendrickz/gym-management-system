@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PresensiGym extends Model
 {
@@ -15,16 +16,17 @@ class PresensiGym extends Model
 
     public $timestamps = false;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_presensi_gym',
         'id_booking_gym',
         'no_struk',
         'tanggal',
         'id_pegawai',
     ];
+
+    /** @return BelongsTo<BookingGym, $this> */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(BookingGym::class, 'id_booking_gym');
+    }
 }

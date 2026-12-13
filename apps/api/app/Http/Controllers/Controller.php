@@ -54,7 +54,8 @@ abstract class Controller
 
     /**
      * Narrow a list to rows where any of $columns contains ?search=,
-     * ignoring letter case.
+     * ignoring letter case. A column of a related model is written
+     * "relation:column", e.g. "booking.member:nama_member".
      */
     protected function search(QueryBuilder|EloquentBuilder $query, Request $request, array $columns): QueryBuilder|EloquentBuilder
     {
@@ -64,10 +65,16 @@ abstract class Controller
         }
 
         $like = '%' . mb_strtolower($term) . '%';
+        $matches = fn ($q, string $column) => $q->whereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
 
-        return $query->where(function ($q) use ($columns, $like) {
+        return $query->where(function ($q) use ($columns, $matches) {
             foreach ($columns as $column) {
-                $q->orWhereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
+                if (str_contains($column, ':')) {
+                    [$relation, $column] = explode(':', $column, 2);
+                    $q->orWhereHas($relation, fn ($related) => $matches($related, $column));
+                } else {
+                    $q->orWhere(fn ($own) => $matches($own, $column));
+                }
             }
         });
     }

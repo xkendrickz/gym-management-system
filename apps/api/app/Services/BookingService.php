@@ -2,7 +2,17 @@
 
 namespace App\Services;
 
+use App\Enums\ClassBookingStatus;
+use App\Enums\GymBookingStatus;
+use App\Enums\PaymentType;
+use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Models\BookingGym;
+use App\Models\BookingKelas;
+use App\Models\DepositKelas;
+use App\Models\JadwalHarian;
+use App\Models\Member;
+use App\Support\Struk;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,22 +22,6 @@ use Illuminate\Support\Str;
  */
 class BookingService
 {
-    // booking_gym.status
-    public const GYM_BOOKED = 0;
-
-    public const GYM_ATTENDED = 1;
-
-    public const GYM_CANCELLED = 2;
-
-    // booking_kelas.status
-    public const KELAS_BOOKED = 0;
-
-    public const KELAS_ATTENDED = 1;
-
-    public const KELAS_CANCELLED = 2;
-
-    public const KELAS_LIBUR = 3;
-
     public function __construct(private MembershipService $membership) {}
 
     /**
@@ -49,7 +43,7 @@ class BookingService
      * Book a gym slot inside one transaction that locks the member, so two
      * requests cannot both pass the capacity and once-a-day checks.
      */
-    public function bookGym(int $idMember, string $tanggal, string $slot): object
+    public function bookGym(int $idMember, string $tanggal, string $slot): BookingGym
     {
         $slotTime = $this->gymSlot($slot);
         if ($slotTime === null) {
@@ -66,15 +60,14 @@ class BookingService
         }
 
         return DB::transaction(function () use ($idMember, $date, $slotTime) {
-            $member = DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
+            $member = Member::lockForUpdate()->findOrFail($idMember);
 
             if (!$this->membership->isActiveOn($member, $date)) {
                 throw new BusinessRuleException('Member tidak aktif pada tanggal tersebut.');
             }
 
-            $active = fn () => DB::table('booking_gym')
-                ->where('tanggal', $date->toDateString())
-                ->where('status', '!=', self::GYM_CANCELLED);
+            $active = fn () => BookingGym::where('tanggal', $date->toDateString())
+                ->where('status', '!=', GymBookingStatus::Cancelled);
 
             if ($active()->where('id_member', $idMember)->exists()) {
                 throw new BusinessRuleException('Member sudah booking gym pada tanggal ini.');
@@ -82,19 +75,16 @@ class BookingService
 
             // Serialise bookings of this slot so two members cannot both take the last place
             $this->lockKey("gym|{$date->toDateString()}|{$slotTime}");
-            $taken = $active()->where('slot_waktu', $slotTime)->count();
-            if ($taken >= config('gym.gym.capacity')) {
+            if ($active()->where('slot_waktu', $slotTime)->count() >= config('gym.gym.capacity')) {
                 throw new BusinessRuleException('Slot gym ini sudah penuh.');
             }
 
-            $id = DB::table('booking_gym')->insertGetId([
+            return BookingGym::create([
                 'id_member'  => $idMember,
-                'tanggal'    => $date->toDateString(),
+                'tanggal'    => $date,
                 'slot_waktu' => $slotTime,
-                'status'     => self::GYM_BOOKED,
-            ], 'id_booking_gym');
-
-            return DB::table('booking_gym')->where('id_booking_gym', $id)->first();
+                'status'     => GymBookingStatus::Booked,
+            ])->refresh();
         });
     }
 
@@ -112,20 +102,20 @@ class BookingService
     /**
      * The gym slots of a day with how many places are taken (BR-11, BR-12).
      *
-     * @return array<int, array{slot_waktu:string, terisi:int, kapasitas:int, tersedia:bool}>
+     * @return list<array{slot_waktu: string, terisi: int, kapasitas: int, tersedia: bool}>
      */
     public function gymSlots(string $tanggal): array
     {
         $date = Carbon::parse($tanggal)->toDateString();
-        $taken = DB::table('booking_gym')
-            ->where('tanggal', $date)
-            ->where('status', '!=', self::GYM_CANCELLED)
+        $taken = BookingGym::where('tanggal', $date)
+            ->where('status', '!=', GymBookingStatus::Cancelled)
             ->groupBy('slot_waktu')
-            ->select('slot_waktu', DB::raw('COUNT(*) as terisi'))
+            ->selectRaw('slot_waktu, COUNT(*) as terisi')
+            ->toBase()
             ->pluck('terisi', 'slot_waktu');
         $capacity = (int) config('gym.gym.capacity');
 
-        return array_map(function (string $slot) use ($date, $taken, $capacity) {
+        return array_values(array_map(function (string $slot) use ($date, $taken, $capacity) {
             $terisi = (int) ($taken[$slot] ?? 0);
             $started = Carbon::parse("{$date} {$slot}")->lte(Carbon::now());
 
@@ -135,22 +125,19 @@ class BookingService
                 'kapasitas'  => $capacity,
                 'tersedia'   => !$started && $terisi < $capacity,
             ];
-        }, config('gym.gym.slots'));
+        }, config('gym.gym.slots')));
     }
 
     /**
      * Cancel a gym booking until H-1. The row stays with status cancelled.
      */
-    public function cancelGym(object $booking): void
+    public function cancelGym(BookingGym $booking): void
     {
-        if ((int) $booking->status !== self::GYM_BOOKED
-            || !Carbon::parse($booking->tanggal)->gt(Carbon::today())) {
+        if ($booking->status !== GymBookingStatus::Booked || !$booking->tanggal->gt(Carbon::today())) {
             throw new BusinessRuleException('Booking hanya bisa dibatalkan paling lambat H-1.');
         }
 
-        DB::table('booking_gym')
-            ->where('id_booking_gym', $booking->id_booking_gym)
-            ->update(['status' => self::GYM_CANCELLED]);
+        $booking->update(['status' => GymBookingStatus::Cancelled]);
     }
 
     /**
@@ -167,77 +154,66 @@ class BookingService
     /**
      * Book a class session and pay for it (DPPL 4.3). The session row is
      * locked, so bookings of one session are serialised and capacity holds.
-     *
-     * @return array{id_booking_kelas:int, no_booking:string, jenis:string}
      */
-    public function bookKelas(int $idMember, int $idJadwalHarian): array
+    public function bookKelas(int $idMember, int $idJadwalHarian): BookingKelas
     {
         return DB::transaction(function () use ($idMember, $idJadwalHarian) {
-            $member = DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->lockForUpdate()->first();
-            $session = app(ScheduleService::class)->find($idJadwalHarian);
+            $member = Member::lockForUpdate()->findOrFail($idMember);
+            $session = JadwalHarian::with('kelas')->lockForUpdate()->findOrFail($idJadwalHarian);
 
             if (!$this->membership->isActiveOn($member, $session->hari)) {
                 throw new BusinessRuleException('Member tidak aktif pada tanggal kelas.');
             }
-            if ((int) $session->status === ScheduleService::LIBUR) {
+            if ($session->status === SessionStatus::Libur) {
                 throw new BusinessRuleException('Kelas ini diliburkan.');
             }
-            if (ScheduleService::startsAt($session)->lte(Carbon::now())) {
+            if ($session->startsAt()->lte(Carbon::now())) {
                 throw new BusinessRuleException('Jadwal kelas sudah lewat.');
             }
-            $this->assertWithinHorizon(Carbon::parse($session->hari));
+            $this->assertWithinHorizon($session->hari);
 
-            $active = DB::table('booking_kelas')
-                ->where('id_jadwal_harian', $idJadwalHarian)
-                ->whereIn('status', [self::KELAS_BOOKED, self::KELAS_ATTENDED]);
+            $active = fn () => $session->bookings()->whereIn('status', ClassBookingStatus::holdingPlace());
 
-            if ((clone $active)->where('id_member', $idMember)->exists()) {
+            if ($active()->where('id_member', $idMember)->exists()) {
                 throw new BusinessRuleException('Member sudah booking kelas ini.', 409);
             }
-            if ($active->count() >= config('gym.kelas.capacity')) {
+            if ($active()->count() >= config('gym.kelas.capacity')) {
                 throw new BusinessRuleException('Kuota kelas sudah penuh.');
             }
 
             // A package for this class that is still valid on the session date,
             // the one that expires first
-            $paket = DB::table('deposit_paket')
+            $paket = DepositKelas::usable($session->hari->toDateString())
                 ->where('id_member', $idMember)
                 ->where('id_kelas', $session->id_kelas)
-                ->where('jumlah_deposit_paket', '>', 0)
-                ->where('berlaku_sampai', '>=', Carbon::parse($session->hari)->toDateString())
                 ->orderBy('berlaku_sampai')
                 ->lockForUpdate()
                 ->first();
 
             if ($paket) {
-                $jenis = 'paket';
+                $jenis = PaymentType::Paket;
                 $harga = 0;
-                DB::table('deposit_paket')->where('id_deposit_paket', $paket->id_deposit_paket)
-                    ->decrement('jumlah_deposit_paket');
-            } elseif ((float) $member->sisa_deposit_reguler >= (float) $session->tarif) {
-                $jenis = 'reguler';
-                $harga = $session->tarif;
-                DB::table('member')->where('id_member', $idMember)
-                    ->decrement('sisa_deposit_reguler', $harga);
+                $paket->decrement('jumlah_deposit_paket');
+            } elseif ($member->sisa_deposit_reguler >= $session->kelas->tarif) {
+                $jenis = PaymentType::Reguler;
+                $harga = $session->kelas->tarif;
+                $member->decrement('sisa_deposit_reguler', $harga);
             } else {
                 throw new BusinessRuleException('Deposit tidak mencukupi untuk kelas ini.');
             }
 
-            $id = DB::table('booking_kelas')->insertGetId([
+            $booking = BookingKelas::create([
                 'id_member'        => $idMember,
                 'id_jadwal_harian' => $idJadwalHarian,
                 'no_booking'       => 'tmp-' . Str::uuid(),
                 'jenis'            => $jenis,
                 'id_deposit_paket' => $paket?->id_deposit_paket,
                 'harga'            => $harga,
-                'status'           => self::KELAS_BOOKED,
-            ], 'id_booking_kelas');
+                'status'           => ClassBookingStatus::Booked,
+            ]);
+            $booking->update(['no_booking' => Struk::number($booking->id_booking_kelas)]);
 
-            $noBooking = Carbon::now()->format('y.m') . '.' . $id;
-            DB::table('booking_kelas')->where('id_booking_kelas', $id)->update(['no_booking' => $noBooking]);
-
-            return ['id_booking_kelas' => $id, 'no_booking' => $noBooking, 'jenis' => $jenis];
+            return $booking;
         });
     }
 
@@ -247,15 +223,14 @@ class BookingService
     public function cancelKelas(int $idBooking): void
     {
         DB::transaction(function () use ($idBooking) {
-            $booking = DB::table('booking_kelas')->where('id_booking_kelas', $idBooking)->lockForUpdate()->first();
-            $session = app(ScheduleService::class)->find($booking->id_jadwal_harian);
+            $booking = BookingKelas::lockForUpdate()->findOrFail($idBooking);
+            $session = JadwalHarian::findOrFail($booking->id_jadwal_harian);
 
-            if ((int) $booking->status !== self::KELAS_BOOKED
-                || !Carbon::parse($session->hari)->gt(Carbon::today())) {
+            if ($booking->status !== ClassBookingStatus::Booked || !$session->hari->gt(Carbon::today())) {
                 throw new BusinessRuleException('Booking hanya bisa dibatalkan paling lambat H-1.');
             }
 
-            $this->refundKelas($booking, $session, self::KELAS_CANCELLED);
+            $this->refundKelas($booking, $session, ClassBookingStatus::Cancelled);
         });
     }
 
@@ -263,24 +238,20 @@ class BookingService
      * Give back what a booking cost and mark it cancelled. Call inside a
      * transaction with the booking locked.
      */
-    public function refundKelas(object $booking, object $session, int $status): void
+    public function refundKelas(BookingKelas $booking, JadwalHarian $session, ClassBookingStatus $status): void
     {
-        if ($booking->jenis === 'paket') {
-            $idPaket = $booking->id_deposit_paket
+        if ($booking->jenis === PaymentType::Paket) {
+            $paket = $booking->paket
                 // Bookings made before id_deposit_paket existed: the latest package for the class
-                ?? DB::table('deposit_paket')
-                    ->where('id_member', $booking->id_member)
+                ?? DepositKelas::where('id_member', $booking->id_member)
                     ->where('id_kelas', $session->id_kelas)
                     ->orderByDesc('berlaku_sampai')
-                    ->value('id_deposit_paket');
-            if ($idPaket) {
-                DB::table('deposit_paket')->where('id_deposit_paket', $idPaket)->increment('jumlah_deposit_paket');
-            }
+                    ->first();
+            $paket?->increment('jumlah_deposit_paket');
         } else {
-            DB::table('member')->where('id_member', $booking->id_member)
-                ->increment('sisa_deposit_reguler', (float) $booking->harga);
+            Member::whereKey($booking->id_member)->increment('sisa_deposit_reguler', $booking->harga);
         }
 
-        DB::table('booking_kelas')->where('id_booking_kelas', $booking->id_booking_kelas)->update(['status' => $status]);
+        $booking->update(['status' => $status]);
     }
 }

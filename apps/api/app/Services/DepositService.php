@@ -3,8 +3,13 @@
 namespace App\Services;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\DepositKelas;
+use App\Models\DepositReguler;
+use App\Models\Kelas;
+use App\Models\Member;
 use App\Support\Struk;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,20 +30,17 @@ class DepositService
         return floor($amount / $rules['bonus_step']) * $rules['bonus_per_step'];
     }
 
-    /**
-     * @return array{id_deposit_reguler:int, no_struk:string}
-     */
-    public function topUp(int $idMember, ?int $idPegawai, float $amount): array
+    public function topUp(int $idMember, ?int $idPegawai, float $amount): DepositReguler
     {
         return DB::transaction(function () use ($idMember, $idPegawai, $amount) {
             // Read the balance under a lock so two top-ups cannot both use it
-            $member = DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
+            $member = Member::lockForUpdate()->findOrFail($idMember);
 
-            $before = (float) $member->sisa_deposit_reguler;
+            $before = $member->sisa_deposit_reguler;
             $bonus  = $this->bonus($before, $amount);
             $after  = $before + $amount + $bonus;
 
-            [$id, $noStruk] = Struk::insert('deposit_reguler', 'id_deposit_reguler', [
+            $deposit = Struk::create(DepositReguler::class, [
                 'id_member'             => $idMember,
                 'id_pegawai'            => $idPegawai,
                 'tanggal'               => Carbon::today()->toDateString(),
@@ -47,39 +49,31 @@ class DepositService
                 'total_deposit_reguler' => $after,
             ]);
 
-            DB::table('member')->where('id_member', $idMember)->update(['sisa_deposit_reguler' => $after]);
+            $member->update(['sisa_deposit_reguler' => $after]);
 
-            return ['id_deposit_reguler' => $id, 'no_struk' => $noStruk];
+            return $deposit;
         });
     }
 
     /**
      * Buy a class package. A member may hold one usable package per class:
      * a new one is allowed once the old one is used up or expired (BR-10).
-     *
-     * @return array{id_deposit_paket:int, no_struk:string}
      */
-    public function buyPaket(int $idMember, ?int $idPegawai, int $idKelas, int $sessionsPaid): array
+    public function buyPaket(int $idMember, ?int $idPegawai, int $idKelas, int $sessionsPaid): DepositKelas
     {
         return DB::transaction(function () use ($idMember, $idPegawai, $idKelas, $sessionsPaid) {
-            DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
+            Member::lockForUpdate()->findOrFail($idMember);
 
-            $today = Carbon::today();
-            $usable = DB::table('deposit_paket')
-                ->where('id_member', $idMember)
-                ->where('id_kelas', $idKelas)
-                ->where('jumlah_deposit_paket', '>', 0)
-                ->where('berlaku_sampai', '>=', $today->toDateString())
-                ->exists();
-
+            $usable = DepositKelas::usable()->where('id_member', $idMember)->where('id_kelas', $idKelas)->exists();
             if ($usable) {
                 throw new BusinessRuleException('Member masih memiliki deposit aktif untuk kelas ini.');
             }
 
-            $kelas = DB::table('kelas')->where('id_kelas', $idKelas)->first();
+            $kelas = Kelas::findOrFail($idKelas);
             $rules = config('gym.paket');
+            $today = Carbon::today();
 
-            [$id, $noStruk] = Struk::insert('deposit_paket', 'id_deposit_paket', [
+            return Struk::create(DepositKelas::class, [
                 'id_member'            => $idMember,
                 'id_pegawai'           => $idPegawai,
                 'id_kelas'             => $idKelas,
@@ -89,32 +83,23 @@ class DepositService
                 'jumlah_deposit_paket' => $rules['sessions'][$sessionsPaid],
                 'berlaku_sampai'       => $today->copy()
                     ->addMonthsNoOverflow($rules['valid_months'])
-                    ->addDays($rules['valid_days'])
-                    ->toDateString(),
+                    ->addDays($rules['valid_days']),
             ]);
-
-            return ['id_deposit_paket' => $id, 'no_struk' => $noStruk];
         });
     }
 
     /**
-     * Usable packages of a member on a date, one row per package, with the class name.
+     * Usable packages of a member on a date, the one that expires first first,
+     * with their class.
+     *
+     * @return Collection<int, DepositKelas>
      */
-    public function usablePakets(int $idMember, ?string $onDate = null)
+    public function usablePakets(int $idMember, ?string $onDate = null): Collection
     {
-        return DB::table('deposit_paket')
-            ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
-            ->where('deposit_paket.id_member', $idMember)
-            ->where('deposit_paket.jumlah_deposit_paket', '>', 0)
-            ->where('deposit_paket.berlaku_sampai', '>=', $onDate ?? Carbon::today()->toDateString())
-            ->orderBy('deposit_paket.berlaku_sampai')
-            ->select(
-                'deposit_paket.id_deposit_paket',
-                'deposit_paket.id_kelas',
-                'kelas.nama_kelas',
-                'deposit_paket.jumlah_deposit_paket',
-                'deposit_paket.berlaku_sampai'
-            )
+        return DepositKelas::usable($onDate)
+            ->with('kelas')
+            ->where('id_member', $idMember)
+            ->orderBy('berlaku_sampai')
             ->get();
     }
 }

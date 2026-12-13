@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DepositKelas;
+use App\Models\Member;
 use App\Services\MembershipService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Memberships and class packages that run out (FR-EXP).
@@ -26,45 +27,42 @@ class ExpiryController extends Controller
         $until = $today->copy()->addDays((int) $request->query('days', config('gym.expiring.days')))->toDateString();
         $since = $today->copy()->subDays((int) config('gym.expiring.lookback_days'))->toDateString();
 
-        $member = DB::table('member')
-            ->whereNull('deleted_at')
-            ->whereNotNull('masa_aktif')
-            ->whereBetween('masa_aktif', [$since, $until])
-            ->select('id_member', 'member_id', 'nama_member', 'telepon', 'masa_aktif', 'status')
+        $member = Member::whereBetween('masa_aktif', [$since, $until])
             ->orderBy('masa_aktif')
             ->get()
-            ->map(function ($row) use ($today) {
-                $row->status = (int) $row->status;
-                $row->sudah_berakhir = Carbon::parse($row->masa_aktif)->lt($today);
+            ->map(fn (Member $m) => [
+                'id_member'      => $m->id_member,
+                'member_id'      => $m->member_id,
+                'nama_member'    => $m->nama_member,
+                'telepon'        => $m->telepon,
+                'masa_aktif'     => $m->masa_aktif->toDateString(),
+                'status'         => $m->status,
+                'sudah_berakhir' => $m->masa_aktif->lt($today),
+            ]);
 
-                return $row;
-            });
-
-        $paket = DB::table('deposit_paket')
-            ->join('member', 'deposit_paket.id_member', '=', 'member.id_member')
-            ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
-            ->whereNull('member.deleted_at')
-            ->where('deposit_paket.jumlah_deposit_paket', '>', 0)
-            ->whereBetween('deposit_paket.berlaku_sampai', [$since, $until])
+        $paket = DepositKelas::with('member', 'kelas')
+            ->whereHas('member')
+            ->where('jumlah_deposit_paket', '>', 0)
+            ->whereBetween('berlaku_sampai', [$since, $until])
+            // Not when the member bought a newer package for the class
             ->whereNotExists(fn ($q) => $q->from('deposit_paket as newer')
                 ->whereColumn('newer.id_member', 'deposit_paket.id_member')
                 ->whereColumn('newer.id_kelas', 'deposit_paket.id_kelas')
                 ->whereColumn('newer.berlaku_sampai', '>', 'deposit_paket.berlaku_sampai'))
-            ->select('deposit_paket.id_deposit_paket', 'member.member_id', 'member.nama_member', 'member.telepon',
-                'kelas.nama_kelas', 'deposit_paket.jumlah_deposit_paket', 'deposit_paket.berlaku_sampai')
-            ->orderBy('deposit_paket.berlaku_sampai')
+            ->orderBy('berlaku_sampai')
             ->get()
-            ->map(function ($row) use ($today) {
-                $row->jumlah_deposit_paket = (int) $row->jumlah_deposit_paket;
-                $row->sudah_berakhir = Carbon::parse($row->berlaku_sampai)->lt($today);
+            ->map(fn (DepositKelas $p) => [
+                'id_deposit_paket'     => $p->id_deposit_paket,
+                'member_id'            => $p->member->member_id,
+                'nama_member'          => $p->member->nama_member,
+                'telepon'              => $p->member->telepon,
+                'nama_kelas'           => $p->kelas->nama_kelas,
+                'jumlah_deposit_paket' => $p->jumlah_deposit_paket,
+                'berlaku_sampai'       => $p->berlaku_sampai->toDateString(),
+                'sudah_berakhir'       => $p->berlaku_sampai->lt($today),
+            ]);
 
-                return $row;
-            });
-
-        return response()->json([
-            'message' => 'Masa aktif dan paket yang akan atau sudah berakhir',
-            'data'    => ['member' => $member, 'paket' => $paket],
-        ]);
+        return $this->ok(['member' => $member, 'paket' => $paket], 'Masa aktif dan paket yang akan atau sudah berakhir');
     }
 
     /**
@@ -75,9 +73,6 @@ class ExpiryController extends Controller
     {
         $count = $membership->expire();
 
-        return response()->json([
-            'message' => "{$count} member dinonaktifkan.",
-            'data'    => ['dinonaktifkan' => $count],
-        ]);
+        return $this->ok(['dinonaktifkan' => $count], "{$count} member dinonaktifkan.");
     }
 }

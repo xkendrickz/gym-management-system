@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\GymBookingStatus;
+use App\Http\Resources\BookingGymResource;
+use App\Models\BookingGym;
 use App\Models\Member;
 use App\Services\BookingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class BookingGymController extends Controller
 {
@@ -20,17 +23,14 @@ class BookingGymController extends Controller
         }
 
         $request->validate([
-            'id_member'  => 'required|exists:member,id_member,deleted_at,NULL',
+            'id_member'  => ['required', Rule::exists('member', 'id_member')->whereNull('deleted_at')],
             'tanggal'    => 'required|date_format:Y-m-d',
             'slot_waktu' => 'required|string',
         ]);
 
         $booking = $this->bookings->bookGym((int) $request->id_member, $request->tanggal, $request->slot_waktu);
 
-        return response([
-            'message' => 'Booking gym berhasil.',
-            'data'    => $booking,
-        ], 201);
+        return $this->ok(new BookingGymResource($booking), 'Booking gym berhasil.', 201);
     }
 
     /**
@@ -40,10 +40,7 @@ class BookingGymController extends Controller
     {
         $request->validate(['tanggal' => 'nullable|date_format:Y-m-d']);
 
-        return response()->json([
-            'message' => 'Slot Gym',
-            'data'    => $this->bookings->gymSlots($request->query('tanggal', Carbon::today()->toDateString())),
-        ]);
+        return $this->ok($this->bookings->gymSlots($request->query('tanggal', Carbon::today()->toDateString())), 'Slot Gym');
     }
 
     /**
@@ -53,17 +50,16 @@ class BookingGymController extends Controller
     {
         $this->abortUnlessSelf($request, $id_member);
 
-        $bookingGyms = DB::table('booking_gym')
-            ->where('id_member', $id_member)
-            ->where('status', BookingService::GYM_BOOKED)
+        $bookings = BookingGym::where('id_member', (int) $id_member)
+            ->where('status', GymBookingStatus::Booked)
             ->where('tanggal', '>=', Carbon::today()->toDateString())
             ->orderBy('tanggal')
             ->get();
 
-        return response([
-            'message' => $bookingGyms->isEmpty() ? 'Belum ada booking gym.' : 'Booking gym',
-            'data'    => $bookingGyms,
-        ], 200);
+        return $this->ok(
+            BookingGymResource::collection($bookings),
+            $bookings->isEmpty() ? 'Belum ada booking gym.' : 'Booking gym',
+        );
     }
 
     /**
@@ -71,16 +67,15 @@ class BookingGymController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $bookingGym = DB::table('booking_gym')->where('id_booking_gym', $id)->first();
-
-        if (is_null($bookingGym)) {
-            return response(['message' => 'Booking gym tidak ditemukan.', 'data' => null], 404);
+        $booking = BookingGym::find((int) $id);
+        if (!$booking) {
+            return response()->json(['message' => 'Booking gym tidak ditemukan.'], 404);
         }
-        $this->abortUnlessSelf($request, $bookingGym->id_member);
+        $this->abortUnlessSelf($request, $booking->id_member);
 
-        $this->bookings->cancelGym($bookingGym);
+        $this->bookings->cancelGym($booking);
 
-        return response(['message' => 'Booking gym dibatalkan.', 'data' => $bookingGym], 200);
+        return $this->ok(new BookingGymResource($booking), 'Booking gym dibatalkan.');
     }
 
     /**
@@ -90,18 +85,16 @@ class BookingGymController extends Controller
     {
         $this->abortUnlessSelf($request, $id_member);
 
-        $bookingGym = DB::table('booking_gym')
-            ->where('id_member', $id_member)
+        $booking = BookingGym::where('id_member', (int) $id_member)
             ->where('tanggal', $tanggal)
-            ->where('status', BookingService::GYM_BOOKED)
+            ->where('status', GymBookingStatus::Booked)
             ->first();
-
-        if (is_null($bookingGym)) {
-            return response(['message' => 'Booking gym tidak ditemukan.', 'data' => null], 404);
+        if (!$booking) {
+            return response()->json(['message' => 'Booking gym tidak ditemukan.'], 404);
         }
 
-        $this->bookings->cancelGym($bookingGym);
+        $this->bookings->cancelGym($booking);
 
-        return response(['message' => 'Booking gym dibatalkan.', 'data' => $bookingGym], 200);
+        return $this->ok(new BookingGymResource($booking), 'Booking gym dibatalkan.');
     }
 }

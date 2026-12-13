@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Class attendance, with the receipt values as they were when it was marked.
+ */
 class PresensiKelas extends Model
 {
     use HasFactory;
@@ -15,13 +20,8 @@ class PresensiKelas extends Model
 
     public $timestamps = false;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_presensi_kelas',
         'id_booking_kelas',
         'no_struk',
         'tanggal',
@@ -30,4 +30,20 @@ class PresensiKelas extends Model
         'sisa_paket',
         'berlaku_sampai',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'harga'                => 'float',
+            'sisa_deposit_reguler' => 'float',
+            'sisa_paket'           => 'integer',
+            'berlaku_sampai'       => DateOnly::class,
+        ];
+    }
+
+    /** @return BelongsTo<BookingKelas, $this> */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(BookingKelas::class, 'id_booking_kelas');
+    }
 }

@@ -2,8 +2,17 @@
 
 namespace App\Services;
 
+use App\Enums\ClassBookingStatus;
+use App\Enums\GymBookingStatus;
+use App\Enums\PaymentType;
+use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Models\BookingGym;
+use App\Models\BookingKelas;
+use App\Models\PresensiGym;
 use App\Models\PresensiInstruktur;
+use App\Models\PresensiKelas;
+use App\Support\Struk;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -18,40 +27,31 @@ class AttendanceService
 
     /**
      * The kasir checks a member in, once, on the booking date (FR-ATT-01).
-     *
-     * @return array{id_presensi_gym:int, no_struk:string, tanggal:string}
      */
-    public function checkInGym(int $idBooking, ?int $idPegawai): array
+    public function checkInGym(int $idBooking, ?int $idPegawai): PresensiGym
     {
         return DB::transaction(function () use ($idBooking, $idPegawai) {
-            $booking = DB::table('booking_gym')->where('id_booking_gym', $idBooking)->lockForUpdate()->first();
+            $booking = BookingGym::lockForUpdate()->find($idBooking)
+                ?? throw new BusinessRuleException('Booking tidak ditemukan.', 404);
 
-            if (!$booking) {
-                throw new BusinessRuleException('Booking tidak ditemukan.', 404);
-            }
-            if ((int) $booking->status === BookingService::GYM_ATTENDED) {
+            if ($booking->status === GymBookingStatus::Attended) {
                 throw new BusinessRuleException('Member sudah presensi untuk booking ini.', 409);
             }
-            if ((int) $booking->status === BookingService::GYM_CANCELLED) {
+            if ($booking->status === GymBookingStatus::Cancelled) {
                 throw new BusinessRuleException('Booking ini sudah dibatalkan.');
             }
-            if (Carbon::parse($booking->tanggal)->toDateString() !== Carbon::today()->toDateString()) {
+            if (!$booking->tanggal->isSameDay(Carbon::today())) {
                 throw new BusinessRuleException('Presensi hanya bisa dicatat pada tanggal booking.');
             }
 
-            DB::table('booking_gym')->where('id_booking_gym', $idBooking)->update(['status' => BookingService::GYM_ATTENDED]);
+            $booking->update(['status' => GymBookingStatus::Attended]);
 
-            $now = Carbon::now();
-            $noStruk = $now->format('y.m') . '.' . $idBooking;
-
-            $id = DB::table('presensi_gym')->insertGetId([
+            return PresensiGym::create([
                 'id_booking_gym' => $idBooking,
-                'no_struk'       => $noStruk,
-                'tanggal'        => $now->format('Y-m-d H:i:s'),
+                'no_struk'       => Struk::number($idBooking),
+                'tanggal'        => Carbon::now()->format('Y-m-d H:i:s'),
                 'id_pegawai'     => $idPegawai,
-            ], 'id_presensi_gym');
-
-            return ['id_presensi_gym' => $id, 'no_struk' => $noStruk, 'tanggal' => $now->format('Y-m-d H:i:s')];
+            ]);
         });
     }
 
@@ -61,49 +61,37 @@ class AttendanceService
      *
      * @param  int|null  $idInstruktur  the caller when an instructor; null skips the teacher check
      */
-    public function markKelas(int $idBooking, ?int $idInstruktur): int
+    public function markKelas(int $idBooking, ?int $idInstruktur): PresensiKelas
     {
         return DB::transaction(function () use ($idBooking, $idInstruktur) {
-            $booking = DB::table('booking_kelas')->where('id_booking_kelas', $idBooking)->lockForUpdate()->first();
+            $booking = BookingKelas::with('member', 'paket')->lockForUpdate()->find($idBooking)
+                ?? throw new BusinessRuleException('Booking tidak ditemukan.', 404);
 
-            if (!$booking) {
-                throw new BusinessRuleException('Booking tidak ditemukan.', 404);
-            }
-
-            $session = $this->schedule->find((int) $booking->id_jadwal_harian);
-            if ($idInstruktur !== null && ScheduleService::teacher($session) !== $idInstruktur) {
+            $session = $this->schedule->lock((int) $booking->id_jadwal_harian);
+            if ($idInstruktur !== null && $session->teacherId() !== $idInstruktur) {
                 throw new BusinessRuleException('Anda bukan instruktur kelas ini.', 403);
             }
-            if ((int) $booking->status === BookingService::KELAS_ATTENDED) {
+            if ($booking->status === ClassBookingStatus::Attended) {
                 throw new BusinessRuleException('Member sudah presensi untuk kelas ini.', 409);
             }
-            if ((int) $booking->status !== BookingService::KELAS_BOOKED) {
+            if ($booking->status !== ClassBookingStatus::Booked) {
                 throw new BusinessRuleException('Booking ini sudah dibatalkan.');
             }
-            if (Carbon::parse($session->hari)->toDateString() !== Carbon::today()->toDateString()) {
+            if (!$session->isToday()) {
                 throw new BusinessRuleException('Presensi hanya bisa dicatat pada hari kelas.');
             }
 
-            DB::table('booking_kelas')
-                ->where('id_booking_kelas', $idBooking)
-                ->update(['status' => BookingService::KELAS_ATTENDED]);
+            $booking->update(['status' => ClassBookingStatus::Attended]);
 
-            $paket = $booking->id_deposit_paket
-                ? DB::table('deposit_paket')->where('id_deposit_paket', $booking->id_deposit_paket)->first()
-                : null;
-            $now = Carbon::now();
-
-            return DB::table('presensi_kelas')->insertGetId([
+            return PresensiKelas::create([
                 'id_booking_kelas'     => $idBooking,
-                'no_struk'             => $now->format('y.m') . '.' . $idBooking,
-                'tanggal'              => $now->format('Y-m-d H:i:s'),
+                'no_struk'             => Struk::number($idBooking),
+                'tanggal'              => Carbon::now()->format('Y-m-d H:i:s'),
                 'harga'                => $booking->harga,
-                'sisa_deposit_reguler' => $booking->jenis === 'reguler'
-                    ? DB::table('member')->where('id_member', $booking->id_member)->value('sisa_deposit_reguler')
-                    : null,
-                'sisa_paket'           => $paket?->jumlah_deposit_paket,
-                'berlaku_sampai'       => $paket?->berlaku_sampai,
-            ], 'id_presensi_kelas');
+                'sisa_deposit_reguler' => $booking->jenis === PaymentType::Reguler ? $booking->member->sisa_deposit_reguler : null,
+                'sisa_paket'           => $booking->paket?->jumlah_deposit_paket,
+                'berlaku_sampai'       => $booking->paket?->berlaku_sampai,
+            ]);
         });
     }
 
@@ -118,27 +106,26 @@ class AttendanceService
     public function recordInstruktur(int $idJadwalHarian, string $mulai, string $selesai): PresensiInstruktur
     {
         return DB::transaction(function () use ($idJadwalHarian, $mulai, $selesai) {
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->lockForUpdate()->first();
-            $session = $this->schedule->find($idJadwalHarian);
+            $session = $this->schedule->lock($idJadwalHarian);
 
-            if ((int) $session->status === ScheduleService::LIBUR) {
+            if ($session->status === SessionStatus::Libur) {
                 throw new BusinessRuleException('Kelas ini diliburkan.');
             }
-            if (Carbon::parse($session->hari)->toDateString() !== Carbon::today()->toDateString()) {
+            if (!$session->isToday()) {
                 throw new BusinessRuleException('Presensi instruktur hanya bisa dicatat pada hari kelas.');
             }
-            if (DB::table('presensi_instruktur')->where('id_jadwal_harian', $idJadwalHarian)->exists()) {
+            if ($session->presensiInstruktur()->exists()) {
                 throw new BusinessRuleException('Presensi instruktur untuk jadwal ini sudah dicatat.', 409);
             }
 
             // The columns are timestamps, so anchor the H:i times to the class date
-            $tanggal = Carbon::parse($session->hari)->toDateString();
+            $tanggal = $session->hari->toDateString();
             $mulaiAt = Carbon::parse("{$tanggal} {$mulai}");
-            $jadwalJam = ScheduleService::startsAt($session);
+            $jadwalJam = $session->startsAt();
 
             return PresensiInstruktur::create([
                 'id_jadwal_harian' => $idJadwalHarian,
-                'id_instruktur'    => ScheduleService::teacher($session),
+                'id_instruktur'    => $session->teacherId(),
                 'mulai_kelas'      => $mulaiAt,
                 'selesai_kelas'    => Carbon::parse("{$tanggal} {$selesai}"),
                 'terlambat_menit'  => $mulaiAt->greaterThan($jadwalJam) ? (int) $jadwalJam->diffInMinutes($mulaiAt) : 0,

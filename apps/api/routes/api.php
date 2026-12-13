@@ -46,15 +46,15 @@ Route::name('api.')->group(function () {
             Route::get('instruktur', [InstrukturController::class, 'index'])->name('instruktur.index');
             Route::get('instruktur/{instruktur}', [InstrukturController::class, 'show'])->name('instruktur.show');
             Route::get('kelas', [KelasController::class, 'index'])->name('kelas.index');
-            Route::get('kelas/{kela}', [KelasController::class, 'show'])->name('kelas.show');
-            Route::get('profilePegawai/{id}', [PegawaiController::class, 'profilePegawai'])->name('profilePegawai');
+            Route::get('kelas/{kelas}', [KelasController::class, 'show'])->name('kelas.show');
+            Route::get('profilePegawai/{pegawai}', [PegawaiController::class, 'profilePegawai'])->name('profilePegawai');
         });
 
         // ── Admin ──
         Route::middleware('role:admin')->group(function () {
             Route::apiResource('pegawai', PegawaiController::class);
             Route::apiResource('instruktur', InstrukturController::class)->only(['store', 'update', 'destroy']);
-            Route::apiResource('kelas', KelasController::class)->only(['store', 'update', 'destroy']);
+            Route::apiResource('kelas', KelasController::class)->only(['store', 'update', 'destroy'])->parameters(['kelas' => 'kelas']);
         });
 
         // ── Manajer Operasional ──
