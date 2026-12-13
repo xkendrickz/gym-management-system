@@ -22,7 +22,9 @@ class MemberController extends Controller
     {
         $query = $this->search(Member::query(), $request, ['member_id', 'nama_member', 'username', 'email', 'telepon']);
 
-        return $this->paginated($query->orderByDesc('id_member'), $request, fn (Member $m) => new MemberResource($m));
+        $page = $this->paginate($query->orderByDesc('id_member'), $request);
+
+        return $this->page(MemberResource::collection($page->items()), $page);
     }
 
     public function show(Member $member)

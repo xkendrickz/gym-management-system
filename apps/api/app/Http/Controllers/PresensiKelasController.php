@@ -35,7 +35,9 @@ class PresensiKelasController extends Controller
             'booking.jadwalHarian.pengganti:nama_instruktur',
         ]);
 
-        return $this->paginated($query, $request, fn (PresensiKelas $p) => new PresensiKelasResource($p), 'Data Presensi Kelas Berhasil Ditampilkan!');
+        $page = $this->paginate($query, $request);
+
+        return $this->page(PresensiKelasResource::collection($page->items()), $page, 'Data Presensi Kelas Berhasil Ditampilkan!');
     }
 
     /**

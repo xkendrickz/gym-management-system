@@ -115,17 +115,20 @@ class BookingService
             ->pluck('terisi', 'slot_waktu');
         $capacity = (int) config('gym.gym.capacity');
 
-        return array_values(array_map(function (string $slot) use ($date, $taken, $capacity) {
+        $slots = [];
+        foreach (config('gym.gym.slots') as $slot) {
             $terisi = (int) ($taken[$slot] ?? 0);
             $started = Carbon::parse("{$date} {$slot}")->lte(Carbon::now());
 
-            return [
-                'slot_waktu' => $slot,
+            $slots[] = [
+                'slot_waktu' => (string) $slot,
                 'terisi'     => $terisi,
                 'kapasitas'  => $capacity,
                 'tersedia'   => !$started && $terisi < $capacity,
             ];
-        }, config('gym.gym.slots')));
+        }
+
+        return $slots;
     }
 
     /**

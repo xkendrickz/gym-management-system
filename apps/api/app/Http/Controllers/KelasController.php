@@ -13,7 +13,9 @@ class KelasController extends Controller
     {
         $query = $this->search(Kelas::orderBy('nama_kelas'), $request, ['nama_kelas']);
 
-        return $this->paginated($query, $request, fn (Kelas $k) => new KelasResource($k));
+        $page = $this->paginate($query, $request);
+
+        return $this->page(KelasResource::collection($page->items()), $page);
     }
 
     public function store(KelasRequest $request)

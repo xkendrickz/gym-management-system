@@ -29,7 +29,9 @@ class PresensiGymController extends Controller
             ->orderBy('member.nama_member')
             ->orderBy('booking_gym.id_booking_gym');
 
-        return $this->paginated($query, $request, fn (BookingGym $b) => new PresensiGymResource($b), 'Data Presensi Gym Berhasil Ditampilkan!');
+        $page = $this->paginate($query, $request);
+
+        return $this->page(PresensiGymResource::collection($page->items()), $page, 'Data Presensi Gym Berhasil Ditampilkan!');
     }
 
     /**

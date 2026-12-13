@@ -6,6 +6,7 @@ use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,19 +33,25 @@ abstract class Controller
 
     /**
      * One page of a list (NFR-PRF-01): ?page= from 1 and ?per_page= up to
-     * 100, 50 by default. meta gives page, per_page, total and last_page.
+     * 100, 50 by default.
      */
-    protected function paginated(QueryBuilder|EloquentBuilder $query, Request $request, ?callable $map = null, string $message = 'OK'): JsonResponse
+    protected function paginate(QueryBuilder|EloquentBuilder $query, Request $request): LengthAwarePaginator
     {
         $request->validate([
             'page'     => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:' . self::MAX_PER_PAGE,
         ]);
 
-        $page = $query->paginate((int) $request->query('per_page', self::PER_PAGE));
-        $items = collect($page->items());
+        return $query->paginate((int) $request->query('per_page', self::PER_PAGE));
+    }
 
-        return $this->ok($map ? $items->map($map)->values() : $items->values(), $message, 200, [
+    /**
+     * Answer one page: the rows as data, and page, per_page, total and
+     * last_page as meta.
+     */
+    protected function page(mixed $data, LengthAwarePaginator $page, string $message = 'OK'): JsonResponse
+    {
+        return $this->ok($data, $message, 200, [
             'page'      => $page->currentPage(),
             'per_page'  => $page->perPage(),
             'total'     => $page->total(),

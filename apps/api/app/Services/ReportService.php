@@ -66,7 +66,6 @@ class ReportService
     public function revenue(int $tahun): array
     {
         $monthlyData = [];
-        $totalTahunan = 0;
 
         for ($month = 1; $month <= 12; $month++) {
             [$from, $to] = $this->range($tahun, $month);
@@ -77,7 +76,6 @@ class ReportService
 
             $totalDeposit = $totalDepositPaket + $totalDepositReguler;
             $totalBulanan = $totalAktivasi + $totalDeposit;
-            $totalTahunan += $totalBulanan;
 
             $monthlyData[] = [
                 'bulan' => $month,
@@ -91,7 +89,7 @@ class ReportService
         return [
             'data' => $monthlyData,
             'meta' => [
-                'total_tahunan' => $totalTahunan,
+                'total_tahunan' => (float) array_sum(array_column($monthlyData, 'total_bulanan')),
                 'tahun' => $tahun,
                 'tanggal' => $this->tanggalCetak(),
             ],

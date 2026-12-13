@@ -29,7 +29,9 @@ class JadwalUmumController extends Controller
             ->orderBy('jam')
             ->orderBy('id_jadwal_umum');
 
-        return $this->paginated($query, $request, fn (JadwalUmum $j) => new JadwalUmumResource($j));
+        $page = $this->paginate($query, $request);
+
+        return $this->page(JadwalUmumResource::collection($page->items()), $page);
     }
 
     /**

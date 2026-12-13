@@ -15,7 +15,9 @@ class InstrukturController extends Controller
     {
         $query = $this->search(Instruktur::orderBy('nama_instruktur'), $request, ['nama_instruktur', 'username']);
 
-        return $this->paginated($query, $request, fn (Instruktur $i) => new InstrukturResource($i), 'List Data Instruktur');
+        $page = $this->paginate($query, $request);
+
+        return $this->page(InstrukturResource::collection($page->items()), $page, 'List Data Instruktur');
     }
 
     public function store(InstrukturRequest $request)

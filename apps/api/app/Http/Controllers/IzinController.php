@@ -31,7 +31,9 @@ class IzinController extends Controller
             ->orderByDesc('tanggal_izin')
             ->orderByDesc('id_izin');
 
-        return $this->paginated($izin, $request, fn (Izin $i) => new IzinResource($i));
+        $page = $this->paginate($izin, $request);
+
+        return $this->page(IzinResource::collection($page->items()), $page);
     }
 
     /**

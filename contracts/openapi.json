@@ -713,7 +713,29 @@
                                         },
                                         "data": {
                                             "type": "array",
-                                            "items": {}
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "slot_waktu": {
+                                                        "type": "string"
+                                                    },
+                                                    "terisi": {
+                                                        "type": "integer"
+                                                    },
+                                                    "kapasitas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tersedia": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "slot_waktu",
+                                                    "terisi",
+                                                    "kapasitas",
+                                                    "tersedia"
+                                                ]
+                                            }
                                         },
                                         "meta": {
                                             "type": "null"
@@ -1599,7 +1621,48 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "type": "object",
+                                                "properties": {
+                                                    "nama_kelas": {
+                                                        "type": "string"
+                                                    },
+                                                    "hari": {
+                                                        "type": "string"
+                                                    },
+                                                    "mulai_kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "selesai_kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "terlambat_menit": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "izin": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The approved leave reason, on a row for leave instead of a taught session"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "nama_kelas",
+                                                    "hari",
+                                                    "mulai_kelas",
+                                                    "selesai_kelas",
+                                                    "terlambat_menit",
+                                                    "izin"
+                                                ]
                                             }
                                         },
                                         "meta": {
@@ -1672,7 +1735,37 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "type": "object",
+                                                "properties": {
+                                                    "nama_aktivitas": {
+                                                        "type": "string",
+                                                        "description": "Gym or Kelas"
+                                                    },
+                                                    "tanggal": {
+                                                        "type": "string"
+                                                    },
+                                                    "jenis": {
+                                                        "type": "string",
+                                                        "description": "The gym slot, or how a class was paid (paket or reguler)"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "description": "Hadir, Tidak Hadir, Dibatalkan or Kelas Libur"
+                                                    },
+                                                    "kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "nama_aktivitas",
+                                                    "tanggal",
+                                                    "jenis",
+                                                    "status",
+                                                    "kelas"
+                                                ]
                                             }
                                         },
                                         "meta": {
@@ -1745,7 +1838,48 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "type": "object",
+                                                "properties": {
+                                                    "nama_aktivitas": {
+                                                        "type": "string",
+                                                        "description": "Aktivasi, Deposit Paket or Deposit Reguler"
+                                                    },
+                                                    "no_struk": {
+                                                        "type": "string"
+                                                    },
+                                                    "tanggal": {
+                                                        "type": "string"
+                                                    },
+                                                    "nominal": {
+                                                        "type": "number"
+                                                    },
+                                                    "sesi": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ],
+                                                        "description": "Sessions bought, for a package"
+                                                    },
+                                                    "kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "harga": {
+                                                        "type": "string",
+                                                        "description": "Display text, e.g. \"Rp 3.000.000\" or \"5 sesi (Rp 500.000)\""
+                                                    }
+                                                },
+                                                "required": [
+                                                    "nama_aktivitas",
+                                                    "no_struk",
+                                                    "tanggal",
+                                                    "nominal",
+                                                    "sesi",
+                                                    "kelas",
+                                                    "harga"
+                                                ]
                                             }
                                         },
                                         "meta": {
@@ -1808,7 +1942,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/InstrukturResource"
                                             }
                                         },
                                         "meta": {
@@ -2196,7 +2330,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/IzinResource"
                                             }
                                         },
                                         "meta": {
@@ -2837,7 +2971,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/JadwalUmumResource"
                                             }
                                         },
                                         "meta": {
@@ -3143,7 +3277,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/KelasResource"
                                             }
                                         },
                                         "meta": {
@@ -3985,8 +4119,7 @@
                                             "type": "object",
                                             "properties": {
                                                 "total_tahunan": {
-                                                    "type": "integer",
-                                                    "const": 0
+                                                    "type": "number"
                                                 },
                                                 "tahun": {
                                                     "type": "integer"
@@ -4101,7 +4234,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/MemberResource"
                                             }
                                         },
                                         "meta": {
@@ -4582,7 +4715,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/PegawaiResource"
                                             }
                                         },
                                         "meta": {
@@ -4881,7 +5014,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/PresensiGymResource"
                                             }
                                         },
                                         "meta": {
@@ -5281,7 +5414,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "type": "string"
+                                                "$ref": "#/components/schemas/PresensiKelasResource"
                                             }
                                         },
                                         "meta": {
@@ -6465,6 +6598,56 @@
                 ],
                 "title": "PesertaKelasResource"
             },
+            "PresensiGymResource": {
+                "type": "object",
+                "properties": {
+                    "id_booking_gym": {
+                        "type": "integer"
+                    },
+                    "member_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string"
+                    },
+                    "slot_waktu": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "0 booked, 1 checked in",
+                        "$ref": "#/components/schemas/GymBookingStatus"
+                    },
+                    "id_presensi_gym": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "no_struk": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id_booking_gym",
+                    "member_id",
+                    "nama_member",
+                    "tanggal",
+                    "slot_waktu",
+                    "status",
+                    "id_presensi_gym",
+                    "no_struk"
+                ],
+                "title": "PresensiGymResource"
+            },
             "PresensiInstruktur": {
                 "type": "object",
                 "properties": {
@@ -6505,6 +6688,60 @@
                     "terlambat_menit"
                 ],
                 "title": "PresensiInstruktur"
+            },
+            "PresensiKelasResource": {
+                "type": "object",
+                "properties": {
+                    "id_presensi_kelas": {
+                        "type": "integer"
+                    },
+                    "no_struk": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string"
+                    },
+                    "jenis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/PaymentType"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ClassBookingStatus"
+                    },
+                    "hari": {
+                        "type": "string"
+                    },
+                    "nama_kelas": {
+                        "type": "string"
+                    },
+                    "nama_instruktur": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id_presensi_kelas",
+                    "no_struk",
+                    "tanggal",
+                    "jenis",
+                    "status",
+                    "hari",
+                    "nama_kelas",
+                    "nama_instruktur",
+                    "nama_member"
+                ],
+                "title": "PresensiKelasResource"
             },
             "SessionStatus": {
                 "type": "integer",

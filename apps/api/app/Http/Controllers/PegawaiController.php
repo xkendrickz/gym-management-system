@@ -15,11 +15,9 @@ class PegawaiController extends Controller
     {
         $query = Pegawai::orderBy('id_role')->orderBy('nama_pegawai');
 
-        return $this->paginated(
-            $this->search($query, $request, ['nama_pegawai', 'username']),
-            $request,
-            fn (Pegawai $p) => new PegawaiResource($p),
-        );
+        $page = $this->paginate($this->search($query, $request, ['nama_pegawai', 'username']), $request);
+
+        return $this->page(PegawaiResource::collection($page->items()), $page);
     }
 
     public function store(PegawaiRequest $request)
