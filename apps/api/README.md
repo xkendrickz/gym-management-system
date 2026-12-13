@@ -73,6 +73,21 @@ php artisan migrate
 php artisan serve
 ```
 
+Name a new migration with today's date (`php artisan make:migration` does
+this). `MigrationsTest` fails on a file dated in the future, because it would
+run in a different order on a database that already ran it.
+
+Four migrations were renamed from `2026_12_13_*`/`2026_12_14_*` to
+`2026_12_12_000002`..`000005`. A local database that ran them under the old
+names needs its `migrations` table updated once:
+
+```sql
+UPDATE migrations SET migration = '2026_12_12_000002_add_member_masa_aktif' WHERE migration = '2026_12_13_000001_add_member_masa_aktif';
+UPDATE migrations SET migration = '2026_12_12_000003_add_session_status_and_booking_payment' WHERE migration = '2026_12_13_000002_add_session_status_and_booking_payment';
+UPDATE migrations SET migration = '2026_12_12_000004_keep_history_and_snapshot_receipts' WHERE migration = '2026_12_13_000003_keep_history_and_snapshot_receipts';
+UPDATE migrations SET migration = '2026_12_12_000005_copy_session_details_and_add_checks' WHERE migration = '2026_12_14_000001_copy_session_details_and_add_checks';
+```
+
 API runs at `http://localhost:8000`
 
 ## Accounts
