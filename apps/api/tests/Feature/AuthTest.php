@@ -236,4 +236,46 @@ class AuthTest extends TestCase
         $this->assertSame('Asia/Jakarta', config('app.timezone'));
         $this->assertSame('Asia/Jakarta', now()->tzName);
     }
+
+    // NFR-SEC-04: a per-IP limit slows one password tried on many usernames
+    #[Group('NFR-SEC-04')]
+    public function test_login_is_locked_per_ip_across_usernames()
+    {
+        $this->makePegawai(1);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->postJson('/api/loginWeb', ['username' => "user{$i}", 'password' => 'guess'])
+                ->assertStatus(401);
+        }
+
+        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertStatus(429);
+    }
+
+    #[Group('FR-AUT-01')]
+    public function test_username_matches_without_regard_to_case()
+    {
+        $this->makePegawai(1);
+
+        $this->postJson('/api/loginWeb', ['username' => 'TestUser', 'password' => 'password123'])
+            ->assertOk();
+    }
+
+    // The web app signs in every account type and names its role
+    #[Group('FR-AUT-01')]
+    public function test_one_login_names_the_role_of_each_account_type()
+    {
+        $this->makePegawai(3);
+        Member::factory()->create(['username' => 'm1', 'password' => Hash::make('password123')]);
+        Instruktur::factory()->create(['username' => 'i1', 'password' => Hash::make('password123')]);
+
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])
+            ->assertOk()->assertJsonPath('data.role', 'kasir')->assertJsonPath('data.userType', 'pegawai');
+        $this->postJson('/api/login', ['username' => 'm1', 'password' => 'password123'])
+            ->assertOk()->assertJsonPath('data.role', 'member');
+        $this->postJson('/api/login', ['username' => 'i1', 'password' => 'password123'])
+            ->assertOk()->assertJsonPath('data.role', 'instruktur');
+        $this->postJson('/api/login', ['username' => 'm1', 'password' => 'wrong'])
+            ->assertStatus(401);
+    }
 }

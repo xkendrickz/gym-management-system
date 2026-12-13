@@ -47,10 +47,10 @@ class WebRoutesTest extends TestCase
     }
 
     #[Group('NFR-SEC-01')]
-    public function test_every_app_route_except_login_and_guest_schedule_requires_a_token()
+    public function test_every_app_route_except_logins_and_guest_schedule_requires_a_token()
     {
-        // The two logins, and the weekly schedule shown on the app's guest screen
-        $public = ['api/loginAndroid', 'api/loginWeb', 'api/jadwalPublik'];
+        // The logins, and the weekly schedule shown on the app's guest screen
+        $public = ['api/login', 'api/loginAndroid', 'api/loginWeb', 'api/jadwalPublik'];
 
         $open = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\'))

@@ -12,6 +12,15 @@ use App\Models\Pegawai;
 
 class AuthController extends Controller
 {
+    // Usernames are unique across the three tables (UsernameAvailable)
+    private const ACCOUNTS = [
+        'member'     => Member::class,
+        'instruktur' => Instruktur::class,
+        'pegawai'    => Pegawai::class,
+    ];
+
+    private const PEGAWAI_ROLES = [1 => 'admin', 2 => 'mo', 3 => 'kasir'];
+
     public function loginAndroid(Request $request)
     {
         $request->validate([
@@ -23,14 +32,8 @@ class AuthController extends Controller
             return $locked;
         }
 
-        $accounts = [
-            'member'     => Member::class,
-            'instruktur' => Instruktur::class,
-            'pegawai'    => Pegawai::class,
-        ];
-
-        foreach ($accounts as $userType => $model) {
-            $user = $model::where('username', $request->username)->first();
+        foreach (self::ACCOUNTS as $userType => $model) {
+            $user = $this->findByUsername($model, $request->username);
             if ($user && Hash::check($request->password, $user->password)) {
                 // The app's staff screens are for the MO (and admin); the kasir works on the web
                 if ($user instanceof Pegawai && (int) $user->id_role === 3) {
@@ -38,6 +41,32 @@ class AuthController extends Controller
                     return response()->json(['message' => 'Kasir menggunakan portal web, bukan aplikasi.'], 403);
                 }
                 return $this->loggedIn($request, $user, $userType, 'mobile');
+            }
+        }
+
+        return $this->failed($request);
+    }
+
+    /**
+     * One sign-in for the web app: staff get the staff portal, members and
+     * instructors the member/instructor screens. `role` tells the app which:
+     * admin, mo, kasir, member or instruktur.
+     */
+    public function login(Request $request)
+    {
+        $request->validate([
+            'username' => 'required|string',
+            'password' => 'required|string',
+        ]);
+
+        if ($locked = $this->lockedOut($request)) {
+            return $locked;
+        }
+
+        foreach (self::ACCOUNTS as $userType => $model) {
+            $user = $this->findByUsername($model, $request->username);
+            if ($user && Hash::check($request->password, $user->password)) {
+                return $this->loggedIn($request, $user, $userType, $user instanceof Pegawai ? 'web' : 'mobile');
             }
         }
 
@@ -55,7 +84,7 @@ class AuthController extends Controller
             return $locked;
         }
 
-        $pegawai = Pegawai::where('username', $request->username)->first();
+        $pegawai = $this->findByUsername(Pegawai::class, $request->username);
         if (!$pegawai || !Hash::check($request->password, $pegawai->password)) {
             return $this->failed($request);
         }
@@ -70,6 +99,17 @@ class AuthController extends Controller
     }
 
     /**
+     * Usernames match without regard to case, like the uniqueness rule, so
+     * "Admin" signs in as "admin" on Postgres too.
+     *
+     * @param class-string<Model> $model
+     */
+    private function findByUsername(string $model, string $username): ?Model
+    {
+        return $model::whereRaw('LOWER(username) = ?', [mb_strtolower($username)])->first();
+    }
+
+    /**
      * Failed logins are counted per username and IP (NFR-SEC-04).
      */
     private function throttleKey(Request $request): string
@@ -77,22 +117,37 @@ class AuthController extends Controller
         return 'login|' . mb_strtolower((string) $request->input('username')) . '|' . $request->ip();
     }
 
+    /**
+     * And per IP alone, so trying one password on many usernames is slowed too.
+     */
+    private function ipThrottleKey(Request $request): string
+    {
+        return 'login-ip|' . $request->ip();
+    }
+
     private function lockedOut(Request $request)
     {
-        $key = $this->throttleKey($request);
-        if (!RateLimiter::tooManyAttempts($key, config('gym.auth.max_login_attempts'))) {
-            return null;
+        $limits = [
+            $this->throttleKey($request)   => config('gym.auth.max_login_attempts'),
+            $this->ipThrottleKey($request) => config('gym.auth.max_login_attempts_per_ip'),
+        ];
+
+        foreach ($limits as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                $seconds = RateLimiter::availableIn($key);
+                return response()->json([
+                    'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+                ], 429)->header('Retry-After', $seconds);
+            }
         }
 
-        $seconds = RateLimiter::availableIn($key);
-        return response()->json([
-            'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
-        ], 429)->header('Retry-After', $seconds);
+        return null;
     }
 
     private function failed(Request $request)
     {
         RateLimiter::hit($this->throttleKey($request), config('gym.auth.login_decay_seconds'));
+        RateLimiter::hit($this->ipThrottleKey($request), config('gym.auth.login_decay_seconds'));
         return response()->json(['message' => 'Username atau password salah.'], 401);
     }
 
@@ -110,6 +165,7 @@ class AuthController extends Controller
             'token'      => $token,
             'expires_at' => $expiresAt->toIso8601String(),
             'userType'   => $userType,
+            'role'       => $user instanceof Pegawai ? (self::PEGAWAI_ROLES[(int) $user->id_role] ?? null) : $userType,
             'user'       => $user,
         ], 'Login berhasil.');
     }
