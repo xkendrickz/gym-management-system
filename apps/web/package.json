@@ -21,7 +21,7 @@
     "@popperjs/core": "^2.11.8",
     "axios": "^1.13.6",
     "material-design-icons": "^3.0.1",
-    "pinia": "^3.0.4",
+    "pinia": "^4.1.0",
     "vue": "^3.5.29",
     "vue-router": "^5.0.3",
     "vue-toastification": "^2.0.0-rc.5",
