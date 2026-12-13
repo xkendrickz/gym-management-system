@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\MemberStatus;
+use App\Models\Aktivasi;
+use App\Models\Member;
 use App\Support\Struk;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -15,21 +18,17 @@ class MembershipService
     /**
      * Pay for a membership period. An early renewal extends from the current
      * masa_aktif, so the member keeps the days already paid for (BR-02).
-     *
-     * @return array{id_aktivasi:int, no_struk:string, masa_aktif:string}
      */
-    public function activate(int $idMember, ?int $idPegawai): array
+    public function activate(int $idMember, ?int $idPegawai): Aktivasi
     {
         return DB::transaction(function () use ($idMember, $idPegawai) {
-            $member = DB::table('member')->where('id_member', $idMember)->lockForUpdate()->first();
+            $member = Member::lockForUpdate()->findOrFail($idMember);
 
             $today = Carbon::today();
-            $start = $member->masa_aktif && Carbon::parse($member->masa_aktif)->gte($today)
-                ? Carbon::parse($member->masa_aktif)
-                : $today;
-            $masaAktif = $start->copy()->addMonthsNoOverflow(config('gym.membership.months'))->toDateString();
+            $start = $member->masa_aktif?->gte($today) ? $member->masa_aktif : $today;
+            $masaAktif = $start->copy()->addMonthsNoOverflow(config('gym.membership.months'));
 
-            [$id, $noStruk] = Struk::insert('aktivasi', 'id_aktivasi', [
+            $aktivasi = Struk::create(Aktivasi::class, [
                 'id_member'        => $idMember,
                 'id_pegawai'       => $idPegawai,
                 'tanggal_aktivasi' => Carbon::now()->toDateTimeString(),
@@ -37,12 +36,9 @@ class MembershipService
                 'masa_aktif'       => $masaAktif,
             ]);
 
-            DB::table('member')->where('id_member', $idMember)->update([
-                'status'     => 1,
-                'masa_aktif' => $masaAktif,
-            ]);
+            $member->update(['status' => MemberStatus::Active, 'masa_aktif' => $masaAktif]);
 
-            return ['id_aktivasi' => $id, 'no_struk' => $noStruk, 'masa_aktif' => $masaAktif];
+            return $aktivasi;
         });
     }
 
@@ -54,24 +50,19 @@ class MembershipService
      */
     public function expire(?CarbonInterface $today = null): int
     {
-        $today = ($today ?? Carbon::today())->toDateString();
-
-        return DB::table('member')
-            ->where('status', 1)
+        return Member::where('status', MemberStatus::Active)
             ->whereNotNull('masa_aktif')
-            ->where('masa_aktif', '<', $today)
-            ->update(['status' => 0]);
+            ->where('masa_aktif', '<', ($today ?? Carbon::today())->toDateString())
+            ->update(['status' => MemberStatus::Inactive]);
     }
 
     /**
-     * Whether a member (a member row) may use the gym on a date.
+     * Whether a member may use the gym on a date.
      */
-    public function isActiveOn(object $member, CarbonInterface|string $date): bool
+    public function isActiveOn(Member $member, CarbonInterface|string $date): bool
     {
-        if ((int) $member->status !== 1 || empty($member->masa_aktif)) {
-            return false;
-        }
-
-        return Carbon::parse($member->masa_aktif)->gte(Carbon::parse($date)->startOfDay());
+        return $member->status === MemberStatus::Active
+            && $member->masa_aktif !== null
+            && $member->masa_aktif->gte(Carbon::parse($date)->startOfDay());
     }
 }

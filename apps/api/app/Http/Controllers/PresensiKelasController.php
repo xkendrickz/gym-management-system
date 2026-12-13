@@ -2,46 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ClassBookingStatus;
+use App\Http\Resources\PesertaKelasResource;
+use App\Http\Resources\PresensiKelasResource;
+use App\Http\Resources\StrukKelasResource;
+use App\Models\BookingKelas;
 use App\Models\Instruktur;
+use App\Models\PresensiKelas;
 use App\Services\AttendanceService;
-use App\Services\BookingService;
-use App\Services\ScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PresensiKelasController extends Controller
 {
+    private const DETAILS = ['booking.member', 'booking.jadwalHarian.kelas', 'booking.jadwalHarian.instruktur', 'booking.jadwalHarian.pengganti'];
+
     /**
      * Recorded class attendance, newest first; ?search= matches the
      * receipt number, member, class or instructor.
      */
     public function index(Request $request)
     {
-        $data = DB::table('presensi_kelas')
-            ->join('booking_kelas', 'presensi_kelas.id_booking_kelas', '=', 'booking_kelas.id_booking_kelas')
-            ->join('member', 'booking_kelas.id_member', '=', 'member.id_member')
-            ->join('jadwal_harian', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->select(
-                'presensi_kelas.id_presensi_kelas',
-                'presensi_kelas.no_struk',
-                'presensi_kelas.tanggal',
-                'booking_kelas.jenis',
-                'booking_kelas.status',
-                'jadwal_harian.hari',
-                'kelas.nama_kelas',
-                'instruktur.nama_instruktur',
-                'member.nama_member'
-            )
-            ->orderBy('presensi_kelas.tanggal', 'desc')
-            ->orderBy('presensi_kelas.id_presensi_kelas', 'desc');
+        $query = PresensiKelas::with(self::DETAILS)
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id_presensi_kelas');
 
-        $data = $this->search($data, $request,
-            ['presensi_kelas.no_struk', 'member.nama_member', 'kelas.nama_kelas', 'instruktur.nama_instruktur']);
+        $query = $this->search($query, $request, [
+            'no_struk',
+            'booking.member:nama_member',
+            'booking.jadwalHarian.kelas:nama_kelas',
+            'booking.jadwalHarian.instruktur:nama_instruktur',
+            'booking.jadwalHarian.pengganti:nama_instruktur',
+        ]);
 
-        return $this->paginated($data, $request, null, 'Data Presensi Kelas Berhasil Ditampilkan!');
+        $page = $this->paginate($query, $request);
+
+        return $this->page(PresensiKelasResource::collection($page->items()), $page, 'Data Presensi Kelas Berhasil Ditampilkan!');
     }
 
     /**
@@ -51,29 +47,17 @@ class PresensiKelasController extends Controller
     {
         $this->abortUnlessSelf($request, $id_instruktur);
 
-        $data = DB::table('booking_kelas')
-            ->join('member', 'booking_kelas.id_member', '=', 'member.id_member')
-            ->join('jadwal_harian', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
-            ->select(
-                'kelas.nama_kelas',
-                'instruktur.nama_instruktur',
-                'member.nama_member',
-                'booking_kelas.id_booking_kelas',
-                'booking_kelas.jenis',
-                'booking_kelas.status',
-            )
-            ->whereRaw(ScheduleService::teacherSql() . ' = ?', [(int) $id_instruktur])
-            ->where('jadwal_harian.hari', Carbon::today()->toDateString())
-            ->where('jadwal_harian.status', '!=', ScheduleService::LIBUR)
-            ->whereIn('booking_kelas.status', [BookingService::KELAS_BOOKED, BookingService::KELAS_ATTENDED])
-            ->get();
+        $data = BookingKelas::with('member', 'jadwalHarian.kelas', 'jadwalHarian.instruktur', 'jadwalHarian.pengganti')
+            ->whereIn('status', ClassBookingStatus::holdingPlace())
+            ->whereHas('jadwalHarian', fn ($q) => $q
+                ->onDate(Carbon::today())
+                ->takingPlace()
+                ->taughtBy((int) $id_instruktur))
+            ->get()
+            ->sortBy(fn (BookingKelas $b) => $b->jadwalHarian->jam . ' ' . $b->member->nama_member)
+            ->values();
 
-        return response()->json([
-            'message' => 'Data Presensi Kelas Berhasil Ditampilkan!',
-            'data'    => $data,
-        ]);
+        return $this->ok(PesertaKelasResource::collection($data), 'Data Presensi Kelas Berhasil Ditampilkan!');
     }
 
     /**
@@ -82,7 +66,7 @@ class PresensiKelasController extends Controller
     public function update(Request $request, $id, AttendanceService $attendance)
     {
         $user = $request->user();
-        $attendance->markKelas((int) $id, $user instanceof Instruktur ? (int) $user->id_instruktur : null);
+        $attendance->markKelas((int) $id, $user instanceof Instruktur ? $user->id_instruktur : null);
 
         return $this->ok(null, 'Presensi Kelas berhasil dicatat.');
     }
@@ -93,37 +77,11 @@ class PresensiKelasController extends Controller
      */
     public function cetakStruk($id)
     {
-        $data = DB::table('presensi_kelas')
-            ->join('booking_kelas', 'presensi_kelas.id_booking_kelas', '=', 'booking_kelas.id_booking_kelas')
-            ->join('member', 'booking_kelas.id_member', '=', 'member.id_member')
-            ->join('jadwal_harian', 'booking_kelas.id_jadwal_harian', '=', 'jadwal_harian.id_jadwal_harian')
-            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->select(
-                'presensi_kelas.no_struk',
-                'presensi_kelas.tanggal',
-                'booking_kelas.jenis',
-                'member.member_id',
-                'member.nama_member',
-                'kelas.nama_kelas',
-                'instruktur.nama_instruktur',
-                'presensi_kelas.harga as tarif',
-                'presensi_kelas.sisa_deposit_reguler',
-                'presensi_kelas.sisa_paket as sisa_deposit_paket',
-                'presensi_kelas.berlaku_sampai'
-            )
-            ->where('presensi_kelas.id_presensi_kelas', $id)
-            ->first();
-
-        if (!$data) {
+        $presensi = PresensiKelas::with(self::DETAILS)->find((int) $id);
+        if (!$presensi) {
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
 
-        $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y H:i');
-
-        return response()->json([
-            'message' => 'Data Struk Berhasil Ditampilkan!',
-            'data'    => $data,
-        ]);
+        return $this->ok(new StrukKelasResource($presensi), 'Data Struk Berhasil Ditampilkan!');
     }
 }

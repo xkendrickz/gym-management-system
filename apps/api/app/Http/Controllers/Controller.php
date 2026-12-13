@@ -6,6 +6,7 @@ use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,19 +33,25 @@ abstract class Controller
 
     /**
      * One page of a list (NFR-PRF-01): ?page= from 1 and ?per_page= up to
-     * 100, 50 by default. meta gives page, per_page, total and last_page.
+     * 100, 50 by default.
      */
-    protected function paginated(QueryBuilder|EloquentBuilder $query, Request $request, ?callable $map = null, string $message = 'OK'): JsonResponse
+    protected function paginate(QueryBuilder|EloquentBuilder $query, Request $request): LengthAwarePaginator
     {
         $request->validate([
             'page'     => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:' . self::MAX_PER_PAGE,
         ]);
 
-        $page = $query->paginate((int) $request->query('per_page', self::PER_PAGE));
-        $items = collect($page->items());
+        return $query->paginate((int) $request->query('per_page', self::PER_PAGE));
+    }
 
-        return $this->ok($map ? $items->map($map)->values() : $items->values(), $message, 200, [
+    /**
+     * Answer one page: the rows as data, and page, per_page, total and
+     * last_page as meta.
+     */
+    protected function page(mixed $data, LengthAwarePaginator $page, string $message = 'OK'): JsonResponse
+    {
+        return $this->ok($data, $message, 200, [
             'page'      => $page->currentPage(),
             'per_page'  => $page->perPage(),
             'total'     => $page->total(),
@@ -54,7 +61,8 @@ abstract class Controller
 
     /**
      * Narrow a list to rows where any of $columns contains ?search=,
-     * ignoring letter case.
+     * ignoring letter case. A column of a related model is written
+     * "relation:column", e.g. "booking.member:nama_member".
      */
     protected function search(QueryBuilder|EloquentBuilder $query, Request $request, array $columns): QueryBuilder|EloquentBuilder
     {
@@ -64,10 +72,16 @@ abstract class Controller
         }
 
         $like = '%' . mb_strtolower($term) . '%';
+        $matches = fn ($q, string $column) => $q->whereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
 
-        return $query->where(function ($q) use ($columns, $like) {
+        return $query->where(function ($q) use ($columns, $matches) {
             foreach ($columns as $column) {
-                $q->orWhereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
+                if (str_contains($column, ':')) {
+                    [$relation, $column] = explode(':', $column, 2);
+                    $q->orWhereHas($relation, fn ($related) => $matches($related, $column));
+                } else {
+                    $q->orWhere(fn ($own) => $matches($own, $column));
+                }
             }
         });
     }

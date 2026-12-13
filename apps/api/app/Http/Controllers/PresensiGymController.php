@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\GymBookingStatus;
+use App\Http\Resources\PresensiGymResource;
+use App\Models\BookingGym;
+use App\Models\PresensiGym;
 use App\Services\AttendanceService;
-use App\Services\BookingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PresensiGymController extends Controller
 {
@@ -18,26 +20,18 @@ class PresensiGymController extends Controller
     {
         $request->validate(['tanggal' => 'nullable|date_format:Y-m-d']);
 
-        $data = DB::table('booking_gym')
+        $query = BookingGym::with('member', 'presensi')
             ->join('member', 'booking_gym.id_member', '=', 'member.id_member')
-            ->leftJoin('presensi_gym', 'presensi_gym.id_booking_gym', '=', 'booking_gym.id_booking_gym')
-            ->select(
-                'booking_gym.id_booking_gym',
-                'member.member_id',
-                'member.nama_member',
-                'booking_gym.tanggal',
-                'booking_gym.slot_waktu',
-                'booking_gym.status',
-                'presensi_gym.id_presensi_gym',
-                'presensi_gym.no_struk'
-            )
+            ->select('booking_gym.*')
             ->where('booking_gym.tanggal', $request->query('tanggal', Carbon::today()->toDateString()))
-            ->where('booking_gym.status', '!=', BookingService::GYM_CANCELLED)
+            ->where('booking_gym.status', '!=', GymBookingStatus::Cancelled)
             ->orderBy('booking_gym.slot_waktu')
             ->orderBy('member.nama_member')
             ->orderBy('booking_gym.id_booking_gym');
 
-        return $this->paginated($data, $request, null, 'Data Presensi Gym Berhasil Ditampilkan!');
+        $page = $this->paginate($query, $request);
+
+        return $this->page(PresensiGymResource::collection($page->items()), $page, 'Data Presensi Gym Berhasil Ditampilkan!');
     }
 
     /**
@@ -45,33 +39,32 @@ class PresensiGymController extends Controller
      */
     public function update(Request $request, $id, AttendanceService $attendance)
     {
-        return response()->json([
-            'message' => 'Presensi Gym berhasil dicatat.',
-            'data'    => $attendance->checkInGym((int) $id, $this->cashierId($request)),
-        ]);
+        $presensi = $attendance->checkInGym((int) $id, $this->cashierId($request));
+
+        return $this->ok([
+            'id_presensi_gym' => $presensi->id_presensi_gym,
+            'no_struk'        => $presensi->no_struk,
+            'tanggal'         => (string) $presensi->tanggal,
+        ], 'Presensi Gym berhasil dicatat.');
     }
 
+    /**
+     * A gym check-in receipt.
+     */
     public function show($id)
     {
-        $data = DB::table('presensi_gym')
-            ->join('booking_gym', 'presensi_gym.id_booking_gym', '=', 'booking_gym.id_booking_gym')
-            ->join('member', 'booking_gym.id_member', '=', 'member.id_member')
-            ->select(
-                'presensi_gym.tanggal',
-                'presensi_gym.no_struk',
-                'member.member_id',
-                'member.nama_member',
-                'booking_gym.slot_waktu'
-            )
-            ->where('presensi_gym.id_presensi_gym', $id)
-            ->first();
-
-        if (!$data) {
+        $presensi = PresensiGym::with('booking.member')->find((int) $id);
+        if (!$presensi) {
             return response()->json(['message' => 'Data tidak ditemukan.'], 404);
         }
 
-        $data->tanggal = Carbon::parse($data->tanggal)->format('d/m/Y H:i');
-
-        return $this->ok($data);
+        return $this->ok([
+            /** d/m/Y H:i */
+            'tanggal'     => Carbon::parse($presensi->tanggal)->format('d/m/Y H:i'),
+            'no_struk'    => $presensi->no_struk,
+            'member_id'   => $presensi->booking->member->member_id,
+            'nama_member' => $presensi->booking->member->nama_member,
+            'slot_waktu'  => $presensi->booking->slot_waktu,
+        ]);
     }
 }

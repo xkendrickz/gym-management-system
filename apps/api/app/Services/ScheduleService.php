@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\ClassBookingStatus;
+use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Models\JadwalHarian;
+use App\Models\JadwalUmum;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -12,15 +16,6 @@ use Illuminate\Support\Facades\DB;
  */
 class ScheduleService
 {
-    // jadwal_harian.status
-    public const NORMAL = 0;
-
-    public const LIBUR = 1;
-
-    public const DIGANTIKAN = 2;
-
-    public const LABELS = [self::NORMAL => null, self::LIBUR => 'Libur', self::DIGANTIKAN => 'Digantikan'];
-
     private const DAYS = [
         'monday'    => Carbon::MONDAY,
         'tuesday'   => Carbon::TUESDAY,
@@ -34,41 +29,22 @@ class ScheduleService
     public function __construct(private BookingService $bookings) {}
 
     /**
-     * A session with its class, price and scheduled instructor.
-     */
-    public function find(int $idJadwalHarian): ?object
-    {
-        return DB::table('jadwal_harian')
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->where('jadwal_harian.id_jadwal_harian', $idJadwalHarian)
-            ->select('jadwal_harian.*', 'kelas.tarif', 'kelas.nama_kelas')
-            ->first();
-    }
-
-    /**
-     * The instructor who teaches a session: the substitute when it is Digantikan.
-     */
-    public static function teacher(object $session): int
-    {
-        return (int) $session->status === self::DIGANTIKAN && $session->id_instruktur_pengganti
-            ? (int) $session->id_instruktur_pengganti
-            : (int) $session->id_instruktur;
-    }
-
-    public static function startsAt(object $session): Carbon
-    {
-        return Carbon::parse(Carbon::parse($session->hari)->toDateString() . ' ' . $session->jam);
-    }
-
-    /**
-     * SQL for the instructor who teaches a session, for queries on
-     * jadwal_harian.
+     * SQL for the id of the instructor who teaches a session, for report
+     * queries that group on jadwal_harian rows.
      */
     public static function teacherSql(): string
     {
-        return 'CASE WHEN jadwal_harian.status = ' . self::DIGANTIKAN
+        return 'CASE WHEN jadwal_harian.status = ' . SessionStatus::Digantikan->value
             . ' AND jadwal_harian.id_instruktur_pengganti IS NOT NULL'
             . ' THEN jadwal_harian.id_instruktur_pengganti ELSE jadwal_harian.id_instruktur END';
+    }
+
+    /**
+     * Lock a session row for the rest of the transaction and return it.
+     */
+    public function lock(int $idJadwalHarian): JadwalHarian
+    {
+        return JadwalHarian::with('kelas')->lockForUpdate()->findOrFail($idJadwalHarian);
     }
 
     /**
@@ -82,26 +58,25 @@ class ScheduleService
     public function generateWeek(?CarbonInterface $from = null): int
     {
         $from = Carbon::parse($from ?? Carbon::today())->startOfDay();
-        $rows = [];
+        $now = Carbon::now();
 
-        foreach (DB::table('jadwal_umum')->whereNull('deleted_at')->get() as $slot) {
-            $day = self::DAYS[strtolower($slot->hari)] ?? null;
-            if ($day === null) {
-                continue;
-            }
-            $rows[] = [
+        $rows = JadwalUmum::all()
+            ->filter(fn (JadwalUmum $slot) => isset(self::DAYS[strtolower($slot->hari)]))
+            ->map(fn (JadwalUmum $slot) => [
                 'id_jadwal_umum' => $slot->id_jadwal_umum,
-                'hari'           => $from->copy()->next($day)->toDateString(),
+                'hari'           => $from->copy()->next(self::DAYS[strtolower($slot->hari)])->toDateString(),
                 'id_kelas'       => $slot->id_kelas,
                 'id_instruktur'  => $slot->id_instruktur,
                 'jam'            => $slot->jam,
-                'status'         => self::NORMAL,
-                'created_at'     => Carbon::now(),
-                'updated_at'     => Carbon::now(),
-            ];
-        }
+                'status'         => SessionStatus::Normal->value,
+                'created_at'     => $now,
+                'updated_at'     => $now,
+            ])
+            ->values()
+            ->all();
 
-        return $rows ? DB::table('jadwal_harian')->insertOrIgnore($rows) : 0;
+        // A unique key on (id_jadwal_umum, hari) skips sessions that exist
+        return $rows ? JadwalHarian::insertOrIgnore($rows) : 0;
     }
 
     /**
@@ -110,30 +85,13 @@ class ScheduleService
     public function setLibur(int $idJadwalHarian): void
     {
         DB::transaction(function () use ($idJadwalHarian) {
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->lockForUpdate()->first();
-            $session = $this->find($idJadwalHarian);
+            $session = $this->lockChangeable($idJadwalHarian);
 
-            if ((int) $session->status === self::LIBUR) {
-                throw new BusinessRuleException('Jadwal ini sudah diliburkan.', 409);
-            }
-            if (Carbon::parse($session->hari)->lt(Carbon::today())) {
-                throw new BusinessRuleException('Jadwal yang sudah lewat tidak bisa diubah.');
-            }
+            $session->update(['status' => SessionStatus::Libur, 'id_instruktur_pengganti' => null]);
 
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->update([
-                'status'                  => self::LIBUR,
-                'id_instruktur_pengganti' => null,
-                'updated_at'              => Carbon::now(),
-            ]);
-
-            $bookings = DB::table('booking_kelas')
-                ->where('id_jadwal_harian', $idJadwalHarian)
-                ->where('status', BookingService::KELAS_BOOKED)
-                ->lockForUpdate()
-                ->get();
-
+            $bookings = $session->bookings()->where('status', ClassBookingStatus::Booked)->lockForUpdate()->get();
             foreach ($bookings as $booking) {
-                $this->bookings->refundKelas($booking, $session, BookingService::KELAS_LIBUR);
+                $this->bookings->refundKelas($booking, $session, ClassBookingStatus::Libur);
             }
         });
     }
@@ -145,15 +103,7 @@ class ScheduleService
     public function setPengganti(int $idJadwalHarian, ?int $idPengganti): void
     {
         DB::transaction(function () use ($idJadwalHarian, $idPengganti) {
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->lockForUpdate()->first();
-            $session = $this->find($idJadwalHarian);
-
-            if ((int) $session->status === self::LIBUR) {
-                throw new BusinessRuleException('Jadwal ini sudah diliburkan.', 409);
-            }
-            if (Carbon::parse($session->hari)->lt(Carbon::today())) {
-                throw new BusinessRuleException('Jadwal yang sudah lewat tidak bisa diubah.');
-            }
+            $session = $this->lockChangeable($idJadwalHarian);
 
             if ($idPengganti !== null) {
                 if ($idPengganti === (int) $session->id_instruktur) {
@@ -162,25 +112,40 @@ class ScheduleService
                 $this->assertFree($idPengganti, $session);
             }
 
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->update([
-                'status'                  => $idPengganti === null ? self::NORMAL : self::DIGANTIKAN,
+            $session->update([
+                'status'                  => $idPengganti === null ? SessionStatus::Normal : SessionStatus::Digantikan,
                 'id_instruktur_pengganti' => $idPengganti,
-                'updated_at'              => Carbon::now(),
             ]);
         });
     }
 
     /**
+     * Lock a session that is still open to change: not Libur and not past.
+     */
+    private function lockChangeable(int $idJadwalHarian): JadwalHarian
+    {
+        $session = $this->lock($idJadwalHarian);
+
+        if ($session->status === SessionStatus::Libur) {
+            throw new BusinessRuleException('Jadwal ini sudah diliburkan.', 409);
+        }
+        if ($session->hari->lt(Carbon::today())) {
+            throw new BusinessRuleException('Jadwal yang sudah lewat tidak bisa diubah.');
+        }
+
+        return $session;
+    }
+
+    /**
      * Refuse a substitute who already teaches another session at that time.
      */
-    private function assertFree(int $idInstruktur, object $session): void
+    private function assertFree(int $idInstruktur, JadwalHarian $session): void
     {
-        $busy = DB::table('jadwal_harian')
-            ->where('jadwal_harian.hari', Carbon::parse($session->hari)->toDateString())
-            ->where('jadwal_harian.jam', $session->jam)
-            ->where('jadwal_harian.id_jadwal_harian', '!=', $session->id_jadwal_harian)
-            ->where('jadwal_harian.status', '!=', self::LIBUR)
-            ->whereRaw(self::teacherSql() . ' = ?', [$idInstruktur])
+        $busy = JadwalHarian::onDate($session->hari)
+            ->where('jam', $session->jam)
+            ->whereKeyNot($session->id_jadwal_harian)
+            ->takingPlace()
+            ->taughtBy($idInstruktur)
             ->exists();
 
         if ($busy) {

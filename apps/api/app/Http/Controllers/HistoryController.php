@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ClassBookingStatus;
+use App\Enums\GymBookingStatus;
+use App\Enums\LeaveStatus;
 use App\Support\Rupiah;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -35,16 +39,25 @@ class HistoryController extends Controller
             ->orderBy('tanggal', 'desc')
             ->orderBy('no_struk', 'desc');
 
-        return $this->paginated($rows, $request, function ($row) {
-            $row->nominal = (float) $row->nominal;
-            $row->sesi = $row->sesi === null ? null : (int) $row->sesi;
-            // Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)"
-            $row->harga = $row->sesi === null
-                ? Rupiah::format($row->nominal)
-                : "{$row->sesi} sesi (" . Rupiah::format($row->nominal) . ')';
+        $page = $this->paginate($rows, $request);
 
-            return $row;
-        });
+        return $this->page(collect($page->items())->map(function ($row) {
+            $nominal = (float) $row->nominal;
+            $sesi = $row->sesi === null ? null : (int) $row->sesi;
+
+            return [
+                /** Aktivasi, Deposit Paket or Deposit Reguler */
+                'nama_aktivitas' => (string) $row->nama_aktivitas,
+                'no_struk'       => (string) $row->no_struk,
+                'tanggal'        => (string) $row->tanggal,
+                'nominal'        => $nominal,
+                /** Sessions bought, for a package */
+                'sesi'           => $sesi,
+                'kelas'          => $row->kelas === null ? null : (string) $row->kelas,
+                /** Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)" */
+                'harga'          => $sesi === null ? Rupiah::format($nominal) : "{$sesi} sesi (" . Rupiah::format($nominal) . ')',
+            ];
+        }), $page);
     }
 
     public function historyMemberPresensi(Request $request, $id)
@@ -56,7 +69,7 @@ class HistoryController extends Controller
                 DB::raw("'Gym' as nama_aktivitas"),
                 'tanggal',
                 'slot_waktu as jenis',
-                DB::raw("CASE WHEN status = 1 THEN 'Hadir' WHEN status = 2 THEN 'Dibatalkan' ELSE 'Tidak Hadir' END as status"),
+                DB::raw('CASE WHEN status = ' . GymBookingStatus::Attended->value . " THEN 'Hadir' WHEN status = " . GymBookingStatus::Cancelled->value . " THEN 'Dibatalkan' ELSE 'Tidak Hadir' END as status"),
                 DB::raw('NULL as kelas')
             )
             ->where('id_member', $id);
@@ -68,12 +81,23 @@ class HistoryController extends Controller
                 DB::raw("'Kelas' as nama_aktivitas"),
                 'jadwal_harian.hari as tanggal',
                 'booking_kelas.jenis',
-                DB::raw("CASE booking_kelas.status WHEN 1 THEN 'Hadir' WHEN 2 THEN 'Dibatalkan' WHEN 3 THEN 'Kelas Libur' ELSE 'Tidak Hadir' END as status"),
+                DB::raw('CASE booking_kelas.status WHEN ' . ClassBookingStatus::Attended->value . " THEN 'Hadir' WHEN " . ClassBookingStatus::Cancelled->value . " THEN 'Dibatalkan' WHEN " . ClassBookingStatus::Libur->value . " THEN 'Kelas Libur' ELSE 'Tidak Hadir' END as status"),
                 'kelas.nama_kelas as kelas'
             )
             ->where('booking_kelas.id_member', $id);
 
-        return $this->paginated($gyms->unionAll($kelass)->orderBy('tanggal', 'desc')->orderBy('nama_aktivitas'), $request);
+        $page = $this->paginate($gyms->unionAll($kelass)->orderBy('tanggal', 'desc')->orderBy('nama_aktivitas'), $request);
+
+        return $this->page(collect($page->items())->map(fn ($row) => [
+            /** Gym or Kelas */
+            'nama_aktivitas' => (string) $row->nama_aktivitas,
+            'tanggal'        => Carbon::parse($row->tanggal)->toDateString(),
+            /** The gym slot, or how a class was paid (paket or reguler) */
+            'jenis'          => (string) $row->jenis,
+            /** Hadir, Tidak Hadir, Dibatalkan or Kelas Libur */
+            'status'         => (string) $row->status,
+            'kelas'          => $row->kelas === null ? null : (string) $row->kelas,
+        ]), $page);
     }
 
     public function historyInstruktur(Request $request, $id)
@@ -98,8 +122,18 @@ class HistoryController extends Controller
                 DB::raw('NULL as terlambat_menit'),
                 'izin.detail_izin as izin')
             ->where('izin.id_instruktur', $id)
-            ->where('izin.konfirmasi', 1);
+            ->where('izin.konfirmasi', LeaveStatus::Approved->value);
 
-        return $this->paginated($presensis->unionAll($izins)->orderBy('hari', 'desc')->orderBy('nama_kelas'), $request);
+        $page = $this->paginate($presensis->unionAll($izins)->orderBy('hari', 'desc')->orderBy('nama_kelas'), $request);
+
+        return $this->page(collect($page->items())->map(fn ($row) => [
+            'nama_kelas'      => (string) $row->nama_kelas,
+            'hari'            => Carbon::parse($row->hari)->toDateString(),
+            'mulai_kelas'     => $row->mulai_kelas === null ? null : (string) $row->mulai_kelas,
+            'selesai_kelas'   => $row->selesai_kelas === null ? null : (string) $row->selesai_kelas,
+            'terlambat_menit' => $row->terlambat_menit === null ? null : (int) $row->terlambat_menit,
+            /** The approved leave reason, on a row for leave instead of a taught session */
+            'izin'            => $row->izin === null ? null : (string) $row->izin,
+        ]), $page);
     }
 }

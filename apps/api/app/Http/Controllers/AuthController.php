@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StaffRole;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Resources\InstrukturResource;
+use App\Http\Resources\MemberResource;
+use App\Http\Resources\PegawaiResource;
 use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
@@ -18,8 +23,6 @@ class AuthController extends Controller
         'pegawai'    => Pegawai::class,
     ];
 
-    private const PEGAWAI_ROLES = [1 => 'admin', 2 => 'mo', 3 => 'kasir'];
-
     public function loginAndroid(Request $request)
     {
         $request->validate([
@@ -35,7 +38,7 @@ class AuthController extends Controller
             $user = $this->findByUsername($model, $request->username);
             if ($user && Hash::check($request->password, $user->password)) {
                 // The app's staff screens are for the MO (and admin); the kasir works on the web
-                if ($user instanceof Pegawai && (int) $user->id_role === 3) {
+                if ($user instanceof Pegawai && $user->id_role === StaffRole::Kasir) {
                     RateLimiter::clear($this->throttleKey($request));
 
                     return response()->json(['message' => 'Kasir menggunakan portal web, bukan aplikasi.'], 403);
@@ -169,8 +172,12 @@ class AuthController extends Controller
             'token'      => $token,
             'expires_at' => $expiresAt->toIso8601String(),
             'userType'   => $userType,
-            'role'       => $user instanceof Pegawai ? (self::PEGAWAI_ROLES[(int) $user->id_role] ?? null) : $userType,
-            'user'       => $user,
+            'role'       => EnsureRole::roleOf($user),
+            'user'       => match (true) {
+                $user instanceof Member     => new MemberResource($user),
+                $user instanceof Instruktur => new InstrukturResource($user),
+                default                     => new PegawaiResource($user),
+            },
         ], 'Login berhasil.');
     }
 }

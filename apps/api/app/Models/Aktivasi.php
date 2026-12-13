@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Aktivasi extends Model
 {
@@ -13,13 +15,8 @@ class Aktivasi extends Model
 
     protected $primaryKey = 'id_aktivasi';
 
-    /**
-     * fillable
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id_aktivasi',
         'id_member',
         'id_pegawai',
         'no_struk',
@@ -27,4 +24,24 @@ class Aktivasi extends Model
         'harga',
         'masa_aktif',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'harga'      => 'float',
+            'masa_aktif' => DateOnly::class,
+        ];
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'id_member')->withTrashed();
+    }
+
+    /** @return BelongsTo<Pegawai, $this> */
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
+    }
 }

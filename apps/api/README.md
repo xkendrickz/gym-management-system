@@ -111,9 +111,13 @@ On Railway, add a cron service with the schedule `* * * * *` that runs `php arti
 ## Project Structure
 ```
 app/
+├── Casts/DateOnly.php   # Date columns read as Carbon, stored and sent as Y-m-d
+├── Enums/               # Statuses as backed enums: bookings, sessions, leave, members, staff roles
 ├── Http/
-│   └── Controllers/     # API controllers
-├── Models/              # Eloquent models
+│   ├── Controllers/     # API controllers
+│   ├── Requests/        # Form Requests: validation of each create and edit
+│   └── Resources/       # API Resources: the JSON shape of each record, which the contract is built from
+├── Models/              # Eloquent models with relationships, casts and scopes (JadwalHarian::taughtBy, takingPlace)
 ├── Services/            # Business rules: membership, deposits, bookings, schedule, leave, attendance, reports
 config/gym.php           # Prices, bonus rule, package sizes, capacities, gym slots
 database/

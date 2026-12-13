@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * booking_kelas.status
+ */
+enum ClassBookingStatus: int
+{
+    case Booked = 0;
+    case Attended = 1;
+    case Cancelled = 2;
+    // The session was made Libur and the booking refunded
+    case Libur = 3;
+
+    /**
+     * Bookings that hold a place in the session.
+     *
+     * @return list<int>
+     */
+    public static function holdingPlace(): array
+    {
+        return [self::Booked->value, self::Attended->value];
+    }
+}

@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -12,16 +12,24 @@ use Illuminate\Support\Str;
  */
 class Struk
 {
-    public static function insert(string $table, string $primaryKey, array $row): array
+    /**
+     * Create a receipt row and give it its number.
+     *
+     * @template T of Model
+     *
+     * @param  class-string<T>  $model
+     * @return T
+     */
+    public static function create(string $model, array $attributes): Model
     {
-        $id = DB::table($table)->insertGetId(
-            $row + ['no_struk' => 'tmp-' . Str::uuid()],
-            $primaryKey
-        );
+        $row = $model::create($attributes + ['no_struk' => 'tmp-' . Str::uuid()]);
+        $row->update(['no_struk' => self::number($row->getKey())]);
 
-        $noStruk = now()->format('y.m') . '.' . $id;
-        DB::table($table)->where($primaryKey, $id)->update(['no_struk' => $noStruk]);
+        return $row;
+    }
 
-        return [$id, $noStruk];
+    public static function number(int $id): string
+    {
+        return now()->format('y.m') . '.' . $id;
     }
 }

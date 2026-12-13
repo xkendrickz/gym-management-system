@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MemberStatus;
+use App\Http\Requests\MemberRequest;
+use App\Http\Resources\MemberResource;
+use App\Http\Resources\PaketResource;
 use App\Models\Member;
-use App\Rules\EmailAvailable;
-use App\Rules\UsernameAvailable;
 use App\Services\DepositService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -20,112 +22,73 @@ class MemberController extends Controller
     {
         $query = $this->search(Member::query(), $request, ['member_id', 'nama_member', 'username', 'email', 'telepon']);
 
-        return $this->paginated($query->orderByDesc('id_member'), $request);
+        $page = $this->paginate($query->orderByDesc('id_member'), $request);
+
+        return $this->page(MemberResource::collection($page->items()), $page);
     }
 
-    public function show($id)
+    public function show(Member $member)
     {
-        $member = Member::findOrFail($id);
-
-        return $this->ok($member);
+        return $this->ok(new MemberResource($member));
     }
 
-    public function store(Request $request)
+    public function store(MemberRequest $request)
     {
-        $validated = $request->validate([
-            'nama_member'   => 'required|string|max:255',
-            'alamat'        => 'required|string',
-            'tanggal_lahir' => 'required|date|before:today|after:1900-01-01',
-            'telepon'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 -]{5,19}$/'],
-            'email'         => ['required', 'email', 'max:255', new EmailAvailable],
-            'username'      => ['required', 'string', 'max:255', new UsernameAvailable],
-            'password'      => 'required|string|min:' . config('gym.auth.password_min'),
-        ]);
-
-        $now         = Carbon::now();
-        $latestId    = Member::max('id_member') ?? 0;
-        $memberId    = $now->format('y') . '.' . $now->format('m') . '.' . ($latestId + 1);
+        $now = Carbon::now();
+        $next = (Member::withTrashed()->max('id_member') ?? 0) + 1;
 
         $member = Member::create([
-            'member_id'            => $memberId,
-            'nama_member'          => $validated['nama_member'],
-            'alamat'               => $validated['alamat'],
-            'tanggal_lahir'        => $validated['tanggal_lahir'],
-            'telepon'              => $validated['telepon'],
-            'email'                => $validated['email'],
-            'username'             => $validated['username'],
-            'password'             => Hash::make($validated['password']),
+            ...$request->safe()->except('password'),
+            'member_id'            => $now->format('y.m') . '.' . $next,
+            'password'             => Hash::make($request->validated('password')),
             'tanggal_daftar'       => $now,
-            'status'               => 0,
+            'status'               => MemberStatus::Inactive,
             'sisa_deposit_reguler' => 0,
         ]);
 
-        return response()->json([
-            'message' => 'Member berhasil didaftarkan.',
-            'data'    => $member,
-        ], 201);
+        return $this->ok(new MemberResource($member->refresh()), 'Member berhasil didaftarkan.', 201);
     }
 
+    /**
+     * A member's own profile with balance, masa aktif and usable packages.
+     */
     public function profileMember(Request $request, $id, DepositService $deposits)
     {
         $this->abortUnlessSelf($request, $id);
 
         $member = Member::findOrFail((int) $id);
-        $pakets = $deposits->usablePakets((int) $member->id_member);
+        $pakets = $deposits->usablePakets($member->id_member);
 
-        $data = [
+        return $this->ok([
             'nama_member'          => $member->nama_member,
             'alamat'               => $member->alamat,
-            'tanggal_lahir'        => $member->tanggal_lahir,
+            'tanggal_lahir'        => $member->tanggal_lahir?->toDateString(),
             'telepon'              => $member->telepon,
             'email'                => $member->email,
-            'status'               => (int) $member->status,
+            'status'               => $member->status,
             'sisa_deposit_reguler' => $member->sisa_deposit_reguler,
-            'masa_aktif'           => $member->masa_aktif,
+            'masa_aktif'           => $member->masa_aktif?->toDateString(),
             // Usable packages, one per class (FR-DEP-03)
-            'paket'                => $pakets,
+            'paket'                => PaketResource::collection($pakets),
             // Totals kept for older app versions, which show one package
             'sisa_deposit_paket'   => (int) $pakets->sum('jumlah_deposit_paket'),
-            'nama_kelas'           => $pakets->pluck('nama_kelas')->implode(', ') ?: null,
-        ];
-
-        return response()->json([
-            'message' => 'Data member',
-            'data'    => $data,
-        ]);
+            'nama_kelas'           => $pakets->map(fn ($p) => $p->kelas->nama_kelas)->implode(', ') ?: null,
+        ], 'Data member');
     }
 
-    public function update(Request $request, $id)
+    public function update(MemberRequest $request, Member $member)
     {
-        $member = Member::findOrFail($id);
-
-        $validated = $request->validate([
-            'nama_member'   => 'required|string|max:255',
-            'alamat'        => 'required|string',
-            'tanggal_lahir' => 'required|date|before:today|after:1900-01-01',
-            'telepon'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9][0-9 -]{5,19}$/'],
-            'email'         => ['required', 'email', 'max:255', new EmailAvailable($member->id_member)],
-            'username'      => ['sometimes', 'required', 'string', 'max:255', new UsernameAvailable('member', $member->id_member)],
-            'password'      => 'nullable|string|min:' . config('gym.auth.password_min'),
-        ]);
-
-        if (!empty($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
-            unset($validated['password']);
+        $data = $request->safe()->except('password');
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->validated('password'));
         }
+        $member->update($data);
 
-        $member->update($validated);
-
-        return response()->json([
-            'message' => 'Data member berhasil diupdate.',
-            'data'    => $member->fresh(),
-        ]);
+        return $this->ok(new MemberResource($member), 'Data member berhasil diupdate.');
     }
 
-    public function destroy($id)
+    public function destroy(Member $member)
     {
-        $member = Member::findOrFail($id);
         $member->tokens()->delete();
         $member->delete();
 

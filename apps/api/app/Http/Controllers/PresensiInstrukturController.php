@@ -2,39 +2,38 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JadwalHarian;
 use App\Services\AttendanceService;
-use App\Services\ScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PresensiInstrukturController extends Controller
 {
+    /**
+     * Today's sessions that take place, with the instructor who teaches
+     * them and whether their attendance is recorded.
+     */
     public function index()
     {
-        $today = Carbon::today()->toDateString();
+        $data = JadwalHarian::withDetails()
+            ->with('presensiInstruktur')
+            ->onDate(Carbon::today())
+            ->takingPlace()
+            ->orderBy('jam')
+            ->get()
+            ->map(fn (JadwalHarian $session) => [
+                'id_instruktur'    => $session->teacherId(),
+                'nama_instruktur'  => $session->teacher()?->nama_instruktur,
+                'id_kelas'         => $session->id_kelas,
+                'nama_kelas'       => $session->kelas->nama_kelas,
+                'id_jadwal_harian' => $session->id_jadwal_harian,
+                'jam'              => $session->jam,
+                'mulai_kelas'      => $session->presensiInstruktur?->mulai_kelas,
+                'selesai_kelas'    => $session->presensiInstruktur?->selesai_kelas,
+                'terlambat_menit'  => $session->presensiInstruktur?->terlambat_menit,
+            ]);
 
-        // Today's sessions that take place, with the instructor who teaches them
-        $data = DB::table('jadwal_harian')
-            ->join('kelas', 'jadwal_harian.id_kelas', '=', 'kelas.id_kelas')
-            ->join('instruktur', 'instruktur.id_instruktur', '=', DB::raw(ScheduleService::teacherSql()))
-            ->select(
-                'instruktur.id_instruktur',
-                'instruktur.nama_instruktur',
-                'kelas.id_kelas',
-                'kelas.nama_kelas',
-                'jadwal_harian.id_jadwal_harian',
-                'jadwal_harian.jam'
-            )
-            ->where('jadwal_harian.hari', $today)
-            ->where('jadwal_harian.status', '!=', ScheduleService::LIBUR)
-            ->orderBy('jadwal_harian.jam')
-            ->get();
-
-        return response()->json([
-            'message' => 'Data Kelas Berhasil Ditampilkan!',
-            'data'    => $data,
-        ]);
+        return $this->ok($data, 'Data Kelas Berhasil Ditampilkan!');
     }
 
     /**
@@ -56,9 +55,6 @@ class PresensiInstrukturController extends Controller
             $validated['selesai_kelas']
         );
 
-        return response()->json([
-            'message' => 'Presensi Instruktur berhasil dicatat.',
-            'data'    => $presensi,
-        ], 201);
+        return $this->ok($presensi, 'Presensi Instruktur berhasil dicatat.', 201);
     }
 }

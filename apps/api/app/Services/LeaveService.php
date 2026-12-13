@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\LeaveStatus;
+use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Izin;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -11,53 +14,42 @@ use Illuminate\Support\Facades\DB;
  */
 class LeaveService
 {
-    // izin.konfirmasi
-    public const PENDING = 0;
-
-    public const APPROVED = 1;
-
-    public const REJECTED = 2;
-
     public function __construct(private ScheduleService $schedule) {}
 
     /**
      * An instructor asks leave for a session they teach, at least one day
      * before it (H-1). The date is taken from the session.
      */
-    public function request(int $idInstruktur, int $idJadwalHarian, string $detail): int
+    public function request(int $idInstruktur, int $idJadwalHarian, string $detail): Izin
     {
         return DB::transaction(function () use ($idInstruktur, $idJadwalHarian, $detail) {
-            DB::table('jadwal_harian')->where('id_jadwal_harian', $idJadwalHarian)->lockForUpdate()->first();
-            $session = $this->schedule->find($idJadwalHarian);
+            $session = $this->schedule->lock($idJadwalHarian);
 
-            if (ScheduleService::teacher($session) !== $idInstruktur) {
+            if ($session->teacherId() !== $idInstruktur) {
                 throw new BusinessRuleException('Anda bukan instruktur kelas ini.', 403);
             }
-            if (!Carbon::parse($session->hari)->gt(Carbon::today())) {
+            if (!$session->hari->gt(Carbon::today())) {
                 throw new BusinessRuleException('Izin hanya bisa diajukan paling lambat H-1.');
             }
-            if ((int) $session->status === ScheduleService::LIBUR) {
+            if ($session->status === SessionStatus::Libur) {
                 throw new BusinessRuleException('Jadwal ini sudah diliburkan.', 409);
             }
 
-            $open = DB::table('izin')
-                ->where('id_jadwal_harian', $idJadwalHarian)
+            $open = $session->izin()
                 ->where('id_instruktur', $idInstruktur)
-                ->whereIn('konfirmasi', [self::PENDING, self::APPROVED])
+                ->whereIn('konfirmasi', [LeaveStatus::Pending, LeaveStatus::Approved])
                 ->exists();
             if ($open) {
                 throw new BusinessRuleException('Izin untuk jadwal ini sudah diajukan.', 409);
             }
 
-            return DB::table('izin')->insertGetId([
+            return Izin::create([
                 'id_instruktur'    => $idInstruktur,
                 'id_jadwal_harian' => $idJadwalHarian,
                 'detail_izin'      => $detail,
-                'tanggal_izin'     => Carbon::parse($session->hari)->toDateString(),
-                'konfirmasi'       => self::PENDING,
-                'created_at'       => Carbon::now(),
-                'updated_at'       => Carbon::now(),
-            ], 'id_izin');
+                'tanggal_izin'     => $session->hari->toDateString(),
+                'konfirmasi'       => LeaveStatus::Pending,
+            ]);
         });
     }
 
@@ -66,16 +58,16 @@ class LeaveService
      * session Digantikan; approval without one makes it Libur and refunds its
      * bookings. A decision is final.
      */
-    public function decide(int $idIzin, int $konfirmasi, ?int $idPegawai, ?int $idPengganti = null): void
+    public function decide(int $idIzin, LeaveStatus $konfirmasi, ?int $idPegawai, ?int $idPengganti = null): Izin
     {
-        DB::transaction(function () use ($idIzin, $konfirmasi, $idPegawai, $idPengganti) {
-            $izin = DB::table('izin')->where('id_izin', $idIzin)->lockForUpdate()->first();
+        return DB::transaction(function () use ($idIzin, $konfirmasi, $idPegawai, $idPengganti) {
+            $izin = Izin::lockForUpdate()->findOrFail($idIzin);
 
-            if ((int) $izin->konfirmasi !== self::PENDING) {
+            if ($izin->konfirmasi !== LeaveStatus::Pending) {
                 throw new BusinessRuleException('Izin ini sudah diputuskan.', 409);
             }
 
-            if ($konfirmasi === self::APPROVED) {
+            if ($konfirmasi === LeaveStatus::Approved) {
                 if ($idPengganti !== null) {
                     $this->schedule->setPengganti((int) $izin->id_jadwal_harian, $idPengganti);
                 } else {
@@ -83,12 +75,13 @@ class LeaveService
                 }
             }
 
-            DB::table('izin')->where('id_izin', $idIzin)->update([
+            $izin->update([
                 'konfirmasi' => $konfirmasi,
                 'decided_by' => $idPegawai,
                 'decided_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
             ]);
+
+            return $izin;
         });
     }
 }
