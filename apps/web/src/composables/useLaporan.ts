@@ -1,24 +1,52 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import type { Data, Meta } from '@/api/types'
 import { useStruk } from './useStruk'
 
-export function useLaporan(
-  dropdownEndpoint: string,
-  reportEndpoint: (form: any) => string,
-  buildPrint: (data: any, struk: ReturnType<typeof useStruk>) => void,
+type ReportOp =
+  | 'laporanAktivitasGym'
+  | 'laporanAktivitasKelas'
+  | 'laporanKinerjaInstruktur'
+  | 'laporanPendapatan'
+
+type DropdownOp = 'dropdownAktivitasGym' | 'dropdownAktivitasKelas' | 'dropdownPendapatan'
+
+export interface LaporanForm {
+  bulan: number | ''
+  tahun: number | ''
+}
+
+export interface Periods {
+  months: Data<'dropdownAktivitasGym'>['months']
+  years: Data<'dropdownPendapatan'>['years']
+}
+
+/**
+ * A report page: loads the months and years that have data, then fetches
+ * the report and opens it for printing. `Op` names the report, so the
+ * callback gets that report's rows and meta.
+ */
+export function useLaporan<Op extends ReportOp>(
+  dropdownEndpoint: DropdownOp,
+  reportEndpoint: (form: LaporanForm) => string,
+  buildPrint: (
+    report: { data: Data<Op>; meta: Meta<Op> },
+    struk: ReturnType<typeof useStruk>,
+  ) => void,
   requiresBulan = true,
 ) {
   const toast = useToast()
   const struk = useStruk()
   const loading = ref(false)
-  const dropdown = ref<any>({ months: [], years: [] })
-  const form = reactive({ bulan: '', tahun: '' })
+  const dropdown = ref<Periods>({ months: [], years: [] })
+  const form = reactive<LaporanForm>({ bulan: '', tahun: '' })
 
   onMounted(async () => {
     try {
-      const res = await api.get(`/${dropdownEndpoint}`)
-      dropdown.value = res.data.data
+      const res = await api.get<{ data: Partial<Periods> }>(`/${dropdownEndpoint}`)
+      // The revenue dropdown has years only (QA-03).
+      dropdown.value = { months: res.data.data.months ?? [], years: res.data.data.years ?? [] }
     } catch {
       toast.error('Gagal memuat data.', { timeout: 2000 })
     }
@@ -35,7 +63,7 @@ export function useLaporan(
     }
     loading.value = true
     try {
-      const res = await api.get(reportEndpoint(form))
+      const res = await api.get<{ data: Data<Op>; meta: Meta<Op> }>(reportEndpoint(form))
       buildPrint(res.data, struk)
     } catch {
       toast.error('Gagal mengambil data laporan.', { timeout: 2000 })

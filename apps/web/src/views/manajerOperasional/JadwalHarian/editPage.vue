@@ -44,21 +44,22 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
 import api from '@/lib/axios'
+import type { Instruktur, JadwalHarian } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
 const id = route.params.id
 const statusItems = ['Normal', 'Libur', 'Digantikan']
-const instrukturItems = ref<any[]>([])
+const instrukturItems = ref<Instruktur[]>([])
 
 const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
 	status: '',
 	id_instruktur_pengganti: null as number | null,
 })
 
-fetchData(`/jadwalHarian/${id}`, data => ({
-	status: data?.label_status ?? 'Normal',
-	id_instruktur_pengganti: data?.id_instruktur_pengganti ?? null,
+fetchData<JadwalHarian>(`/jadwalHarian/${id}`, data => ({
+	status: data.label_status ?? 'Normal',
+	id_instruktur_pengganti: data.id_instruktur_pengganti ?? null,
 }))
 
 onMounted(async () => {

@@ -30,11 +30,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useStruk } from '@/composables/useStruk'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
@@ -54,9 +55,10 @@ async function store() {
 		printStruk('aktivasi', detail.data.data)
 		toast.success('Berhasil Aktivasi Member!', { timeout: 2000 })
 		form.id_member = ''
-	} catch (e: any) {
-		if (e.response?.data?.errors) errors.value = e.response.data.errors
-		else toast.error('Gagal memproses aktivasi.', { timeout: 2000 })
+	} catch (e) {
+		const body = apiError(e)
+		if (body?.errors) errors.value = body.errors
+		else toast.error(body?.message ?? 'Gagal memproses aktivasi.', { timeout: 2000 })
 	} finally { loading.value = false }
 }
 </script>

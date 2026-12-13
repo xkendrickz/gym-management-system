@@ -80,11 +80,12 @@
 </template>
 
 <script setup lang="ts">
+import type { Kelas } from '@/api/types'
 import { useTable } from '@/composables/useTable'
 import TablePager from '@/components/TablePager.vue'
 
 const { search, page, lastPage, total, loading, filtered, deleteDialog, deleteLoading, toDelete, confirmDelete, deleteItem } =
-    useTable<any>('/kelas')
+    useTable<Kelas>('/kelas')
 
 function formatRupiah(value: number) {
     return new Intl.NumberFormat('id-ID', {

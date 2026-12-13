@@ -59,6 +59,7 @@
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import type { Pegawai } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -78,9 +79,9 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
     password: '',
 })
 
-fetchData(`/pegawai/${id}`, data => ({
+fetchData<Pegawai>(`/pegawai/${id}`, data => ({
     nama_pegawai: data.nama_pegawai,
-    tanggal_lahir: data.tanggal_lahir,
+    tanggal_lahir: data.tanggal_lahir ?? '',
     id_role: data.id_role,
     username: data.username,
 }))

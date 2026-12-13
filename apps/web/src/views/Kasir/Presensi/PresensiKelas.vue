@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import type { PresensiKelas } from '@/api/types'
 import { ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTable } from '@/composables/useTable'
@@ -65,9 +66,10 @@ import { useStruk } from '@/composables/useStruk'
 import TablePager from '@/components/TablePager.vue'
 import { tanggal } from '@/lib/format'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
 
 const toast = useToast()
-const { items: bookings, search, page, lastPage, total, loading } = useTable<any>('/presensiKelas')
+const { items: bookings, search, page, lastPage, total, loading } = useTable<PresensiKelas>('/presensiKelas')
 const { printStruk } = useStruk()
 const processingId = ref<number | null>(null)
 
@@ -75,14 +77,14 @@ async function run(id: number, action: () => Promise<void>, failMessage: string)
 	processingId.value = id
 	try {
 		await action()
-	} catch (e: any) {
-		toast.error(e?.response?.data?.message ?? failMessage, { timeout: 3000 })
+	} catch (e) {
+		toast.error(apiError(e)?.message ?? failMessage, { timeout: 3000 })
 	} finally {
 		processingId.value = null
 	}
 }
 
-const isPaket = (jenis: string) => String(jenis).toLowerCase() === 'paket'
+const isPaket = (jenis: string | null) => String(jenis).toLowerCase() === 'paket'
 
 // FR-ATT-03: the receipt prints the values stored when attendance was marked
 function cetak(id: number) {

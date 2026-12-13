@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import type { Member } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -79,12 +80,12 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
     tanggal_lahir: '',
 })
 
-fetchData(`/member/${id}`, (data) => ({
+fetchData<Member>(`/member/${id}`, (data) => ({
     nama_member: data.nama_member,
-    email: data.email,
-    telepon: data.telepon,
-    alamat: data.alamat,
-    tanggal_lahir: data.tanggal_lahir,
+    email: data.email ?? '',
+    telepon: data.telepon ?? '',
+    alamat: data.alamat ?? '',
+    tanggal_lahir: data.tanggal_lahir ?? '',
 }))
 
 const update = () =>

@@ -72,7 +72,10 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, type Role } from '@/stores/auth'
+import axios from 'axios'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
+import type { Pegawai } from '@/api/types'
 import { useToast } from 'vue-toastification'
 
 const router = useRouter()
@@ -97,7 +100,7 @@ async function login() {
 	validation.value = {}
 
 	try {
-		const response = await api.post('/loginWeb', {
+		const response = await api.post<{ data: { token: string; user: Pegawai } }>('/loginWeb', {
 			username: pegawai.username,
 			password: pegawai.password,
 		})
@@ -106,7 +109,7 @@ async function login() {
 			const token = response.data.data.token
 			const data = response.data.data.user
 			auth.login(
-				{ name: data.nama_pegawai, email: data.email ?? '' },
+				{ name: data.nama_pegawai, email: '' },
 				token,
 				roleFromId(data.id_role)
 			)
@@ -118,13 +121,14 @@ async function login() {
 			}
 			router.push({ name: roleRoutes[data.id_role] ?? 'login' })
 		}
-	} catch (error: any) {
-		if (error.response?.data?.errors) {
-			validation.value = error.response.data.errors
+	} catch (error) {
+		const body = apiError(error)
+		if (body?.errors) {
+			validation.value = body.errors
 		} else {
 			// e.g. 429 after too many attempts says how long to wait
-			loginError.value = error.response?.status === 429
-				? (error.response.data?.message ?? 'Terlalu banyak percobaan login. Coba lagi nanti.')
+			loginError.value = axios.isAxiosError(error) && error.response?.status === 429
+				? (body?.message ?? 'Terlalu banyak percobaan login. Coba lagi nanti.')
 				: 'Username atau password salah.'
 		}
 	} finally {

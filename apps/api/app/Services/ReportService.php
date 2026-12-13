@@ -23,15 +23,12 @@ class ReportService
 {
     public function revenueYears(): array
     {
-        $years = collect()
-            ->merge(Aktivasi::pluck('tanggal_aktivasi')->map(fn ($t) => Carbon::parse($t)->year))
-            ->merge(DepositReguler::pluck('tanggal')->map(fn ($t) => Carbon::parse($t)->year))
-            ->merge(DepositKelas::pluck('tanggal')->map(fn ($t) => Carbon::parse($t)->year))
-            ->unique()
-            ->sort()
-            ->values();
+        $dates = collect()
+            ->merge(Aktivasi::pluck('tanggal_aktivasi'))
+            ->merge(DepositReguler::pluck('tanggal'))
+            ->merge(DepositKelas::pluck('tanggal'));
 
-        return ['data' => ['years' => $years->map(fn ($y) => ['year' => $y])->values()]];
+        return ['data' => ['years' => $this->distinctYears($dates)]];
     }
 
     /**
@@ -105,8 +102,8 @@ class ReportService
 
         return [
             'data' => [
-                'months' => $this->distinctParts($dates, 'month'),
-                'years' => $this->distinctParts($dates, 'year'),
+                'months' => $this->distinctMonths($dates),
+                'years' => $this->distinctYears($dates),
             ],
         ];
     }
@@ -145,8 +142,8 @@ class ReportService
     {
         return [
             'data' => [
-                'months' => $this->distinctParts(JadwalHarian::pluck('hari'), 'month'),
-                'years' => $this->distinctParts(JadwalHarian::pluck('hari'), 'year'),
+                'months' => $this->distinctMonths(JadwalHarian::pluck('hari')),
+                'years' => $this->distinctYears(JadwalHarian::pluck('hari')),
             ],
         ];
     }
@@ -179,12 +176,13 @@ class ReportService
             ->orderBy('nama_kelas')
             ->orderBy('nama_instruktur')
             ->get()
-            ->map(function ($row) {
-                $row->total_peserta = (int) $row->total_peserta;
-                $row->total_libur = (int) $row->total_libur;
-
-                return $row;
-            });
+            ->map(fn ($row) => [
+                'nama_kelas' => (string) $row->nama_kelas,
+                'nama_instruktur' => (string) $row->nama_instruktur,
+                'total_peserta' => (int) $row->total_peserta,
+                'total_libur' => (int) $row->total_libur,
+            ])
+            ->all();
 
         return [
             'data' => $data,
@@ -251,11 +249,40 @@ class ReportService
     }
 
     /**
-     * Distinct month or year numbers from a list of dates, in the
-     * [{month: n}] / [{year: n}] shape the web dropdowns expect.
-     * Done in PHP so it works on every database driver.
+     * The months that have dates, as [{month, nama_bulan}] for the web
+     * dropdowns. Done in PHP so it works on every database driver.
+     *
+     * @return list<array{month: int, nama_bulan: string}>
      */
-    private function distinctParts($dates, string $part)
+    private function distinctMonths(iterable $dates): array
+    {
+        $months = [];
+        foreach ($this->distinctParts($dates, 'month') as $n) {
+            $months[] = ['month' => (int) $n, 'nama_bulan' => $this->namaBulan(2000, $n)];
+        }
+
+        return $months;
+    }
+
+    /**
+     * The years that have dates, as [{year}].
+     *
+     * @return list<array{year: int}>
+     */
+    private function distinctYears(iterable $dates): array
+    {
+        $years = [];
+        foreach ($this->distinctParts($dates, 'year') as $n) {
+            $years[] = ['year' => (int) $n];
+        }
+
+        return $years;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function distinctParts(iterable $dates, string $part): array
     {
         return collect($dates)
             ->filter()
@@ -263,8 +290,6 @@ class ReportService
             ->unique()
             ->sort()
             ->values()
-            ->map(fn ($n) => $part === 'month'
-                ? ['month' => $n, 'nama_bulan' => $this->namaBulan(2000, $n)]
-                : ['year' => $n]);
+            ->all();
     }
 }

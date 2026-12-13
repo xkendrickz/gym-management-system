@@ -1,12 +1,14 @@
 import { ref, shallowRef, watch, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
+import { apiError } from '@/lib/apiError'
+import type { Envelope, PageMeta } from '@/api/types'
 
 /**
  * A paginated list from the API (NFR-PRF-01). The API filters by ?search=
  * and returns one page with meta { page, per_page, total, last_page }.
  */
-export function useTable<T extends Record<string, any>>(endpoint: string, perPage = 50) {
+export function useTable<T extends object>(endpoint: string, perPage = 50) {
   const toast = useToast()
 
   const items = shallowRef<T[]>([])
@@ -25,7 +27,7 @@ export function useTable<T extends Record<string, any>>(endpoint: string, perPag
     loading.value = true
 
     try {
-      const res = await api.get(endpoint, {
+      const res = await api.get<Envelope<T[], PageMeta>>(endpoint, {
         params: { page: page.value, per_page: perPage, search: search.value || undefined },
       })
 
@@ -73,8 +75,8 @@ export function useTable<T extends Record<string, any>>(endpoint: string, perPag
 
       deleteDialog.value = false
       await load()
-    } catch (e: any) {
-      toast.error(e?.response?.data?.message ?? 'Gagal menghapus data.', {
+    } catch (e) {
+      toast.error(apiError(e)?.message ?? 'Gagal menghapus data.', {
         timeout: 3000,
       })
     } finally {

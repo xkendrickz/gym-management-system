@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { useLaporan } from '@/composables/useLaporan'
 
-const { form, dropdown, loading, cetak } = useLaporan(
+const { form, dropdown, loading, cetak } = useLaporan<'laporanKinerjaInstruktur'>(
 	'dropdownAktivitasKelas',
 	(f) => `/laporanKinerjaInstruktur/${f.bulan}/${f.tahun}`,
 	({ data, meta: { bulan, tahun, tanggal } }, { printLaporan }) => {
@@ -43,7 +43,7 @@ const { form, dropdown, loading, cetak } = useLaporan(
 			`LAPORAN KINERJA INSTRUKTUR — ${bulan} ${tahun}`,
 			`Tanggal cetak: ${tanggal}`,
 			['Nama', 'Jumlah Hadir', 'Jumlah Libur', 'Waktu Terlambat (menit)'],
-			data.map((i: any) => [i.nama_instruktur, i.jumlah_hadir, i.jumlah_libur, i.waktu_terlambat])
+			data.map((i) => [i.nama_instruktur, String(i.jumlah_hadir), String(i.jumlah_libur), String(i.waktu_terlambat)])
 		)
 	}
 )
