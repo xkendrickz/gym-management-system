@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    groups:
+      laravel:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    groups:
+      web:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

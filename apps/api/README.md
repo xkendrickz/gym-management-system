@@ -134,6 +134,12 @@ Tests use in-memory SQLite by default. Production runs on PostgreSQL, so also ru
 DB_CONNECTION=pgsql DB_DATABASE=gym_management_test DB_USERNAME=postgres DB_SSLMODE=disable php artisan test
 ```
 
+CI also checks code style and types. Run the same checks before pushing:
+```bash
+composer lint        # pint --test and Larastan (phpstan.neon, level 5)
+vendor/bin/pint      # fix the style
+```
+
 ## Deployment (Railway)
 ```bash
 # Set environment variables on Railway dashboard

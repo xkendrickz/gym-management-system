@@ -58,6 +58,10 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"npm run dev\" --names='server,queue,vite'"
         ],
+        "lint": [
+            "pint --test",
+            "phpstan analyse --no-progress --memory-limit=1G"
+        ],
         "contract": [
             "@php -r \"file_exists('/tmp/contract.sqlite') && unlink('/tmp/contract.sqlite'); touch('/tmp/contract.sqlite');\"",
             "DB_CONNECTION=sqlite DB_DATABASE=/tmp/contract.sqlite php artisan migrate --force --quiet",
