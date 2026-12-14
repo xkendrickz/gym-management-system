@@ -10,7 +10,6 @@ export function usePresensi<T extends { status: number }>(endpoint: string) {
   const loading = ref(true)
   const processingId = ref<number | null>(null)
 
-
   async function load() {
     loading.value = true
     try {

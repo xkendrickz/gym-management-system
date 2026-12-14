@@ -46,7 +46,11 @@ export function hariIni(days = 0): string {
   return isoDate(d)
 }
 
-const hariFormat = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })
+const hariFormat = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+})
 
 /** "2026-12-14" -> "Senin, 14 Des" */
 export function hariTanggal(value: string | null | undefined): string {

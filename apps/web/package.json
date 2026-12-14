@@ -13,8 +13,9 @@
     "lint": "run-s lint:*",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/",
-    "check:lint": "oxlint . && eslint ."
+    "format": "prettier --write src test",
+    "check:lint": "oxlint . && eslint .",
+    "check:format": "prettier --check src test"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",

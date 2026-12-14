@@ -37,6 +37,9 @@ jobs:
       - name: oxlint and ESLint
         run: npm run check:lint
 
+      - name: Prettier
+        run: npm run check:format
+
       - run: npx vue-tsc --build
       - run: npx vitest run
       - run: npx vite build

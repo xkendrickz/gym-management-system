@@ -30,8 +30,16 @@ const routes = [
     children: [
       { path: '', name: 'member.beranda', component: () => import('@/views/Member/KelasPage.vue') },
       { path: 'gym', name: 'member.gym', component: () => import('@/views/Member/GymPage.vue') },
-      { path: 'riwayat', name: 'member.riwayat', component: () => import('@/views/Member/RiwayatPage.vue') },
-      { path: 'profil', name: 'member.profil', component: () => import('@/views/Member/ProfilPage.vue') },
+      {
+        path: 'riwayat',
+        name: 'member.riwayat',
+        component: () => import('@/views/Member/RiwayatPage.vue'),
+      },
+      {
+        path: 'profil',
+        name: 'member.profil',
+        component: () => import('@/views/Member/ProfilPage.vue'),
+      },
     ],
   },
   {
@@ -39,10 +47,26 @@ const routes = [
     component: () => import('@/components/InstrukturApp.vue'),
     meta: { requiresAuth: true, role: 'instruktur' as const },
     children: [
-      { path: '', name: 'instruktur.beranda', component: () => import('@/views/Instruktur/KelasPage.vue') },
-      { path: 'jadwal', name: 'instruktur.jadwal', component: () => import('@/views/Instruktur/JadwalPage.vue') },
-      { path: 'riwayat', name: 'instruktur.riwayat', component: () => import('@/views/Instruktur/RiwayatPage.vue') },
-      { path: 'profil', name: 'instruktur.profil', component: () => import('@/views/Instruktur/ProfilPage.vue') },
+      {
+        path: '',
+        name: 'instruktur.beranda',
+        component: () => import('@/views/Instruktur/KelasPage.vue'),
+      },
+      {
+        path: 'jadwal',
+        name: 'instruktur.jadwal',
+        component: () => import('@/views/Instruktur/JadwalPage.vue'),
+      },
+      {
+        path: 'riwayat',
+        name: 'instruktur.riwayat',
+        component: () => import('@/views/Instruktur/RiwayatPage.vue'),
+      },
+      {
+        path: 'profil',
+        name: 'instruktur.profil',
+        component: () => import('@/views/Instruktur/ProfilPage.vue'),
+      },
     ],
   },
 

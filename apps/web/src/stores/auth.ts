@@ -20,11 +20,7 @@ export const useAuthStore = defineStore('auth', {
   }),
 
   actions: {
-    login(
-      userData: AuthUser,
-      token: string,
-      role: Role,
-    ) {
+    login(userData: AuthUser, token: string, role: Role) {
       this.user = userData
       this.token = token
       this.role = role

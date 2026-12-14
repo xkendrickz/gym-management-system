@@ -12,13 +12,27 @@ describe('router', () => {
 
   // Every route name a page links to must exist, or Vue Router throws.
   it.each([
-    'mo.jadwalUmum.index', 'mo.jadwalUmum.create', 'mo.jadwalUmum.edit',
-    'mo.jadwalHarian.index', 'mo.jadwalHarian.edit', 'mo.izin.index',
-    'mo.laporan.pendapatan', 'mo.laporan.kinerja',
-    'admin.pegawai.index', 'kasir.depositreguler', 'kasir.masaAktif',
-    'mo.presensiInstruktur', 'jadwal',
-    'member.beranda', 'member.gym', 'member.riwayat', 'member.profil',
-    'instruktur.beranda', 'instruktur.jadwal', 'instruktur.riwayat', 'instruktur.profil',
+    'mo.jadwalUmum.index',
+    'mo.jadwalUmum.create',
+    'mo.jadwalUmum.edit',
+    'mo.jadwalHarian.index',
+    'mo.jadwalHarian.edit',
+    'mo.izin.index',
+    'mo.laporan.pendapatan',
+    'mo.laporan.kinerja',
+    'admin.pegawai.index',
+    'kasir.depositreguler',
+    'kasir.masaAktif',
+    'mo.presensiInstruktur',
+    'jadwal',
+    'member.beranda',
+    'member.gym',
+    'member.riwayat',
+    'member.profil',
+    'instruktur.beranda',
+    'instruktur.jadwal',
+    'instruktur.riwayat',
+    'instruktur.profil',
   ])('defines %s', (name) => {
     expect(router.hasRoute(name)).toBe(true)
   })
