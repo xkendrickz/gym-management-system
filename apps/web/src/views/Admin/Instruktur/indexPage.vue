@@ -57,7 +57,7 @@
                     :to="{ name: 'admin.instruktur.edit', params: { id: item.id_instruktur } }"
                     icon
                     variant="text"
-                    color="info"
+                    color="soft"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>

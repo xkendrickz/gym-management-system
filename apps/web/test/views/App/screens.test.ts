@@ -221,7 +221,7 @@ describe('app screens', () => {
 
       const wrapper = mount(InstrukturKelas)
       await flushPromises()
-      expect(wrapper.text()).toContain('1/2 hadir')
+      expect(wrapper.text()).toContain('1 dari 2 peserta hadir')
 
       await wrapper
         .findAll('button')
@@ -229,7 +229,7 @@ describe('app screens', () => {
         .trigger('click')
       await flushPromises()
       expect(api.put).toHaveBeenCalledWith('/presensiKelas/11', {})
-      expect(wrapper.text()).toContain('2/2 hadir')
+      expect(wrapper.text()).toContain('2 dari 2 peserta hadir')
     })
 
     it('FR-LEV-01 offers leave only for future sessions that take place', async () => {

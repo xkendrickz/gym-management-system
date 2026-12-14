@@ -55,11 +55,11 @@
     <v-progress-linear v-if="sessionsLoading" indeterminate color="primary" />
     <p v-else-if="sessions.length === 0" class="app-empty">Belum ada jadwal kelas.</p>
     <template v-for="day in days" :key="day.hari">
-      <h3 class="day-label">{{ hariTanggal(day.hari) }}</h3>
+      <h3 class="app-day">{{ hariTanggal(day.hari) }}</h3>
       <div v-for="s in day.sessions" :key="s.id_jadwal_harian" class="app-card">
         <div class="app-card-row">
-          <span class="sesi-time cond num">{{ jam(s.jam) }}</span>
-          <div class="flex-grow-1">
+          <span class="app-time">{{ jam(s.jam) }}</span>
+          <div>
             <p class="app-card-title">{{ s.nama_kelas }}</p>
             <p class="app-card-meta">
               {{ s.nama_instruktur ?? '—' }}
@@ -177,20 +177,5 @@ async function cancel(b: BookingKelas) {
   font-weight: 800;
   line-height: 0.95;
   margin: 2px 0 4px;
-}
-
-.day-label {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-primary));
-  margin: 18px 0 8px;
-}
-
-.sesi-time {
-  flex: 0 0 auto;
-  width: 4ch;
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1;
 }
 </style>

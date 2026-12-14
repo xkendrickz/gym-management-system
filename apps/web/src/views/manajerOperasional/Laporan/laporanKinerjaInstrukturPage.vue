@@ -1,7 +1,7 @@
 <template>
   <div class="page-header">
     <h1 class="page-title">Laporan kinerja instruktur</h1>
-    <p class="page-subtitle">Pemakaian gym per bulan.</p>
+    <p class="page-subtitle">Kehadiran dan keterlambatan instruktur per bulan.</p>
   </div>
 
   <v-card class="form-card">

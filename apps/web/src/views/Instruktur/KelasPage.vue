@@ -1,36 +1,50 @@
 <template>
   <div>
-    <h2 class="app-section-title">Kelas hari ini · {{ hariTanggal(today) }}</h2>
+    <p class="app-card-meta mb-2">{{ hariTanggal(today) }}</p>
     <v-progress-linear v-if="loading" indeterminate color="primary" />
     <p v-else-if="sessions.length === 0" class="app-empty">Tidak ada peserta kelas hari ini.</p>
 
-    <div v-for="s in sessions" :key="s.id" class="session">
+    <section
+      v-for="s in sessions"
+      :key="s.id"
+      class="session"
+      :aria-label="`${s.nama_kelas} ${jam(s.jam)}`"
+    >
       <div class="session-head">
-        <p class="app-card-title">{{ s.nama_kelas }}</p>
-        <span class="app-chip muted"
-          >{{ jam(s.jam) }} · {{ s.hadir }}/{{ s.peserta.length }} hadir</span
-        >
+        <span class="session-time cond num">{{ jam(s.jam) }}</span>
+        <div class="session-info">
+          <h2 class="app-card-title">{{ s.nama_kelas }}</h2>
+          <p class="app-card-meta">{{ s.hadir }} dari {{ s.peserta.length }} peserta hadir</p>
+        </div>
       </div>
-      <div v-for="p in s.peserta" :key="p.id_booking_kelas" class="app-card">
-        <div class="app-card-row">
-          <div>
-            <p class="app-card-title">{{ p.nama_member }}</p>
-            <p class="app-card-meta">{{ p.jenis === 'paket' ? 'Paket' : 'Reguler' }}</p>
-          </div>
+      <div
+        class="session-bar"
+        role="progressbar"
+        :aria-valuenow="s.hadir"
+        aria-valuemin="0"
+        :aria-valuemax="s.peserta.length"
+        aria-label="Peserta hadir"
+      >
+        <span :style="{ width: `${(s.hadir / s.peserta.length) * 100}%` }" />
+      </div>
+      <ul class="home-panel row-list">
+        <li v-for="p in s.peserta" :key="p.id_booking_kelas">
+          <span class="row-main">
+            <span class="row-title">{{ p.nama_member }}</span>
+            <span class="row-meta">{{ p.jenis === 'paket' ? 'Paket' : 'Reguler' }}</span>
+          </span>
           <span v-if="p.status === CLASS_BOOKING.Attended" class="app-chip success">Hadir</span>
           <v-btn
             v-else
-            size="small"
-            rounded="lg"
             class="presensi-btn"
             :loading="busy === p.id_booking_kelas"
             @click="hadir(p)"
           >
             Hadir
           </v-btn>
-        </div>
-      </div>
-    </div>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -75,13 +89,37 @@ async function hadir(p: PesertaKelas) {
 
 <style scoped>
 .session {
-  margin-bottom: 18px;
+  margin-bottom: 24px;
 }
 
 .session-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.session-time {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.session-info {
+  min-width: 0;
+}
+
+.session-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--v-theme-surface-variant));
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.session-bar span {
+  display: block;
+  height: 100%;
+  background: rgb(var(--v-theme-primary));
 }
 </style>

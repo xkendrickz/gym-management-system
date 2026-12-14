@@ -567,3 +567,26 @@ a.stat:hover {
 .Vue-Toastification__progress-bar {
   background: rgba(var(--v-border-color), 0.3);
 }
+
+/* A day heading above that day's sessions */
+.app-day {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+  margin: 18px 0 8px;
+}
+
+/* A session's time at the start of its card, in condensed figures */
+.app-time {
+  flex: 0 0 auto;
+  min-width: 4ch;
+  font-stretch: 72%;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-card-row > .app-time + div {
+  flex: 1;
+}

@@ -83,7 +83,7 @@
                     :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
                     icon
                     variant="text"
-                    color="info"
+                    color="soft"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>
@@ -144,7 +144,7 @@
                     :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
                     icon
                     variant="text"
-                    color="info"
+                    color="soft"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>

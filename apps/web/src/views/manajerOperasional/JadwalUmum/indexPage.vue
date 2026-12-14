@@ -51,7 +51,7 @@
                       :to="{ name: 'mo.jadwalUmum.edit', params: { id: item.id_jadwal_umum } }"
                       icon
                       variant="text"
-                      color="info"
+                      color="soft"
                       size="small"
                       aria-label="Ubah"
                     >
