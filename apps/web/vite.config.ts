@@ -10,7 +10,7 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     vuetify(),
-    // Installable app for members and instructors (replaces the Android app)
+    // Installable app for members and instructors
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'icons/apple-touch-icon.png'],

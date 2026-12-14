@@ -12,11 +12,10 @@ This is a monorepo. Each app keeps its own toolchain; there is no shared build t
 |---|---|---|---|
 | [`apps/api`](apps/api) | Backend API | Laravel 13, PostgreSQL, Sanctum | Railway |
 | [`apps/web`](apps/web) | Staff portal (Admin, Kasir, MO) and installable app for members and instructors (PWA) | Vue 3, Vuetify, Pinia | Vercel |
-| [`apps/android`](apps/android) | Old Android app, replaced by the web app's member and instructor screens | Kotlin, Retrofit | APK |
 
 CI in `.github/workflows/` runs only for the app whose folder changed. API tests run on both SQLite and PostgreSQL.
 
-The full Git history of the original API, web and Android repositories is kept: it was imported with `git subtree`, so commits from before the move show the files at their old paths (without the `apps/<name>/` prefix).
+The full Git history of the original API, web and Android repositories is kept (the Android app was removed in favour of the web app's member and instructor screens): it was imported with `git subtree`, so commits from before the move show the files at their old paths (without the `apps/<name>/` prefix).
 
 ---
 
@@ -104,8 +103,6 @@ npm run dev
 ```
 
 The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does.
-
-**Android** (`apps/android`): open the `apps/android` folder in Android Studio, set `BASE_URL` in `api/RetrofitClient.kt`, and run.
 
 ---
 

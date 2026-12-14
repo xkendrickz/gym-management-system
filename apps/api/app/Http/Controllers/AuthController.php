@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\StaffRole;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Resources\InstrukturResource;
 use App\Http\Resources\MemberResource;
@@ -22,34 +21,6 @@ class AuthController extends Controller
         'instruktur' => Instruktur::class,
         'pegawai'    => Pegawai::class,
     ];
-
-    public function loginAndroid(Request $request)
-    {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ]);
-
-        if ($locked = $this->lockedOut($request)) {
-            return $locked;
-        }
-
-        foreach (self::ACCOUNTS as $userType => $model) {
-            $user = $this->findByUsername($model, $request->username);
-            if ($user && Hash::check($request->password, $user->password)) {
-                // The app's staff screens are for the MO (and admin); the kasir works on the web
-                if ($user instanceof Pegawai && $user->id_role === StaffRole::Kasir) {
-                    RateLimiter::clear($this->throttleKey($request));
-
-                    return response()->json(['message' => 'Kasir menggunakan portal web, bukan aplikasi.'], 403);
-                }
-
-                return $this->loggedIn($request, $user, $userType, 'mobile');
-            }
-        }
-
-        return $this->failed($request);
-    }
 
     /**
      * One sign-in for the web app: staff get the staff portal, members and
@@ -75,25 +46,6 @@ class AuthController extends Controller
         }
 
         return $this->failed($request);
-    }
-
-    public function loginWeb(Request $request)
-    {
-        $request->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ]);
-
-        if ($locked = $this->lockedOut($request)) {
-            return $locked;
-        }
-
-        $pegawai = $this->findByUsername(Pegawai::class, $request->username);
-        if (!$pegawai || !Hash::check($request->password, $pegawai->password)) {
-            return $this->failed($request);
-        }
-
-        return $this->loggedIn($request, $pegawai, 'pegawai', 'web');
     }
 
     public function logout(Request $request)

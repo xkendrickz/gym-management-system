@@ -7,7 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Members, instructors and staff log in through the same Android screen, so a
+ * Members, instructors and staff log in through the same login screen, so a
  * username must be unique across all three tables, not only within one.
  */
 class UsernameAvailable implements ValidationRule

@@ -143,17 +143,10 @@ class RequirementsTest extends TestCase
             ->assertStatus(400)->assertJsonPath('message', 'Slot gym ini sudah penuh.');
     }
 
-    #[Group('NFR-PLT-01')]
-    public function test_nfr_plt_01_the_app_supports_android_8()
-    {
-        $gradle = file_get_contents(base_path('../android/app/build.gradle'));
-        $this->assertMatchesRegularExpression('/minSdk\s+26\b/', $gradle);
-    }
-
     /**
      * Each requirement has at least one test that names its ID: a
      * #[Group('FR-…')] attribute or a test name such as test_fr_aut_01_…,
-     * in the API, web or Android tests.
+     * in the API or web tests.
      */
     #[Group('NFR-MNT-02')]
     public function test_nfr_mnt_02_every_requirement_has_a_test_naming_it()
@@ -181,10 +174,9 @@ class RequirementsTest extends TestCase
         $roots = [
             base_path('tests'),
             base_path('../web/test'),
-            base_path('../android/app/src/test'),
         ];
         // Lines that declare a test or tag one
-        $declaration = '/#\[Group\(|function test_|\b(?:it|test|describe)(?:\.each\([^)]*\))?\(|\bfun\s+\w+\s*\(/';
+        $declaration = '/#\[Group\(|function test_|\b(?:it|test|describe)(?:\.each\([^)]*\))?\(/';
         $id = '/(?<![a-z])(n?fr)[-_ ]?([a-z]{3})[-_ ]?(\d{2})/i';
 
         $found = '|';
@@ -194,7 +186,7 @@ class RequirementsTest extends TestCase
             }
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
-                if (!preg_match('/\.(php|ts|kt)$/', $file->getFilename())) {
+                if (!preg_match('/\.(php|ts)$/', $file->getFilename())) {
                     continue;
                 }
                 foreach (file($file->getPathname()) as $line) {

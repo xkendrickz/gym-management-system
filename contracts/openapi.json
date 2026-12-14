@@ -119,168 +119,6 @@
                 }
             }
         },
-        "/loginAndroid": {
-            "post": {
-                "operationId": "loginAndroid",
-                "tags": [
-                    "Auth"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "username": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "username",
-                                    "password"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "401": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Username atau password salah."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Login berhasil."
-                                                },
-                                                "data": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "token": {
-                                                            "type": "string"
-                                                        },
-                                                        "expires_at": {
-                                                            "type": "string"
-                                                        },
-                                                        "userType": {
-                                                            "type": "string"
-                                                        },
-                                                        "role": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "user": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "$ref": "#/components/schemas/MemberResource"
-                                                                },
-                                                                {
-                                                                    "$ref": "#/components/schemas/InstrukturResource"
-                                                                },
-                                                                {
-                                                                    "$ref": "#/components/schemas/PegawaiResource"
-                                                                }
-                                                            ]
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "token",
-                                                        "expires_at",
-                                                        "userType",
-                                                        "role",
-                                                        "user"
-                                                    ]
-                                                },
-                                                "meta": {
-                                                    "type": "null"
-                                                }
-                                            },
-                                            "required": [
-                                                "message",
-                                                "data",
-                                                "meta"
-                                            ]
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Kasir menggunakan portal web, bukan aplikasi."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
         "/login": {
             "post": {
                 "operationId": "login",
@@ -396,150 +234,6 @@
                                         {
                                             "type": "null"
                                         }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
-        "/loginWeb": {
-            "post": {
-                "operationId": "loginWeb",
-                "tags": [
-                    "Auth"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "username": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "username",
-                                    "password"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Login berhasil."
-                                                },
-                                                "data": {
-                                                    "type": "object",
-                                                    "properties": {
-                                                        "token": {
-                                                            "type": "string"
-                                                        },
-                                                        "expires_at": {
-                                                            "type": "string"
-                                                        },
-                                                        "userType": {
-                                                            "type": "string",
-                                                            "const": "pegawai"
-                                                        },
-                                                        "role": {
-                                                            "type": [
-                                                                "string",
-                                                                "null"
-                                                            ]
-                                                        },
-                                                        "user": {
-                                                            "anyOf": [
-                                                                {
-                                                                    "$ref": "#/components/schemas/MemberResource"
-                                                                },
-                                                                {
-                                                                    "$ref": "#/components/schemas/InstrukturResource"
-                                                                },
-                                                                {
-                                                                    "$ref": "#/components/schemas/PegawaiResource"
-                                                                }
-                                                            ]
-                                                        }
-                                                    },
-                                                    "required": [
-                                                        "token",
-                                                        "expires_at",
-                                                        "userType",
-                                                        "role",
-                                                        "user"
-                                                    ]
-                                                },
-                                                "meta": {
-                                                    "type": "null"
-                                                }
-                                            },
-                                            "required": [
-                                                "message",
-                                                "data",
-                                                "meta"
-                                            ]
-                                        },
-                                        {
-                                            "type": "null"
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Username atau password salah."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
@@ -826,84 +520,6 @@
                 "parameters": [
                     {
                         "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Booking gym dibatalkan."
-                                        },
-                                        "data": {
-                                            "$ref": "#/components/schemas/BookingGymResource"
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Booking gym tidak ditemukan."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/bookingGym/{id_member}/{tanggal}": {
-            "delete": {
-                "operationId": "bookingGym.customDestroy",
-                "summary": "Cancel by member and date, the path older app versions call",
-                "tags": [
-                    "BookingGym"
-                ],
-                "parameters": [
-                    {
-                        "name": "id_member",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "tanggal",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -4527,16 +4143,6 @@
                                                     "items": {
                                                         "$ref": "#/components/schemas/PaketResource"
                                                     }
-                                                },
-                                                "sisa_deposit_paket": {
-                                                    "type": "integer",
-                                                    "description": "Totals kept for older app versions, which show one package"
-                                                },
-                                                "nama_kelas": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
                                                 }
                                             },
                                             "required": [
@@ -4548,9 +4154,7 @@
                                                 "status",
                                                 "sisa_deposit_reguler",
                                                 "masa_aktif",
-                                                "paket",
-                                                "sisa_deposit_paket",
-                                                "nama_kelas"
+                                                "paket"
                                             ]
                                         },
                                         "meta": {
@@ -6100,13 +5704,6 @@
                             "null"
                         ],
                         "description": "The approved leave reason, if any"
-                    },
-                    "status": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "For older app versions: the leave reason (or \"Libur\") when Libur, else null"
                     }
                 },
                 "required": [
@@ -6123,8 +5720,7 @@
                     "nama_instruktur_pengganti",
                     "status_jadwal",
                     "label_status",
-                    "keterangan",
-                    "status"
+                    "keterangan"
                 ],
                 "title": "JadwalHarianResource"
             },

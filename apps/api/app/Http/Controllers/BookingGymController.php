@@ -77,24 +77,4 @@ class BookingGymController extends Controller
 
         return $this->ok(new BookingGymResource($booking), 'Booking gym dibatalkan.');
     }
-
-    /**
-     * Cancel by member and date, the path older app versions call.
-     */
-    public function destroyByDate(Request $request, $id_member, $tanggal)
-    {
-        $this->abortUnlessSelf($request, $id_member);
-
-        $booking = BookingGym::where('id_member', (int) $id_member)
-            ->where('tanggal', $tanggal)
-            ->where('status', GymBookingStatus::Booked)
-            ->first();
-        if (!$booking) {
-            return response()->json(['message' => 'Booking gym tidak ditemukan.'], 404);
-        }
-
-        $this->bookings->cancelGym($booking);
-
-        return $this->ok(new BookingGymResource($booking), 'Booking gym dibatalkan.');
-    }
 }

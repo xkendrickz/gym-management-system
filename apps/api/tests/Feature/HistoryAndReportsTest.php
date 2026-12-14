@@ -63,7 +63,7 @@ class HistoryAndReportsTest extends TestCase
         $this->getJson('/api/laporanPendapatan/' . now()->year)->assertStatus(403); // kasir
 
         // A deactivated member cannot log in or be charged again
-        $this->postJson('/api/loginAndroid', ['username' => 'budi', 'password' => 'password123'])->assertStatus(401);
+        $this->postJson('/api/login', ['username' => 'budi', 'password' => 'password123'])->assertStatus(401);
         $this->postJson('/api/aktivasi', ['id_member' => $member->id_member])->assertStatus(422);
     }
 
