@@ -72,10 +72,14 @@ const routes = [
 
   {
     path: '/admin',
-    name: 'admin.beranda',
     component: () => import('@/components/AdminDashboard.vue'),
     meta: { requiresAuth: true, role: 'admin' as const },
     children: [
+      {
+        path: '',
+        name: 'admin.beranda',
+        component: () => import('@/views/Admin/BerandaPage.vue'),
+      },
       {
         path: 'pegawai',
         name: 'admin.pegawai.index',
@@ -126,10 +130,14 @@ const routes = [
 
   {
     path: '/mo',
-    name: 'mo.beranda',
     component: () => import('@/components/MODashboard.vue'),
     meta: { requiresAuth: true, role: 'mo' as const },
     children: [
+      {
+        path: '',
+        name: 'mo.beranda',
+        component: () => import('@/views/manajerOperasional/BerandaPage.vue'),
+      },
       {
         path: 'jadwalUmum',
         name: 'mo.jadwalUmum.index',
@@ -191,10 +199,14 @@ const routes = [
 
   {
     path: '/kasir',
-    name: 'kasir.beranda',
     component: () => import('@/components/KasirDashboard.vue'),
     meta: { requiresAuth: true, role: 'kasir' as const },
     children: [
+      {
+        path: '',
+        name: 'kasir.beranda',
+        component: () => import('@/views/Kasir/BerandaPage.vue'),
+      },
       {
         path: 'member',
         name: 'kasir.member.index',
