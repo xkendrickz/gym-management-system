@@ -1,0 +1,112 @@
+import { expect, request, test } from '@playwright/test'
+import { login, toast } from './helpers'
+import { API, INSTRUKTUR, MEMBER } from './seed'
+
+test('FR-AUT-01 a wrong password is refused and staff land on their own portal', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.fill('input[autocomplete=username]', 'admin')
+  await page.fill('input[autocomplete=current-password]', 'salah123')
+  await page.click('button[type=submit]')
+  await expect(page.locator('.v-alert')).toContainText('salah')
+
+  await login(page, 'kasir', 'kasir123')
+  await expect(page).toHaveURL(/\/kasir/)
+  // FR-AUT-04: another role's page sends the kasir home
+  await page.goto('/admin/pegawai')
+  await expect(page).toHaveURL(/\/kasir/)
+})
+
+test('FR-ADM-03 the admin adds a class and finds it in the list', async ({ page }) => {
+  const nama = `Pilates ${Date.now() % 100_000}`
+  await login(page, 'admin', 'admin123')
+  await page.goto('/admin/kelas/create')
+  await page.locator('.v-text-field input').nth(0).fill(nama)
+  await page.locator('.v-text-field input').nth(1).fill('120000')
+  await page.click('button[type=submit]')
+
+  await expect(page).toHaveURL(/\/admin\/kelas$/)
+  await expect(page.getByRole('cell', { name: nama })).toBeVisible()
+})
+
+test('FR-DEP-01 the kasir tops up a balance and gets the receipt', async ({ page }) => {
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/depositReguler')
+  await page.locator('.v-autocomplete').click()
+  await page.keyboard.type(MEMBER.name.split(' ')[0]!)
+  await page.locator('.v-overlay--active .v-list-item', { hasText: MEMBER.name }).click()
+  await page.locator('.v-text-field input:not([readonly])').last().fill('3000000')
+  await page.click('button[type=submit]')
+
+  await expect(page).toHaveURL(/\/print\/struk\/depositReguler\/\d+/)
+  const sheet = page.locator('.print-sheet')
+  await expect(sheet).toContainText('STRUK DEPOSIT REGULER')
+  await expect(sheet).toContainText(MEMBER.name)
+  // 300,000 bonus for 3,000,000 when the balance was at least 500,000
+  await expect(sheet).toContainText(/Bonus Deposit\s*Rp\s?300\.000/)
+})
+
+test('FR-MEM-03 the kasir prints a member card from the member list', async ({ page }) => {
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/member')
+  const row = page.getByRole('row', { name: new RegExp(MEMBER.name) })
+  await row.locator('button:has(.mdi-card-account-details)').click()
+
+  await expect(page).toHaveURL(/\/print\/struk\/kartu\/\d+/)
+  await expect(page.locator('.print-sheet')).toContainText('MEMBER CARD')
+  await page.getByRole('button', { name: 'Kembali' }).click()
+  await expect(page).toHaveURL(/\/kasir\/member/)
+})
+
+test('FR-LEV-02 the MO approves an instructor leave request', async ({ page }) => {
+  // The instructor asks for leave through the API, three or more days ahead,
+  // on the first session that has no request yet
+  const detail = `Seminar ${Date.now() % 100_000}`
+  const api = await request.newContext({ baseURL: API })
+  const signIn = await api.post('login', {
+    data: INSTRUKTUR,
+    headers: { Accept: 'application/json' },
+  })
+  const { token, user } = (await signIn.json()).data
+  const auth = { Accept: 'application/json', Authorization: `Bearer ${token}` }
+  const sessions = (
+    await (
+      await api.get(`jadwalHarian?id_instruktur=${user.id_instruktur}`, { headers: auth })
+    ).json()
+  ).data as { id_jadwal_harian: number; hari: string }[]
+  const inThreeDays = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString('sv-SE', {
+    timeZone: 'Asia/Jakarta',
+  })
+  let asked = false
+  for (const session of sessions.filter((s) => s.hari >= inThreeDays)) {
+    const ask = await api.post('izin', {
+      headers: auth,
+      data: { id_jadwal_harian: session.id_jadwal_harian, detail_izin: detail },
+    })
+    if (ask.status() === 201) {
+      asked = true
+      break
+    }
+  }
+  expect(asked, 'a session left to ask leave for').toBe(true)
+  await api.dispose()
+
+  await login(page, 'mo', 'mo123')
+  await page.goto('/mo/izin')
+  const row = page.getByRole('row', { name: new RegExp(detail) })
+  await row.getByRole('button', { name: 'Konfirmasi' }).click()
+  await expect(toast(page, /Izin dikonfirmasi/)).toBeVisible()
+})
+
+test('FR-RPT-01 the MO prints the yearly revenue report', async ({ page }) => {
+  await login(page, 'mo', 'mo123')
+  await page.goto('/mo/laporan/pendapatan')
+  await page.locator('.v-select').click()
+  await page.locator('.v-overlay--active .v-list-item').first().click()
+  await page.click('button[type=submit]')
+
+  await expect(page).toHaveURL(/\/print\/laporan\/pendapatan\?tahun=\d{4}/)
+  await expect(page.locator('.print-sheet')).toContainText('LAPORAN PENDAPATAN')
+  await expect(page.locator('.total-row')).toContainText('TOTAL')
+})

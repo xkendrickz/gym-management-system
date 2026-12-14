@@ -13,7 +13,7 @@ This is a monorepo. Each app keeps its own toolchain; there is no shared build t
 | [`apps/api`](apps/api) | Backend API | Laravel 13, PostgreSQL, Sanctum | Railway |
 | [`apps/web`](apps/web) | Staff portal (Admin, Kasir, MO) and installable app for members and instructors (PWA) | Vue 3, Vuetify, Pinia | Vercel |
 
-CI in `.github/workflows/` runs only for the app whose folder changed. API tests run on both SQLite and PostgreSQL.
+CI in `.github/workflows/` runs only for the app whose folder changed. API tests run on both SQLite and PostgreSQL, and a Playwright smoke suite (`e2e.yml`) runs the built web app against the API on PostgreSQL.
 
 The full Git history of the original API, web and Android repositories is kept (the Android app was removed in favour of the web app's member and instructor screens): it was imported with `git subtree`, so commits from before the move show the files at their old paths (without the `apps/<name>/` prefix).
 
@@ -54,7 +54,7 @@ Everyone signs in on the same page; the app opens the screens of the account's r
 
 ## Tech Stack
 
-- **Frontend**: Vue.js 3, Vuetify 3, Pinia, Vue Router, TypeScript
+- **Frontend**: Vue.js 3, Vuetify 4, Pinia, Vue Router, TypeScript, Vite 8
 - **Backend**: Laravel 13, PHP, Sanctum (API token auth)
 - **Database**: PostgreSQL
 - **Mobile**: the web app as an installable PWA (vite-plugin-pwa)
@@ -105,6 +105,8 @@ npm run dev
 The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does, and `npm run check:format` checks Prettier formatting (`npm run format` fixes it).
 
 Screens call the API through typed modules in `apps/web/src/api/index.ts` (one per resource, types from the contract) and never build URLs or import axios themselves. Lists use `useList` (pages or "Muat lagi") with `useDelete`, forms `useForm`, screens `useResource` and `useAction`.
+
+`npm run e2e` in `apps/web` runs the Playwright smoke tests in `apps/web/e2e/`: staff log in, add a class, top up a balance and print the receipt, approve leave and print a report on desktop, and members and instructors book, cancel and ask for leave on a phone screen. It starts `php artisan serve` and a production build on port 4173 unless they already run. Use a PostgreSQL database seeded with `SEED_DEMO=true php artisan migrate:fresh --seed`; `e2e/seed.ts` adds the classes, schedule, instructor and member through the API. Run `npx playwright install chromium` once first.
 
 Colours come from the one dark Vuetify theme in `apps/web/src/plugins/vuetify.ts`. Components use theme names (`color="primary"`), and CSS reads them as `rgb(var(--v-theme-<name>))`; avoid hex values in pages.
 
