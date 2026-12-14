@@ -106,7 +106,7 @@ The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/op
 
 Screens call the API through typed modules in `apps/web/src/api/index.ts` (one per resource, types from the contract) and never build URLs or import axios themselves. Lists use `useList` (pages or "Muat lagi") with `useDelete`, forms `useForm`, screens `useResource` and `useAction`.
 
-`npm run e2e` in `apps/web` runs the Playwright smoke tests in `apps/web/e2e/`: staff log in, add a class, top up a balance and print the receipt, approve leave and print a report on desktop, and members and instructors book, cancel and ask for leave on a phone screen. It starts `php artisan serve` and a production build on port 4173 unless they already run. Use a PostgreSQL database seeded with `SEED_DEMO=true php artisan migrate:fresh --seed`; `e2e/seed.ts` adds the classes, schedule, instructor and member through the API. Run `npx playwright install chromium` once first.
+`npm run e2e` in `apps/web` runs the Playwright smoke tests in `apps/web/e2e/`: staff log in, add a class, top up a balance and print the receipt, approve leave and print a report on desktop, and members and instructors book, cancel and ask for leave on a phone screen. It starts the API with PHP's built-in server and a production build on port 4173 unless they already run. Use a PostgreSQL database seeded with `SEED_DEMO=true php artisan migrate:fresh --seed`; `e2e/seed.ts` adds the classes, schedule, instructor and member through the API. Run `npx playwright install chromium` once first.
 
 Colours come from the one dark Vuetify theme in `apps/web/src/plugins/vuetify.ts`. Components use theme names (`color="primary"`), and CSS reads them as `rgb(var(--v-theme-<name>))`; avoid hex values in pages.
 

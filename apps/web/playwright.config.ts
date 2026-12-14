@@ -29,8 +29,11 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'php artisan serve --host 127.0.0.1 --port 8000',
-      cwd: '../api',
+      // PHP's own server rather than `artisan serve`, whose worker processes
+      // outlive it and keep Playwright waiting after the tests end
+      command:
+        'php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
+      cwd: '../api/public',
       url: `${API}/api/jadwalUmum/publik`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
