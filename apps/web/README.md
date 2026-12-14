@@ -80,5 +80,4 @@ npm run build
 This app lives in the [gym-management-system](https://github.com/xkendrickz/gym-management-system) monorepo:
 
 - [`apps/api`](../api) — Laravel REST API backend
-- [`apps/android`](../android) — Kotlin Android app
 - [Project overview](../../README.md)

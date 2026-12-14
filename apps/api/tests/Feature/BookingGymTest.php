@@ -62,14 +62,14 @@ class BookingGymTest extends TestCase
     {
         $member  = $this->actingAsMember();
         $tanggal = Carbon::tomorrow()->toDateString();
-        DB::table('booking_gym')->insert([
+        $id = DB::table('booking_gym')->insertGetId([
             'id_member'  => $member->id_member,
             'tanggal'    => $tanggal,
             'slot_waktu' => '07:00:00',
             'status'     => 0,
-        ]);
+        ], 'id_booking_gym');
 
-        $this->deleteJson("/api/bookingGym/{$member->id_member}/{$tanggal}")
+        $this->deleteJson("/api/bookingGym/{$id}")
             ->assertStatus(200);
 
         // The row stays, marked cancelled

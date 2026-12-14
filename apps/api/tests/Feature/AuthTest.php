@@ -27,11 +27,11 @@ class AuthTest extends TestCase
     }
 
     #[Group('FR-AUT-01')]
-    public function test_admin_can_login_via_web()
+    public function test_admin_can_login()
     {
         $this->makePegawai(1);
 
-        $this->postJson('/api/loginWeb', [
+        $this->postJson('/api/login', [
             'username' => 'testuser',
             'password' => 'password123',
         ])
@@ -41,11 +41,11 @@ class AuthTest extends TestCase
     }
 
     #[Group('FR-AUT-01')]
-    public function test_kasir_can_login_via_web()
+    public function test_kasir_can_login()
     {
         $this->makePegawai(3);
 
-        $this->postJson('/api/loginWeb', [
+        $this->postJson('/api/login', [
             'username' => 'testuser',
             'password' => 'password123',
         ])
@@ -58,7 +58,7 @@ class AuthTest extends TestCase
     {
         $this->makePegawai(3);
 
-        $this->postJson('/api/loginWeb', [
+        $this->postJson('/api/login', [
             'username' => 'testuser',
             'password' => 'wrongpassword',
         ])
@@ -68,13 +68,13 @@ class AuthTest extends TestCase
 
     public function test_login_requires_username_and_password()
     {
-        $this->postJson('/api/loginWeb', [])
+        $this->postJson('/api/login', [])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['username', 'password']);
     }
 
     #[Group('FR-AUT-02')]
-    public function test_member_can_login_via_android()
+    public function test_member_can_login()
     {
         Member::create([
             'nama_member' => 'Test Member',
@@ -82,7 +82,7 @@ class AuthTest extends TestCase
             'password'    => Hash::make('password123'),
         ]);
 
-        $this->postJson('/api/loginAndroid', [
+        $this->postJson('/api/login', [
             'username' => 'member01',
             'password' => 'password123',
         ])
@@ -91,7 +91,7 @@ class AuthTest extends TestCase
     }
 
     #[Group('FR-AUT-02')]
-    public function test_instruktur_can_login_via_android()
+    public function test_instruktur_can_login()
     {
         Instruktur::create([
             'nama_instruktur' => 'Test Instruktur',
@@ -99,7 +99,7 @@ class AuthTest extends TestCase
             'password'        => Hash::make('password123'),
         ]);
 
-        $this->postJson('/api/loginAndroid', [
+        $this->postJson('/api/login', [
             'username' => 'instruktur01',
             'password' => 'password123',
         ])
@@ -125,17 +125,14 @@ class AuthTest extends TestCase
         $this->makePegawai(1);
 
         for ($i = 0; $i < 5; $i++) {
-            $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong'])
+            $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'wrong'])
                 ->assertStatus(401);
         }
 
         // Even the right password is refused while locked out
-        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])
             ->assertStatus(429)
             ->assertHeader('Retry-After');
-
-        $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
-            ->assertStatus(429);
     }
 
     #[Group('NFR-SEC-04')]
@@ -144,22 +141,23 @@ class AuthTest extends TestCase
         $this->makePegawai(1);
 
         for ($i = 0; $i < 4; $i++) {
-            $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong']);
+            $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'wrong']);
         }
-        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
-        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'wrong'])->assertStatus(401);
-        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'wrong'])->assertStatus(401);
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])->assertOk();
     }
 
-    // NFR-SEC-05: web tokens last 7 days, Android tokens 30
+    // NFR-SEC-05: staff tokens last 7 days, member and instructor tokens 30
     #[Group('NFR-SEC-05')]
     public function test_tokens_expire()
     {
         $this->makePegawai(1);
+        Member::factory()->create(['username' => 'member01', 'password' => Hash::make('password123')]);
 
-        $web = $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+        $web = $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])
             ->assertOk()->json('data');
-        $mobile = $this->postJson('/api/loginAndroid', ['username' => 'testuser', 'password' => 'password123'])
+        $mobile = $this->postJson('/api/login', ['username' => 'member01', 'password' => 'password123'])
             ->assertOk()->json('data');
 
         $this->assertEqualsWithDelta(now()->addDays(7)->timestamp, Carbon::parse($web['expires_at'])->timestamp, 5);
@@ -171,7 +169,7 @@ class AuthTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($web['token'])->getJson('/api/pegawai')->assertStatus(401);
         $this->app['auth']->forgetGuards();
-        $this->withToken($mobile['token'])->getJson('/api/pegawai')->assertOk();
+        $this->withToken($mobile['token'])->postJson('/api/logout')->assertOk();
     }
 
     #[Group('NFR-SEC-05')]
@@ -246,11 +244,11 @@ class AuthTest extends TestCase
         $this->makePegawai(1);
 
         for ($i = 0; $i < 20; $i++) {
-            $this->postJson('/api/loginWeb', ['username' => "user{$i}", 'password' => 'guess'])
+            $this->postJson('/api/login', ['username' => "user{$i}", 'password' => 'guess'])
                 ->assertStatus(401);
         }
 
-        $this->postJson('/api/loginWeb', ['username' => 'testuser', 'password' => 'password123'])
+        $this->postJson('/api/login', ['username' => 'testuser', 'password' => 'password123'])
             ->assertStatus(429);
     }
 
@@ -259,7 +257,7 @@ class AuthTest extends TestCase
     {
         $this->makePegawai(1);
 
-        $this->postJson('/api/loginWeb', ['username' => 'TestUser', 'password' => 'password123'])
+        $this->postJson('/api/login', ['username' => 'TestUser', 'password' => 'password123'])
             ->assertOk();
     }
 

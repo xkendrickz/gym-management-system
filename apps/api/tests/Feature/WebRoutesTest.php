@@ -50,7 +50,7 @@ class WebRoutesTest extends TestCase
     public function test_every_app_route_except_logins_and_guest_schedule_requires_a_token()
     {
         // The logins, and the weekly schedule shown on the app's guest screen
-        $public = ['api/login', 'api/loginAndroid', 'api/loginWeb', 'api/jadwalPublik'];
+        $public = ['api/login', 'api/jadwalPublik'];
 
         $open = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => str_starts_with($route->getActionName(), 'App\\Http\\Controllers\\'))

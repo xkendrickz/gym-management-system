@@ -7,7 +7,7 @@
 
 return [
     'FR-AUT-01' => 'Staff log in on the web with username and password.',
-    'FR-AUT-02' => 'Members, instructors and the MO log in on Android.',
+    'FR-AUT-02' => 'Members and instructors log in on the same page as staff and get their own screens.',
     'FR-AUT-03' => 'Logging out revokes the token on the server.',
     'FR-AUT-04' => 'The web portal shows only the logged-in role\'s pages and sends another role to its own dashboard.',
     'FR-ADM-01' => 'Admin creates, edits and deletes staff accounts with role Admin, MO or Kasir.',
@@ -50,9 +50,9 @@ return [
     'NFR-SEC-02' => 'Every endpoint checks the caller\'s role against the matrix in 2.2.',
     'NFR-SEC-03' => 'Members and instructors can read and change only their own records.',
     'NFR-SEC-04' => 'Login allows at most 5 failed attempts per minute per username and address.',
-    'NFR-SEC-05' => 'Tokens expire: staff after 7 days, the app after 30 days (proposed).',
+    'NFR-SEC-05' => 'Tokens expire: staff after 7 days, members and instructors after 30 days (proposed).',
     'NFR-SEC-06' => 'Production has no default or published passwords.',
-    'NFR-SEC-07' => 'The Android app uses HTTPS only and logs no request or response bodies in release builds.',
+    'NFR-SEC-07' => 'The installable app caches only its own files, never API answers.',
     'NFR-DAT-01' => 'Transactions, bookings and attendance are never hard-deleted.',
     'NFR-DAT-02' => 'A receipt printed again later shows the same values as the first print.',
     'NFR-DAT-03' => 'The database is backed up daily, and a restore is tested before each schema change.',
@@ -62,5 +62,5 @@ return [
     'NFR-USE-01' => 'The interface is in Indonesian.',
     'NFR-MNT-01' => 'Every value in section 3 lives in one configuration file.',
     'NFR-MNT-02' => 'Each requirement in this document has at least one automated test that names its ID.',
-    'NFR-PLT-01' => 'The app runs on Android 8.0 (API 26) and later.',
+    'NFR-PLT-01' => 'Members and instructors can install the web app on their phone (web manifest and service worker).',
 ];

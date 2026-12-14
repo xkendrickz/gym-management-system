@@ -70,9 +70,6 @@ class MemberController extends Controller
             'masa_aktif'           => $member->masa_aktif?->toDateString(),
             // Usable packages, one per class (FR-DEP-03)
             'paket'                => PaketResource::collection($pakets),
-            // Totals kept for older app versions, which show one package
-            'sisa_deposit_paket'   => (int) $pakets->sum('jumlah_deposit_paket'),
-            'nama_kelas'           => $pakets->map(fn ($p) => $p->kelas->nama_kelas)->implode(', ') ?: null,
         ], 'Data member');
     }
 

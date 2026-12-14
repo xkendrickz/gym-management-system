@@ -14,8 +14,7 @@ REST API backend for the Gym Management System, built with Laravel 13 and Postgr
 
 | Endpoint | Description |
 |---|---|
-| `POST /api/loginWeb` | Pegawai login (web) |
-| `POST /api/loginAndroid` | Member/Instruktur/Pegawai login (mobile) |
+| `POST /api/login` | Login for every account; the answer names the role |
 | `POST /api/logout` | Revoke current token |
 | `GET /api/jadwalPublik` | Weekly schedule and prices for the app's guest screen (no login) |
 | `GET /api/member` | List all members |
@@ -156,6 +155,5 @@ php artisan app:create-admin   # once, for the first admin
 
 This app lives in the [gym-management-system](https://github.com/xkendrickz/gym-management-system) monorepo:
 
-- [`apps/web`](../web) — Vue.js staff web portal
-- [`apps/android`](../android) — Kotlin Android app
+- [`apps/web`](../web) — Vue.js staff portal and member/instructor app
 - [Project overview](../../README.md)

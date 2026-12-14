@@ -172,16 +172,6 @@ class SpecGapsTest extends TestCase
 
     // ── Accounts ──
 
-    public function test_dppl_7_3_the_kasir_cannot_sign_in_on_android_but_the_mo_can()
-    {
-        $this->pegawai(3, 'kasirku');
-        $this->pegawai(2, 'moku');
-
-        $this->postJson('/api/loginAndroid', ['username' => 'kasirku', 'password' => 'password123'])->assertForbidden();
-        $this->postJson('/api/loginAndroid', ['username' => 'moku', 'password' => 'password123'])
-            ->assertOk()->assertJsonPath('data.userType', 'pegawai');
-    }
-
     public function test_nfr_sec_03_staff_read_only_their_own_profile_except_admin()
     {
         $mo = $this->pegawai(2);

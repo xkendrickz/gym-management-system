@@ -22,15 +22,13 @@ use App\Http\Controllers\PresensiKelasController;
 use Illuminate\Support\Facades\Route;
 
 // Roles (see App\Http\Middleware\EnsureRole):
-//   admin, mo, kasir  -> pegawai.id_role 1, 2, 3 (web, and mo on Android)
-//   member, instruktur -> Android
+//   admin, mo, kasir  -> pegawai.id_role 1, 2, 3 (staff portal)
+//   member, instruktur -> member and instructor screens of the web app
 
 Route::name('api.')->group(function () {
 
     // ── Public ──
-    Route::post('loginAndroid', [AuthController::class, 'loginAndroid'])->name('loginAndroid');
     Route::post('login', [AuthController::class, 'login'])->name('login');
-    Route::post('loginWeb', [AuthController::class, 'loginWeb'])->name('loginWeb');
     // Weekly schedule and prices for the app's guest screen (no personal data)
     Route::get('jadwalPublik', [JadwalUmumController::class, 'publik'])->middleware('throttle:60,1')->name('jadwalPublik');
 
@@ -74,7 +72,7 @@ Route::name('api.')->group(function () {
             Route::get('dropdownPendapatan', [LaporanController::class, 'dropdownPendapatan'])->name('dropdownPendapatan');
         });
 
-        // MO marks instructor attendance from the Android app
+        // MO marks instructor attendance
         Route::middleware('role:mo,admin')->group(function () {
             Route::get('presensiInstruktur', [PresensiInstrukturController::class, 'index'])->name('presensiInstruktur.index');
             Route::post('presensiInstruktur', [PresensiInstrukturController::class, 'store'])->name('presensiInstruktur.store');
@@ -111,7 +109,6 @@ Route::name('api.')->group(function () {
             Route::get('slotGym', [BookingGymController::class, 'slots'])->name('slotGym');
             Route::get('bookingGym/{id}', [BookingGymController::class, 'show'])->name('bookingGym.show');
             Route::delete('bookingGym/{id}', [BookingGymController::class, 'destroy'])->name('bookingGym.destroy');
-            Route::delete('bookingGym/{id_member}/{tanggal}', [BookingGymController::class, 'destroyByDate'])->name('bookingGym.customDestroy');
             Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
             Route::get('bookingKelas/{id_member}', [BookingKelasController::class, 'show'])->name('bookingKelas.show');
             Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');

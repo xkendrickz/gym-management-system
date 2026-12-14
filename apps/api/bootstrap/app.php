@@ -20,7 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn ($request) => $request->is('api/*') ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // API clients (the Android app sends no Accept header) always get JSON
-        // errors, e.g. 401 instead of a redirect to a non-existent login route.
+        // API clients always get JSON errors, even without an Accept header,
+        // e.g. 401 instead of a redirect to a non-existent login route.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
     })->create();

@@ -40,22 +40,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/loginAndroid": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["loginAndroid"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/login": {
         parameters: {
             query?: never;
@@ -71,22 +55,6 @@ export interface paths {
          *     admin, mo, kasir, member or instruktur
          */
         post: operations["login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/loginWeb": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["loginWeb"];
         delete?: never;
         options?: never;
         head?: never;
@@ -171,23 +139,6 @@ export interface paths {
         post?: never;
         /** Cancel a booking by its id. The row stays with status cancelled */
         delete: operations["bookingGym.destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookingGym/{id_member}/{tanggal}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Cancel by member and date, the path older app versions call */
-        delete: operations["bookingGym.customDestroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1150,8 +1101,6 @@ export interface components {
             label_status: "Libur" | "Digantikan" | null;
             /** @description The approved leave reason, if any */
             keterangan: string | null;
-            /** @description For older app versions: the leave reason (or "Libur") when Libur, else null */
-            status: string | null;
         };
         /**
          * JadwalUmumRequest
@@ -1465,76 +1414,6 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    loginAndroid: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    username: string;
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Login berhasil.";
-                        data: {
-                            token: string;
-                            expires_at: string;
-                            userType: string;
-                            role: string | null;
-                            user: components["schemas"]["MemberResource"] | components["schemas"]["InstrukturResource"] | components["schemas"]["PegawaiResource"];
-                        };
-                        meta: null;
-                    } | null;
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Username atau password salah.";
-                    };
-                };
-            };
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Kasir menggunakan portal web, bukan aplikasi.";
-                    };
-                };
-            };
-            422: components["responses"]["ValidationException"];
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     login: {
         parameters: {
             query?: never;
@@ -1563,66 +1442,6 @@ export interface operations {
                             token: string;
                             expires_at: string;
                             userType: string;
-                            role: string | null;
-                            user: components["schemas"]["MemberResource"] | components["schemas"]["InstrukturResource"] | components["schemas"]["PegawaiResource"];
-                        };
-                        meta: null;
-                    } | null;
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Username atau password salah.";
-                    };
-                };
-            };
-            422: components["responses"]["ValidationException"];
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    loginWeb: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    username: string;
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Login berhasil.";
-                        data: {
-                            token: string;
-                            expires_at: string;
-                            /** @constant */
-                            userType: "pegawai";
                             role: string | null;
                             user: components["schemas"]["MemberResource"] | components["schemas"]["InstrukturResource"] | components["schemas"]["PegawaiResource"];
                         };
@@ -1780,45 +1599,6 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Booking gym dibatalkan.";
-                        data: components["schemas"]["BookingGymResource"];
-                        meta: null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Booking gym tidak ditemukan.";
-                    };
-                };
-            };
-        };
-    };
-    "bookingGym.customDestroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id_member: string;
-                tanggal: string;
             };
             cookie?: never;
         };
@@ -3513,9 +3293,6 @@ export interface operations {
                             masa_aktif: string | null;
                             /** @description Usable packages, one per class (FR-DEP-03) */
                             paket: components["schemas"]["PaketResource"][];
-                            /** @description Totals kept for older app versions, which show one package */
-                            sisa_deposit_paket: number;
-                            nama_kelas: string | null;
                         };
                         meta: null;
                     };

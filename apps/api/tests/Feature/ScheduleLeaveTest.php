@@ -157,7 +157,7 @@ class ScheduleLeaveTest extends TestCase
 
         // The app sees the session as Libur, with the reason
         $this->getJson("/api/jadwalHarian/{$harian}")
-            ->assertJsonPath('data.status', 'Sakit')
+            ->assertJsonPath('data.keterangan', 'Sakit')
             ->assertJsonPath('data.status_jadwal', 1);
 
         // A decision is final
@@ -229,7 +229,7 @@ class ScheduleLeaveTest extends TestCase
         ])->assertOk()->assertJsonPath('data.status_jadwal', 2)->assertJsonPath('data.nama_instruktur', 'Budi');
 
         $this->putJson("/api/jadwalHarian/{$harian}", ['status' => 'Libur'])
-            ->assertOk()->assertJsonPath('data.status_jadwal', 1)->assertJsonPath('data.status', 'Libur');
+            ->assertOk()->assertJsonPath('data.status_jadwal', 1)->assertJsonPath('data.label_status', 'Libur');
         $this->assertEquals(50000, (float) $member->fresh()->sisa_deposit_reguler);
 
         // The member still sees the booking, marked Libur (Q-8)

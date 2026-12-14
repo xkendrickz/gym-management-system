@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\SessionStatus;
 use App\Models\JadwalHarian;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -38,8 +37,6 @@ class JadwalHarianResource extends JsonResource
             'label_status'              => $this->status->label(),
             /** The approved leave reason, if any */
             'keterangan'                => $keterangan,
-            /** For older app versions: the leave reason (or "Libur") when Libur, else null */
-            'status'                    => $this->status === SessionStatus::Libur ? ($keterangan ?: 'Libur') : null,
         ];
     }
 }

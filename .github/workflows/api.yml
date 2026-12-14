@@ -3,10 +3,10 @@ name: API
 on:
   push:
     branches: [main]
-    # RequirementsTest also reads the web and Android tests (NFR-MNT-02)
-    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml', 'apps/web/test/**', 'apps/android/app/src/test/**', 'apps/android/app/build.gradle']
+    # RequirementsTest also reads the web tests (NFR-MNT-02)
+    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml', 'apps/web/test/**']
   pull_request:
-    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml', 'apps/web/test/**', 'apps/android/app/src/test/**', 'apps/android/app/build.gradle']
+    paths: ['apps/api/**', 'contracts/**', '.github/workflows/api.yml', 'apps/web/test/**']
 
 defaults:
   run:
