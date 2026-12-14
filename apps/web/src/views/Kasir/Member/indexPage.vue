@@ -144,13 +144,11 @@
 <script setup lang="ts">
 import type { Member } from '@/api/types'
 import { tanggal } from '@/lib/format'
-import { memberCardHtml } from '@/lib/memberCard'
-import { useToast } from 'vue-toastification'
+import { usePrint } from '@/composables/usePrint'
 import { useTable } from '@/composables/useTable'
 import TablePager from '@/components/TablePager.vue'
-import api from '@/lib/axios'
 
-const toast = useToast()
+const { printStruk } = usePrint()
 
 const {
   search,
@@ -166,19 +164,8 @@ const {
   deleteItem,
 } = useTable<Member>('/member')
 
-async function printCard(id: number) {
-  try {
-    const res = await api.get(`/member/${id}`)
-    const item = res.data.data
-    const popup = window.open('', '_blank')
-    if (!popup) return
-    popup.document.write(memberCardHtml(item))
-    popup.document.close()
-    popup.focus()
-    popup.print()
-    popup.close()
-  } catch {
-    toast.error('Gagal mencetak member card.', { timeout: 2000 })
-  }
+// FR-MEM-03: the member card prints from its own page
+function printCard(id: number) {
+  printStruk('kartu', id)
 }
 </script>

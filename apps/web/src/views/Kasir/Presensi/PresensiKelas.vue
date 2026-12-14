@@ -77,10 +77,9 @@ import type { PresensiKelas } from '@/api/types'
 import { ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTable } from '@/composables/useTable'
-import { useStruk } from '@/composables/useStruk'
+import { usePrint } from '@/composables/usePrint'
 import TablePager from '@/components/TablePager.vue'
 import { tanggal } from '@/lib/format'
-import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
 
 const toast = useToast()
@@ -92,7 +91,7 @@ const {
   total,
   loading,
 } = useTable<PresensiKelas>('/presensiKelas')
-const { printStruk } = useStruk()
+const { printStruk } = usePrint()
 const processingId = ref<number | null>(null)
 
 async function run(id: number, action: () => Promise<void>, failMessage: string) {
@@ -113,8 +112,7 @@ function cetak(id: number) {
   run(
     id,
     async () => {
-      const res = await api.get(`/presensiKelas/${id}/struk`)
-      printStruk('kelas', res.data.data)
+      await printStruk('kelas', id)
     },
     'Gagal mencetak struk.',
   )

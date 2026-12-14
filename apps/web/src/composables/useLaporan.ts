@@ -1,14 +1,9 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import api from '@/lib/axios'
-import type { Data, Meta } from '@/api/types'
-import { useStruk } from './useStruk'
-
-type ReportOp =
-  | 'laporanAktivitasGym'
-  | 'laporanAktivitasKelas'
-  | 'laporanKinerjaInstruktur'
-  | 'laporanPendapatan'
+import type { Data } from '@/api/types'
+import type { ReportType } from '@/lib/print'
+import { usePrint } from './usePrint'
 
 type DropdownOp = 'dropdownAktivitasGym' | 'dropdownAktivitasKelas' | 'dropdownPendapatan'
 
@@ -23,21 +18,12 @@ export interface Periods {
 }
 
 /**
- * A report page: loads the months and years that have data, then fetches
- * the report and opens it for printing. `Op` names the report, so the
- * callback gets that report's rows and meta.
+ * A report page: loads the months and years that have data, then opens the
+ * chosen report on its print page.
  */
-export function useLaporan<Op extends ReportOp>(
-  dropdownEndpoint: DropdownOp,
-  reportEndpoint: (form: LaporanForm) => string,
-  buildPrint: (
-    report: { data: Data<Op>; meta: Meta<Op> },
-    struk: ReturnType<typeof useStruk>,
-  ) => void,
-  requiresBulan = true,
-) {
+export function useLaporan(dropdownEndpoint: DropdownOp, jenis: ReportType, requiresBulan = true) {
   const toast = useToast()
-  const struk = useStruk()
+  const { printLaporan } = usePrint()
   const loading = ref(false)
   const dropdown = ref<Periods>({ months: [], years: [] })
   const form = reactive<LaporanForm>({ bulan: '', tahun: '' })
@@ -63,10 +49,10 @@ export function useLaporan<Op extends ReportOp>(
     }
     loading.value = true
     try {
-      const res = await api.get<{ data: Data<Op>; meta: Meta<Op> }>(reportEndpoint(form))
-      buildPrint(res.data, struk)
-    } catch {
-      toast.error('Gagal mengambil data laporan.', { timeout: 2000 })
+      await printLaporan(jenis, {
+        bulan: requiresBulan ? String(form.bulan) : undefined,
+        tahun: String(form.tahun),
+      })
     } finally {
       loading.value = false
     }

@@ -23,16 +23,6 @@ export function jam(value: string | null | undefined): string {
   return m ? `${m[1]}:${m[2]}` : value
 }
 
-/** Escape text before it goes into HTML written by hand (print windows). */
-export function escapeHtml(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 /** A Date as the API's date: "2026-12-14", in local time. */
 export function isoDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')

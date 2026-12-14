@@ -71,7 +71,7 @@
 
 <script setup lang="ts">
 import { usePresensi } from '@/composables/usePresensi'
-import { useStruk } from '@/composables/useStruk'
+import { usePrint } from '@/composables/usePrint'
 import { jam, tanggal } from '@/lib/format'
 import api from '@/lib/axios'
 import type { PresensiGym as PresensiGymRow } from '@/api/types'
@@ -79,11 +79,10 @@ import type { PresensiGym as PresensiGymRow } from '@/api/types'
 const { bookings, loading, processingId, markPresent, run } = usePresensi<PresensiGymRow>(
   'presensiGym?per_page=100',
 )
-const { printStruk } = useStruk()
+const { printStruk } = usePrint()
 
 async function print(idPresensi: number) {
-  const detail = await api.get(`/presensiGym/${idPresensi}`)
-  printStruk('gym', detail.data.data)
+  await printStruk('gym', idPresensi)
 }
 
 async function presensi(id: number) {

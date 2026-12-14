@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useToast } from 'vue-toastification'
-import { useStruk } from '@/composables/useStruk'
+import { usePrint } from '@/composables/usePrint'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
@@ -67,7 +67,7 @@ import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
-const { printStruk } = useStruk()
+const { printStruk } = usePrint()
 const loading = ref(false)
 
 const form = reactive<{ id_member: number | ''; deposit: number | '' }>({
@@ -81,11 +81,10 @@ async function store() {
   errors.value = {}
   try {
     const res = await api.post('/depositReguler', form)
-    const detail = await api.get(`/depositReguler/${res.data.data.id_deposit_reguler}`)
-    printStruk('depositReguler', detail.data.data)
     toast.success('Berhasil Deposit Reguler!', { timeout: 2000 })
     form.id_member = ''
     form.deposit = ''
+    printStruk('depositReguler', res.data.data.id_deposit_reguler)
   } catch (e) {
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors
