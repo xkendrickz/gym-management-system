@@ -1,14 +1,14 @@
 <template>
-	<AppLayout :tabs="tabs" role-label="Member" />
+  <AppLayout :tabs="tabs" role-label="Member" />
 </template>
 
 <script setup lang="ts">
 import AppLayout, { type AppTab } from '@/components/AppLayout.vue'
 
 const tabs: AppTab[] = [
-	{ route: 'member.beranda', label: 'Kelas', icon: 'mdi-calendar-star' },
-	{ route: 'member.gym', label: 'Gym', icon: 'mdi-dumbbell' },
-	{ route: 'member.riwayat', label: 'Riwayat', icon: 'mdi-history' },
-	{ route: 'member.profil', label: 'Profil', icon: 'mdi-account-circle' },
+  { route: 'member.beranda', label: 'Kelas', icon: 'mdi-calendar-star' },
+  { route: 'member.gym', label: 'Gym', icon: 'mdi-dumbbell' },
+  { route: 'member.riwayat', label: 'Riwayat', icon: 'mdi-history' },
+  { route: 'member.profil', label: 'Profil', icon: 'mdi-account-circle' },
 ]
 </script>

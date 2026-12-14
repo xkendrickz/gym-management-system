@@ -48,24 +48,33 @@ describe('useTable', () => {
   it('NFR-PRF-01 asks the API for one page and searches on the server', async () => {
     vi.useFakeTimers()
     vi.mocked(api.get).mockResolvedValue({
-      data: { data: [{ id_kelas: 1, nama_kelas: 'Yoga' }], meta: { page: 1, per_page: 50, total: 120, last_page: 3 } },
+      data: {
+        data: [{ id_kelas: 1, nama_kelas: 'Yoga' }],
+        meta: { page: 1, per_page: 50, total: 120, last_page: 3 },
+      },
     })
     const { search, page, lastPage, total } = withSetup(() => useTable<Row>('/kelas'))
     await vi.runAllTimersAsync()
 
-    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 1, per_page: 50, search: undefined } })
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', {
+      params: { page: 1, per_page: 50, search: undefined },
+    })
     expect(lastPage.value).toBe(3)
     expect(total.value).toBe(120)
 
     page.value = 2
     await vi.runAllTimersAsync()
-    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 2, per_page: 50, search: undefined } })
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', {
+      params: { page: 2, per_page: 50, search: undefined },
+    })
 
     // A new search starts again at page 1
     search.value = 'yoga'
     await vi.runAllTimersAsync()
     expect(page.value).toBe(1)
-    expect(api.get).toHaveBeenLastCalledWith('/kelas', { params: { page: 1, per_page: 50, search: 'yoga' } })
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', {
+      params: { page: 1, per_page: 50, search: 'yoga' },
+    })
     vi.useRealTimers()
   })
 

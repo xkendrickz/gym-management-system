@@ -102,7 +102,9 @@ cp .env.example .env   # VITE_API_BASE_URL=http://127.0.0.1:8000/api/
 npm run dev
 ```
 
-The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does.
+The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does, and `npm run check:format` checks Prettier formatting (`npm run format` fixes it).
+
+Colours come from the one dark Vuetify theme in `apps/web/src/plugins/vuetify.ts`. Components use theme names (`color="primary"`), and CSS reads them as `rgb(var(--v-theme-<name>))`; avoid hex values in pages.
 
 ---
 

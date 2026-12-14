@@ -15,10 +15,12 @@ type Body<Op extends keyof operations> = operations[Op]['responses'] extends inf
   : never
 
 /** The `data` of an operation's answer. */
-export type Data<Op extends keyof operations> = NonNullable<Body<Op>> extends { data: infer D } ? D : never
+export type Data<Op extends keyof operations> =
+  NonNullable<Body<Op>> extends { data: infer D } ? D : never
 
 /** The `meta` of an operation's answer. */
-export type Meta<Op extends keyof operations> = NonNullable<Body<Op>> extends { meta: infer M } ? M : never
+export type Meta<Op extends keyof operations> =
+  NonNullable<Body<Op>> extends { meta: infer M } ? M : never
 
 /** One row of a list operation. */
 export type Row<Op extends keyof operations> = Data<Op> extends (infer R)[] ? R : never

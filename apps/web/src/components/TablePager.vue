@@ -1,9 +1,16 @@
 <template>
-	<div v-if="length > 1 || total > 0" class="d-flex align-center justify-space-between mt-4">
-		<span style="color: #9ca3af; font-size: 0.8rem;">{{ total }} data</span>
-		<v-pagination v-if="length > 1" v-model="page" :length="length" :total-visible="7" density="comfortable"
-			active-color="orange" rounded="lg" />
-	</div>
+  <div v-if="length > 1 || total > 0" class="d-flex align-center justify-space-between mt-4">
+    <span class="text-muted text-caption">{{ total }} data</span>
+    <v-pagination
+      v-if="length > 1"
+      v-model="page"
+      :length="length"
+      :total-visible="7"
+      density="comfortable"
+      active-color="primary"
+      rounded="lg"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">

@@ -75,7 +75,10 @@ describe('LoginPage', () => {
   it('FR-AUT-01 signs in through the one login endpoint', async () => {
     vi.mocked(api.post).mockResolvedValue(answer('admin', pegawai(1, 'Admin Test')))
     await signIn('admin01', 'password123')
-    expect(api.post).toHaveBeenCalledWith('/login', { username: 'admin01', password: 'password123' })
+    expect(api.post).toHaveBeenCalledWith('/login', {
+      username: 'admin01',
+      password: 'password123',
+    })
   })
 
   it.each([
@@ -91,16 +94,31 @@ describe('LoginPage', () => {
 
   it('FR-AUT-02 sends a member to the member screens and keeps their id', async () => {
     vi.mocked(api.post).mockResolvedValue(
-      answer('member', { id_member: 7, nama_member: 'Budi', email: 'b@x.id', username: 'budi', status: 1 }),
+      answer('member', {
+        id_member: 7,
+        nama_member: 'Budi',
+        email: 'b@x.id',
+        username: 'budi',
+        status: 1,
+      }),
     )
     await signIn()
     expect(router.currentRoute.value.name).toBe('member.beranda')
-    expect(JSON.parse(localStorage.getItem('user')!)).toEqual({ id: 7, name: 'Budi', email: 'b@x.id' })
+    expect(JSON.parse(localStorage.getItem('user')!)).toEqual({
+      id: 7,
+      name: 'Budi',
+      email: 'b@x.id',
+    })
   })
 
   it('FR-AUT-02 sends an instructor to the instructor screens', async () => {
     vi.mocked(api.post).mockResolvedValue(
-      answer('instruktur', { id_instruktur: 3, nama_instruktur: 'Sari', tanggal_lahir: null, username: 'sari' }),
+      answer('instruktur', {
+        id_instruktur: 3,
+        nama_instruktur: 'Sari',
+        tanggal_lahir: null,
+        username: 'sari',
+      }),
     )
     await signIn()
     expect(router.currentRoute.value.name).toBe('instruktur.beranda')

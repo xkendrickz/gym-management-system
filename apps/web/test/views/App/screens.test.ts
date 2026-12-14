@@ -71,10 +71,23 @@ describe('app screens', () => {
         '/me/member': profile,
         '/jadwalHarian': [session(1, besok), session(2, besok), session(3, lusa, 1)],
         '/me/bookingKelas': [
-          { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'reguler', harga: 150000, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
+          {
+            id_booking_kelas: 9,
+            no_booking: 'BK9',
+            jenis: 'reguler',
+            harga: 150000,
+            status: 0,
+            id_jadwal_harian: 2,
+            hari: besok,
+            jam: '08:00:00',
+            nama_kelas: 'Kelas 2',
+            nama_instruktur: 'Sari',
+          },
         ],
       })
-      vi.mocked(api.post).mockResolvedValue({ data: { message: 'Booking kelas berhasil.', data: {} } })
+      vi.mocked(api.post).mockResolvedValue({
+        data: { message: 'Booking kelas berhasil.', data: {} },
+      })
 
       const wrapper = mount(MemberKelas)
       await flushPromises()
@@ -95,7 +108,18 @@ describe('app screens', () => {
         '/me/member': profile,
         '/jadwalHarian': [],
         '/me/bookingKelas': [
-          { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'paket', harga: 0, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
+          {
+            id_booking_kelas: 9,
+            no_booking: 'BK9',
+            jenis: 'paket',
+            harga: 0,
+            status: 0,
+            id_jadwal_harian: 2,
+            hari: besok,
+            jam: '08:00:00',
+            nama_kelas: 'Kelas 2',
+            nama_instruktur: 'Sari',
+          },
         ],
       })
       vi.mocked(api.delete).mockRejectedValue({
@@ -104,11 +128,17 @@ describe('app screens', () => {
 
       const wrapper = mount(MemberKelas)
       await flushPromises()
-      await wrapper.findAll('button').find((b) => b.text() === 'Batal')!.trigger('click')
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Batal')!
+        .trigger('click')
       await flushPromises()
 
       expect(api.delete).toHaveBeenCalledWith('/bookingKelas/9')
-      expect(toast.error).toHaveBeenCalledWith('Booking hanya bisa dibatalkan paling lambat H-1.', expect.anything())
+      expect(toast.error).toHaveBeenCalledWith(
+        'Booking hanya bisa dibatalkan paling lambat H-1.',
+        expect.anything(),
+      )
     })
 
     it('FR-BKG-01 books a free gym slot on the chosen day; full slots cannot be picked', async () => {
@@ -117,7 +147,9 @@ describe('app screens', () => {
         { slot_waktu: '09:00:00', terisi: 2, kapasitas: 10, tersedia: true },
       ]
       answers({ '/bookingGym/slots': slots, '/me/bookingGym': [] })
-      vi.mocked(api.post).mockResolvedValue({ data: { message: 'Booking gym berhasil.', data: {} } })
+      vi.mocked(api.post).mockResolvedValue({
+        data: { message: 'Booking gym berhasil.', data: {} },
+      })
 
       const wrapper = mount(MemberGym)
       await flushPromises()
@@ -129,13 +161,24 @@ describe('app screens', () => {
 
       await slotButtons[1]!.trigger('click')
       await flushPromises()
-      expect(api.post).toHaveBeenCalledWith('/bookingGym', { tanggal: hariIni(), slot_waktu: '09:00:00' })
+      expect(api.post).toHaveBeenCalledWith('/bookingGym', {
+        tanggal: hariIni(),
+        slot_waktu: '09:00:00',
+      })
     })
 
     it('FR-BKG-02 allows one gym booking a day', async () => {
       answers({
         '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
-        '/me/bookingGym': [{ id_booking_gym: 4, id_member: 7, tanggal: hariIni(), slot_waktu: '07:00:00', status: 0 }],
+        '/me/bookingGym': [
+          {
+            id_booking_gym: 4,
+            id_member: 7,
+            tanggal: hariIni(),
+            slot_waktu: '07:00:00',
+            status: 0,
+          },
+        ],
       })
       const wrapper = mount(MemberGym)
       await flushPromises()
@@ -147,20 +190,43 @@ describe('app screens', () => {
   describe('instructor', () => {
     beforeEach(() => useAuthStore().login({ id: 3, name: 'Sari', email: '' }, 't', 'instruktur'))
 
-    it('FR-ATT-02 marks a participant present in today\'s session', async () => {
+    it("FR-ATT-02 marks a participant present in today's session", async () => {
       answers({
         '/me/peserta': [
-          { id_booking_kelas: 11, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Budi', jenis: 'paket', status: 0 },
-          { id_booking_kelas: 12, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Ani', jenis: 'reguler', status: 1 },
+          {
+            id_booking_kelas: 11,
+            id_jadwal_harian: 1,
+            jam: '08:00:00',
+            nama_kelas: 'Yoga',
+            nama_instruktur: 'Sari',
+            nama_member: 'Budi',
+            jenis: 'paket',
+            status: 0,
+          },
+          {
+            id_booking_kelas: 12,
+            id_jadwal_harian: 1,
+            jam: '08:00:00',
+            nama_kelas: 'Yoga',
+            nama_instruktur: 'Sari',
+            nama_member: 'Ani',
+            jenis: 'reguler',
+            status: 1,
+          },
         ],
       })
-      vi.mocked(api.put).mockResolvedValue({ data: { message: 'Presensi Kelas berhasil dicatat.', data: null } })
+      vi.mocked(api.put).mockResolvedValue({
+        data: { message: 'Presensi Kelas berhasil dicatat.', data: null },
+      })
 
       const wrapper = mount(InstrukturKelas)
       await flushPromises()
       expect(wrapper.text()).toContain('1/2 hadir')
 
-      await wrapper.findAll('button').find((b) => b.text() === 'Hadir')!.trigger('click')
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Hadir')!
+        .trigger('click')
       await flushPromises()
       expect(api.put).toHaveBeenCalledWith('/presensiKelas/11')
       expect(wrapper.text()).toContain('2/2 hadir')
@@ -181,8 +247,20 @@ describe('app screens', () => {
   it('shows guests the weekly schedule by weekday', async () => {
     answers({
       '/jadwalUmum/publik': [
-        { hari: 'tuesday', jam: '09:00:00', nama_kelas: 'Zumba', tarif: 100000, nama_instruktur: 'Sari' },
-        { hari: 'monday', jam: '08:00:00', nama_kelas: 'Yoga', tarif: 150000, nama_instruktur: 'Andi' },
+        {
+          hari: 'tuesday',
+          jam: '09:00:00',
+          nama_kelas: 'Zumba',
+          tarif: 100000,
+          nama_instruktur: 'Sari',
+        },
+        {
+          hari: 'monday',
+          jam: '08:00:00',
+          nama_kelas: 'Yoga',
+          tarif: 150000,
+          nama_instruktur: 'Andi',
+        },
       ],
     })
     const wrapper = mount(GuestJadwal, { global: { stubs: { RouterLink } } })

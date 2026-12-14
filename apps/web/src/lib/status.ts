@@ -7,10 +7,12 @@ export const SESSION = { Normal: 0, Libur: 1, Digantikan: 2 } as const satisfies
   SessionStatus
 >
 
-export const CLASS_BOOKING = { Booked: 0, Attended: 1, Cancelled: 2, Libur: 3 } as const satisfies Record<
-  string,
-  ClassBookingStatus
->
+export const CLASS_BOOKING = {
+  Booked: 0,
+  Attended: 1,
+  Cancelled: 2,
+  Libur: 3,
+} as const satisfies Record<string, ClassBookingStatus>
 
 export const GYM_BOOKING = { Booked: 0, Attended: 1, Cancelled: 2 } as const satisfies Record<
   string,
