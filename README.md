@@ -10,7 +10,7 @@ This is a monorepo. Each app keeps its own toolchain; there is no shared build t
 
 | Folder | App | Stack | Deploys to |
 |---|---|---|---|
-| [`apps/api`](apps/api) | Backend API | Laravel 12, PostgreSQL, Sanctum | Railway |
+| [`apps/api`](apps/api) | Backend API | Laravel 13, PostgreSQL, Sanctum | Railway |
 | [`apps/web`](apps/web) | Staff portal (Admin, Kasir, MO) and installable app for members and instructors (PWA) | Vue 3, Vuetify, Pinia | Vercel |
 | [`apps/android`](apps/android) | Old Android app, replaced by the web app's member and instructor screens | Kotlin, Retrofit | APK |
 
@@ -56,7 +56,7 @@ Everyone signs in on the same page; the app opens the screens of the account's r
 ## Tech Stack
 
 - **Frontend**: Vue.js 3, Vuetify 3, Pinia, Vue Router, TypeScript
-- **Backend**: Laravel 12, PHP, Sanctum (API token auth)
+- **Backend**: Laravel 13, PHP, Sanctum (API token auth)
 - **Database**: PostgreSQL
 - **Mobile**: the web app as an installable PWA (vite-plugin-pwa)
 
@@ -93,7 +93,7 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-`composer.json` pins the platform to PHP 8.2, the version of the Docker image and CI, so `composer update` only picks packages that install there.
+The API runs on PHP 8.4 (Docker image and CI). `composer.json` pins the platform to PHP 8.3, the oldest version Laravel 13 supports, so `composer update` only picks packages that install on 8.3 and newer.
 
 **Web** (`apps/web`)
 ```bash

@@ -1,14 +1,14 @@
 # Gym Management API
 
-REST API backend for the Gym Management System, built with Laravel 12 and PostgreSQL.
+REST API backend for the Gym Management System, built with Laravel 13 and PostgreSQL.
 
 ## Tech Stack
 
-- **Laravel 12** — PHP web framework
-- **PHP 8.2+**
+- **Laravel 13** — PHP web framework
+- **PHP 8.3+** (production and CI run 8.4)
 - **PostgreSQL** — Primary database
 - **Laravel Sanctum** — API token authentication
-- **Pest** — Testing framework
+- **PHPUnit 12** — Testing framework
 
 ## API Overview
 
@@ -35,7 +35,7 @@ Full route list: `php artisan route:list`
 
 ## Prerequisites
 
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - PostgreSQL 14+
 
