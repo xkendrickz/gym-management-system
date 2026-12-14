@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
-import { useTable } from '@/composables/useTable'
+import { useDelete, useList } from '@/composables/useList'
+import { kelas, me } from '@/api'
 import api from '@/lib/axios'
 
 type Row = { id_kelas: number; nama_kelas: string }
@@ -24,7 +25,7 @@ function withSetup<T>(composable: () => T): T {
   return result!
 }
 
-describe('useTable', () => {
+describe('useList', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockResolvedValue({
       data: {
@@ -37,7 +38,7 @@ describe('useTable', () => {
   })
 
   it('loads data on mount', async () => {
-    const { items, loading } = withSetup(() => useTable('/kelas'))
+    const { items, loading } = withSetup(() => useList((q) => kelas.list(q)))
 
     await new Promise((r) => setTimeout(r, 0))
 
@@ -53,7 +54,7 @@ describe('useTable', () => {
         meta: { page: 1, per_page: 50, total: 120, last_page: 3 },
       },
     })
-    const { search, page, lastPage, total } = withSetup(() => useTable<Row>('/kelas'))
+    const { search, page, lastPage, total } = withSetup(() => useList((q) => kelas.list(q)))
     await vi.runAllTimersAsync()
 
     expect(api.get).toHaveBeenLastCalledWith('/kelas', {
@@ -78,34 +79,46 @@ describe('useTable', () => {
     vi.useRealTimers()
   })
 
-  it('sets toDelete and opens dialog on confirmDelete', async () => {
-    const { deleteDialog, toDelete, confirmDelete } = withSetup(() => useTable<Row>('/kelas'))
+  it('grows an append list with more() until the last page', async () => {
+    vi.mocked(api.get)
+      .mockResolvedValueOnce({
+        data: { data: [{ x: 1 }], meta: { page: 1, per_page: 1, total: 2, last_page: 2 } },
+      })
+      .mockResolvedValueOnce({
+        data: { data: [{ x: 2 }], meta: { page: 2, per_page: 1, total: 2, last_page: 2 } },
+      })
+    const list = withSetup(() => useList(me.presensi, { append: true }))
+    expect(api.get).not.toHaveBeenCalled()
 
-    await new Promise((r) => setTimeout(r, 0))
+    await list.more()
+    expect(list.hasMore.value).toBe(true)
+    await list.more()
+    expect(list.items.value).toHaveLength(2)
+    expect(list.hasMore.value).toBe(false)
+    expect(api.get).toHaveBeenLastCalledWith('/me/presensi', {
+      params: { page: 2, per_page: 50, search: undefined },
+    })
 
-    const item = { id_kelas: 1, nama_kelas: 'Yoga' }
-    confirmDelete(item)
-
-    expect(toDelete.value).toEqual(item)
-    expect(deleteDialog.value).toBe(true)
+    await list.more()
+    expect(api.get).toHaveBeenCalledTimes(2)
   })
+})
 
-  it('reloads the page after delete', async () => {
-    vi.mocked(api.delete).mockResolvedValue({})
-
-    const { items, deleteDialog, confirmDelete, deleteItem } = withSetup(() =>
-      useTable<Row>('/kelas'),
+describe('useDelete', () => {
+  it('opens the dialog for an item, deletes it and reloads', async () => {
+    vi.mocked(api.delete).mockResolvedValue({ data: { message: 'ok', data: null } })
+    const reload = vi.fn()
+    const { dialog, target, ask, confirm } = withSetup(() =>
+      useDelete((row: Row) => kelas.remove(row.id_kelas), reload),
     )
 
-    await new Promise((r) => setTimeout(r, 0))
+    ask({ id_kelas: 1, nama_kelas: 'Yoga' })
+    expect(target.value).toEqual({ id_kelas: 1, nama_kelas: 'Yoga' })
+    expect(dialog.value).toBe(true)
 
-    confirmDelete({ id_kelas: 1, nama_kelas: 'Yoga' })
-    vi.mocked(api.get).mockResolvedValue({ data: { data: [{ id_kelas: 2, nama_kelas: 'Zumba' }] } })
-    await deleteItem('id_kelas')
-
+    await confirm()
     expect(api.delete).toHaveBeenCalledWith('/kelas/1')
-    expect(items.value).toHaveLength(1)
-    expect(items.value[0]?.nama_kelas).toBe('Zumba')
-    expect(deleteDialog.value).toBe(false)
+    expect(reload).toHaveBeenCalled()
+    expect(dialog.value).toBe(false)
   })
 })

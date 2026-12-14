@@ -104,6 +104,8 @@ npm run dev
 
 The web app's API types (`src/api/schema.d.ts`) are generated from `contracts/openapi.json`. After the API changes, run `composer contract` in `apps/api`, then `npm run gen:api` in `apps/web`, and commit both; CI fails when either is out of date. `npm run check:lint` runs oxlint and ESLint as CI does, and `npm run check:format` checks Prettier formatting (`npm run format` fixes it).
 
+Screens call the API through typed modules in `apps/web/src/api/index.ts` (one per resource, types from the contract) and never build URLs or import axios themselves. Lists use `useList` (pages or "Muat lagi") with `useDelete`, forms `useForm`, screens `useResource` and `useAction`.
+
 Colours come from the one dark Vuetify theme in `apps/web/src/plugins/vuetify.ts`. Components use theme names (`color="primary"`), and CSS reads them as `rgb(var(--v-theme-<name>))`; avoid hex values in pages.
 
 ---

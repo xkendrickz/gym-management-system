@@ -73,16 +73,13 @@
 </template>
 
 <script setup lang="ts">
-import type { PresensiKelas } from '@/api/types'
-import { ref } from 'vue'
-import { useToast } from 'vue-toastification'
-import { useTable } from '@/composables/useTable'
+import { presensiKelas } from '@/api'
+import { useList } from '@/composables/useList'
 import { usePrint } from '@/composables/usePrint'
 import TablePager from '@/components/TablePager.vue'
 import { tanggal } from '@/lib/format'
-import { apiError } from '@/lib/apiError'
+import { useAction } from '@/composables/useResource'
 
-const toast = useToast()
 const {
   items: bookings,
   search,
@@ -90,26 +87,15 @@ const {
   lastPage,
   total,
   loading,
-} = useTable<PresensiKelas>('/presensiKelas')
+} = useList((q) => presensiKelas.list(q))
 const { printStruk } = usePrint()
-const processingId = ref<number | null>(null)
-
-async function run(id: number, action: () => Promise<void>, failMessage: string) {
-  processingId.value = id
-  try {
-    await action()
-  } catch (e) {
-    toast.error(apiError(e)?.message ?? failMessage, { timeout: 3000 })
-  } finally {
-    processingId.value = null
-  }
-}
+const { busy: processingId, act } = useAction()
 
 const isPaket = (jenis: string | null) => String(jenis).toLowerCase() === 'paket'
 
 // FR-ATT-03: the receipt prints the values stored when attendance was marked
 function cetak(id: number) {
-  run(
+  act(
     id,
     async () => {
       await printStruk('kelas', id)

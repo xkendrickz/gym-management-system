@@ -36,20 +36,17 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import api from '@/lib/axios'
-import { useAction, useResource } from '@/composables/useApp'
+import { me, presensiKelas } from '@/api'
+import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { CLASS_BOOKING } from '@/lib/status'
-import type { Envelope, PesertaKelas } from '@/api/types'
+import type { PesertaKelas } from '@/api/types'
 
 // FR-ATT-02: today's participants of the sessions this instructor teaches
 const today = hariIni()
 const { busy, act } = useAction()
 
-const { data: peserta, loading } = useResource<PesertaKelas[]>(
-  async () => (await api.get<Envelope<PesertaKelas[]>>('/me/peserta')).data.data,
-  [],
-)
+const { data: peserta, loading } = useResource<PesertaKelas[]>(me.peserta, [])
 
 const sessions = computed(() => {
   const byId = new Map<number, PesertaKelas[]>()
@@ -68,8 +65,7 @@ async function hadir(p: PesertaKelas) {
   const ok = await act(
     p.id_booking_kelas,
     async () => {
-      const res = await api.put<Envelope<null>>(`/presensiKelas/${p.id_booking_kelas}`)
-      return res.data.message
+      return (await presensiKelas.mark(p.id_booking_kelas)).message
     },
     'Gagal mencatat presensi.',
   )

@@ -34,7 +34,7 @@ describe('Kelas createPage', () => {
   })
 
   it('submits form with correct data', async () => {
-    vi.mocked(api.post).mockResolvedValue({})
+    vi.mocked(api.post).mockResolvedValue({ data: { message: 'ok', data: null } })
 
     const wrapper = mount(createPage, {
       global: { plugins: [router] },
@@ -76,7 +76,7 @@ describe('Kelas createPage', () => {
   })
 
   it('redirects to index after successful submit', async () => {
-    vi.mocked(api.post).mockResolvedValue({})
+    vi.mocked(api.post).mockResolvedValue({ data: { message: 'ok', data: null } })
 
     const wrapper = mount(createPage, {
       global: { plugins: [router] },

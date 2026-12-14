@@ -99,7 +99,7 @@
 import type { Expiring } from '@/api/types'
 import { ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { member as memberApi } from '@/api'
 import { apiError } from '@/lib/apiError'
 import { tanggal } from '@/lib/format'
 
@@ -114,9 +114,9 @@ const running = ref(false)
 async function load() {
   loading.value = true
   try {
-    const res = await api.get('/expiring', { params: { days } })
-    member.value = res.data.data.member
-    paket.value = res.data.data.paket
+    const data = await memberApi.expiring(days)
+    member.value = data.member
+    paket.value = data.paket
   } catch {
     toast.error('Gagal memuat data.', { timeout: 2000 })
   } finally {
@@ -130,8 +130,8 @@ onMounted(load)
 async function expireNow() {
   running.value = true
   try {
-    const res = await api.post('/member/expire')
-    toast.success(res.data.message, { timeout: 2000 })
+    const res = await memberApi.expireNow()
+    toast.success(res.message, { timeout: 2000 })
     await load()
   } catch (e) {
     toast.error(apiError(e)?.message ?? 'Gagal menonaktifkan member.', { timeout: 3000 })

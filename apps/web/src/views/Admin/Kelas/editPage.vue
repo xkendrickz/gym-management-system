@@ -53,9 +53,9 @@
 </template>
 
 <script setup lang="ts">
+import { kelas } from '@/api'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
-import type { Kelas } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -66,10 +66,14 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   tarif: '',
 })
 
-fetchData<Kelas>(`/kelas/${id}`, (data) => ({
-  nama_kelas: data.nama_kelas,
-  tarif: String(data.tarif),
-}))
+fetchData(
+  () => kelas.get(String(id)),
+  (data) => ({
+    nama_kelas: data.nama_kelas,
+    tarif: String(data.tarif),
+  }),
+)
 
-const update = () => submit('put', `/kelas/${id}`, 'Berhasil Edit Kelas!', 'admin.kelas.index')
+const update = () =>
+  submit(() => kelas.update(String(id), form), 'Berhasil Edit Kelas!', 'admin.kelas.index')
 </script>

@@ -32,17 +32,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import api from '@/lib/axios'
-import { useResource } from '@/composables/useApp'
+import { jadwalUmum } from '@/api'
+import { useResource } from '@/composables/useResource'
 import { jam, rupiah } from '@/lib/format'
 import { HARI, namaHari } from '@/lib/hari'
-import type { Envelope, JadwalPublik } from '@/api/types'
+import type { JadwalPublik } from '@/api/types'
 
 // The weekly schedule for guests, no login needed
-const { data: jadwal, loading } = useResource<JadwalPublik[]>(
-  async () => (await api.get<Envelope<JadwalPublik[]>>('/jadwalUmum/publik')).data.data,
-  [],
-)
+const { data: jadwal, loading } = useResource<JadwalPublik[]>(() => jadwalUmum.publik(), [])
 
 const days = computed(() =>
   HARI.map((h) => ({

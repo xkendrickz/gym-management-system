@@ -1,6 +1,6 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { laporan } from '@/api'
 import type { Data } from '@/api/types'
 import type { ReportType } from '@/lib/print'
 import { usePrint } from './usePrint'
@@ -30,9 +30,9 @@ export function useLaporan(dropdownEndpoint: DropdownOp, jenis: ReportType, requ
 
   onMounted(async () => {
     try {
-      const res = await api.get<{ data: Partial<Periods> }>(`/${dropdownEndpoint}`)
+      const periode = await laporan.periode(dropdownEndpoint)
       // The revenue dropdown has years only (QA-03).
-      dropdown.value = { months: res.data.data.months ?? [], years: res.data.data.years ?? [] }
+      dropdown.value = { months: periode.months ?? [], years: periode.years ?? [] }
     } catch {
       toast.error('Gagal memuat data.', { timeout: 2000 })
     }

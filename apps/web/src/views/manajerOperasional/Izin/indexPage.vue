@@ -122,7 +122,7 @@ import type { Instruktur, Izin } from '@/api/types'
 import { jam, tanggal } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { instruktur as instrukturApi, izin as izinApi } from '@/api'
 import { apiError } from '@/lib/apiError'
 
 const toast = useToast()
@@ -139,12 +139,12 @@ onMounted(async () => {
   try {
     // Every pending request, and the latest 50 decided ones
     const [pending, decided, ins] = await Promise.all([
-      api.get('/izin', { params: { konfirmasi: '0', per_page: 100 } }),
-      api.get('/izin', { params: { konfirmasi: '1,2', per_page: 50 } }),
-      api.get('/instruktur', { params: { per_page: 100 } }),
+      izinApi.list({ konfirmasi: '0', per_page: 100 }),
+      izinApi.list({ konfirmasi: '1,2', per_page: 50 }),
+      instrukturApi.all(),
     ])
-    izin.value = [...pending.data.data, ...decided.data.data]
-    instruktur.value = ins.data.data
+    izin.value = [...pending.items, ...decided.items]
+    instruktur.value = ins
   } catch {
     toast.error('Gagal memuat data.', { timeout: 2000 })
   } finally {
@@ -156,7 +156,7 @@ async function konfirmasi(id: number) {
   processingId.value = id
   try {
     const idPengganti = pengganti.value[id] ?? null
-    await api.put(`/izin/${id}`, { konfirmasi: 1, id_instruktur_pengganti: idPengganti })
+    await izinApi.putuskan(id, { konfirmasi: 1, id_instruktur_pengganti: idPengganti })
     const item = izin.value.find((i) => i.id_izin === id)
     if (item) item.konfirmasi = 1
     toast.success(
@@ -173,7 +173,7 @@ async function konfirmasi(id: number) {
 async function tolak(id: number) {
   processingId.value = id
   try {
-    await api.put(`/izin/${id}`, { konfirmasi: 2 })
+    await izinApi.putuskan(id, { konfirmasi: 2 })
     const item = izin.value.find((i) => i.id_izin === id)
     if (item) item.konfirmasi = 2
     toast.success('Izin ditolak.', { timeout: 2000 })

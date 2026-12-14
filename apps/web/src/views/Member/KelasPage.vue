@@ -79,31 +79,25 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import api from '@/lib/axios'
-import { useAction, useResource } from '@/composables/useApp'
+import { booking, jadwalHarian, me } from '@/api'
+import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
-import type { BookingKelas, Envelope, JadwalHarian, ProfileMember } from '@/api/types'
+import type { BookingKelas, JadwalHarian, ProfileMember } from '@/api/types'
 
 // FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
 const { busy, act } = useAction()
 
-const { data: profile, load: loadProfile } = useResource<ProfileMember | null>(
-  async () => (await api.get<Envelope<ProfileMember>>('/me/member')).data.data,
-  null,
-)
+const { data: profile, load: loadProfile } = useResource<ProfileMember | null>(me.member, null)
 const { data: sessions, loading: sessionsLoading } = useResource<JadwalHarian[]>(
-  async () => (await api.get<Envelope<JadwalHarian[]>>('/jadwalHarian')).data.data,
+  () => jadwalHarian.list(),
   [],
 )
 const {
   data: bookings,
   loading: bookingsLoading,
   load: loadBookings,
-} = useResource<BookingKelas[]>(
-  async () => (await api.get<Envelope<BookingKelas[]>>('/me/bookingKelas')).data.data,
-  [],
-)
+} = useResource<BookingKelas[]>(me.bookingKelas, [])
 
 const today = hariIni()
 const holding: number[] = [CLASS_BOOKING.Booked, CLASS_BOOKING.Libur]
@@ -128,10 +122,7 @@ async function book(s: JadwalHarian) {
   const ok = await act(
     `book-${s.id_jadwal_harian}`,
     async () => {
-      const res = await api.post<Envelope<BookingKelas>>('/bookingKelas', {
-        id_jadwal_harian: s.id_jadwal_harian,
-      })
-      return res.data.message
+      return (await booking.bookKelas(s.id_jadwal_harian)).message
     },
     'Gagal booking kelas.',
   )
@@ -143,8 +134,7 @@ async function cancel(b: BookingKelas) {
   const ok = await act(
     `batal-${b.id_booking_kelas}`,
     async () => {
-      const res = await api.delete<Envelope<null>>(`/bookingKelas/${b.id_booking_kelas}`)
-      return res.data.message
+      return (await booking.cancelKelas(b.id_booking_kelas)).message
     },
     'Gagal membatalkan booking.',
   )

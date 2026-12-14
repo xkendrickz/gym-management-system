@@ -57,11 +57,11 @@
 </template>
 
 <script setup lang="ts">
+import { instruktur, jadwalHarian } from '@/api'
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
-import api from '@/lib/axios'
-import type { Instruktur, JadwalHarian } from '@/api/types'
+import type { Instruktur } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -74,20 +74,26 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   id_instruktur_pengganti: null as number | null,
 })
 
-fetchData<JadwalHarian>(`/jadwalHarian/${id}`, (data) => ({
-  status: data.label_status ?? 'Normal',
-  id_instruktur_pengganti: data.id_instruktur_pengganti ?? null,
-}))
+fetchData(
+  () => jadwalHarian.get(String(id)),
+  (data) => ({
+    status: data.label_status ?? 'Normal',
+    id_instruktur_pengganti: data.id_instruktur_pengganti ?? null,
+  }),
+)
 
 onMounted(async () => {
   try {
-    const res = await api.get('/instruktur', { params: { per_page: 100 } })
-    instrukturItems.value = res.data.data
+    instrukturItems.value = await instruktur.all()
   } catch {
     /* the select stays empty */
   }
 })
 
 const update = () =>
-  submit('put', `/jadwalHarian/${id}`, 'Berhasil Edit Jadwal!', 'mo.jadwalHarian.index')
+  submit(
+    () => jadwalHarian.update(String(id), form),
+    'Berhasil Edit Jadwal!',
+    'mo.jadwalHarian.index',
+  )
 </script>

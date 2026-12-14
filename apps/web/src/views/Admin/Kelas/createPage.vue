@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { kelas } from '@/api'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
 
@@ -60,5 +61,5 @@ const { form, errors, loading, submit } = useForm({
   tarif: '',
 })
 
-const store = () => submit('post', '/kelas', 'Berhasil Tambah Kelas!', 'admin.kelas.index')
+const store = () => submit(() => kelas.create(form), 'Berhasil Tambah Kelas!', 'admin.kelas.index')
 </script>

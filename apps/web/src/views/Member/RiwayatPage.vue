@@ -55,10 +55,10 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { usePagedList } from '@/composables/useApp'
+import { me } from '@/api'
+import { useList } from '@/composables/useList'
 import { rupiah, tanggal } from '@/lib/format'
 import MoreButton from '@/components/MoreButton.vue'
-import type { HistoryPresensi, HistoryTransaksi } from '@/api/types'
 
 // FR-ATT-05 attendance, FR-DEP-03 transactions
 const tabs = [
@@ -66,8 +66,8 @@ const tabs = [
   { value: 'transaksi', label: 'Transaksi' },
 ] as const
 const tab = ref<(typeof tabs)[number]['value']>('presensi')
-const presensi = usePagedList<HistoryPresensi>(() => '/me/presensi')
-const transaksi = usePagedList<HistoryTransaksi>(() => '/me/transaksi')
+const presensi = useList(me.presensi, { append: true })
+const transaksi = useList(me.transaksi, { append: true })
 
 presensi.more()
 watch(tab, (t) => {

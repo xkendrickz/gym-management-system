@@ -161,7 +161,7 @@ import type { JadwalHarian } from '@/api/types'
 import { jam } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { jadwalHarian } from '@/api'
 
 const toast = useToast()
 const jadwal = ref<JadwalHarian[]>([])
@@ -191,8 +191,7 @@ const formatDay = (date: string) =>
     .toUpperCase()
 
 async function load() {
-  const res = await api.get('/jadwalHarian')
-  jadwal.value = res.data.data
+  jadwal.value = await jadwalHarian.list()
 }
 
 onMounted(async () => {
@@ -209,9 +208,9 @@ async function generate() {
   generating.value = true
   try {
     // The API skips sessions that already exist, so generating twice is safe
-    const res = await api.post('/jadwalHarian')
+    const res = await jadwalHarian.generate()
     await load()
-    toast.success(res.data.message ?? 'Berhasil Generate Jadwal Harian!', { timeout: 2000 })
+    toast.success(res.message || 'Berhasil Generate Jadwal Harian!', { timeout: 2000 })
   } catch {
     toast.error('Gagal generate jadwal.', { timeout: 2000 })
   } finally {

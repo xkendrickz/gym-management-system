@@ -74,10 +74,10 @@
 </template>
 
 <script setup lang="ts">
+import { instruktur } from '@/api'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
-import type { Instruktur } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -91,12 +91,19 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   password: '',
 })
 
-fetchData<Instruktur>(`/instruktur/${id}`, (data) => ({
-  nama_instruktur: data.nama_instruktur,
-  tanggal_lahir: data.tanggal_lahir ?? '',
-  username: data.username,
-}))
+fetchData(
+  () => instruktur.get(String(id)),
+  (data) => ({
+    nama_instruktur: data.nama_instruktur,
+    tanggal_lahir: data.tanggal_lahir ?? '',
+    username: data.username,
+  }),
+)
 
 const update = () =>
-  submit('put', `/instruktur/${id}`, 'Berhasil Edit Instruktur!', 'admin.instruktur.index')
+  submit(
+    () => instruktur.update(String(id), form),
+    'Berhasil Edit Instruktur!',
+    'admin.instruktur.index',
+  )
 </script>

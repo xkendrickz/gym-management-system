@@ -77,12 +77,12 @@
 </template>
 
 <script setup lang="ts">
+import { instruktur, jadwalUmum, kelas } from '@/api'
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
-import type { Instruktur, JadwalUmum, Kelas } from '@/api/types'
+import type { Instruktur, Kelas } from '@/api/types'
 import { HARI } from '@/lib/hari'
-import api from '@/lib/axios'
 
 const router = useRouter()
 const route = useRoute()
@@ -97,26 +97,26 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
 const kelass = ref<Kelas[]>([])
 const instrukturs = ref<Instruktur[]>([])
 
-fetchData<JadwalUmum>(`/jadwalUmum/${id}`, (data) => ({
-  hari: data.hari,
-  jam: String(data.jam).slice(0, 5),
-  id_kelas: data.id_kelas,
-  id_instruktur: data.id_instruktur,
-}))
+fetchData(
+  () => jadwalUmum.get(String(id)),
+  (data) => ({
+    hari: data.hari,
+    jam: String(data.jam).slice(0, 5),
+    id_kelas: data.id_kelas,
+    id_instruktur: data.id_instruktur,
+  }),
+)
 
 onMounted(async () => {
   try {
-    const [r1, r2] = await Promise.all([
-      api.get('/kelas', { params: { per_page: 100 } }),
-      api.get('/instruktur', { params: { per_page: 100 } }),
-    ])
-    kelass.value = r1.data.data
-    instrukturs.value = r2.data.data
+    const [r1, r2] = await Promise.all([kelas.all(), instruktur.all()])
+    kelass.value = r1
+    instrukturs.value = r2
   } catch {
     /* the selects stay empty */
   }
 })
 
 const update = () =>
-  submit('put', `/jadwalUmum/${id}`, 'Berhasil Edit Jadwal!', 'mo.jadwalUmum.index')
+  submit(() => jadwalUmum.update(String(id), form), 'Berhasil Edit Jadwal!', 'mo.jadwalUmum.index')
 </script>
