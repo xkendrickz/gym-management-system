@@ -1,4 +1,5 @@
 import { createVuetify, type ThemeDefinition } from 'vuetify'
+import { icons } from './icons'
 
 // One dark theme for the whole app: staff portal, member and instructor
 // screens, and the guest schedule. Components take their colours from here,
@@ -39,6 +40,7 @@ const field = { variant: 'outlined', color: 'primary', bgColor: 'surface-light' 
 
 // vite-plugin-vuetify imports only the components the templates use
 export default createVuetify({
+  icons,
   theme: { defaultTheme: 'gym', themes: { gym: gymTheme } },
   defaults: {
     VTextField: field,
