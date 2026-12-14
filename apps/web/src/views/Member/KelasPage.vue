@@ -59,19 +59,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import api from '@/lib/axios'
-import { useAuthStore } from '@/stores/auth'
 import { useAction, useResource } from '@/composables/useApp'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
 import type { BookingKelas, Envelope, JadwalHarian, ProfileMember } from '@/api/types'
 
 // FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
-const auth = useAuthStore()
-const idMember = auth.user?.id
 const { busy, act } = useAction()
 
 const { data: profile, load: loadProfile } = useResource<ProfileMember | null>(
-	async () => (await api.get<Envelope<ProfileMember>>(`/profileMember/${idMember}`)).data.data,
+	async () => (await api.get<Envelope<ProfileMember>>('/me/member')).data.data,
 	null,
 )
 const { data: sessions, loading: sessionsLoading } = useResource<JadwalHarian[]>(
@@ -79,7 +76,7 @@ const { data: sessions, loading: sessionsLoading } = useResource<JadwalHarian[]>
 	[],
 )
 const { data: bookings, loading: bookingsLoading, load: loadBookings } = useResource<BookingKelas[]>(
-	async () => (await api.get<Envelope<BookingKelas[]>>(`/bookingKelas/${idMember}`)).data.data,
+	async () => (await api.get<Envelope<BookingKelas[]>>('/me/bookingKelas')).data.data,
 	[],
 )
 
@@ -105,7 +102,6 @@ const days = computed(() => {
 async function book(s: JadwalHarian) {
 	const ok = await act(`book-${s.id_jadwal_harian}`, async () => {
 		const res = await api.post<Envelope<BookingKelas>>('/bookingKelas', {
-			id_member: idMember,
 			id_jadwal_harian: s.id_jadwal_harian,
 		})
 		return res.data.message

@@ -16,15 +16,13 @@
 
 <script setup lang="ts">
 import api from '@/lib/axios'
-import { useAuthStore } from '@/stores/auth'
 import { useResource } from '@/composables/useApp'
 import { tanggal } from '@/lib/format'
 import InfoRow from '@/components/InfoRow.vue'
 import type { Envelope, ProfileInstruktur } from '@/api/types'
 
-const idInstruktur = useAuthStore().user?.id
 const { data: profile, loading } = useResource<ProfileInstruktur | null>(
-	async () => (await api.get<Envelope<ProfileInstruktur>>(`/profileInstruktur/${idInstruktur}`)).data.data,
+	async () => (await api.get<Envelope<ProfileInstruktur>>('/me/instruktur')).data.data,
 	null,
 )
 </script>

@@ -303,41 +303,15 @@
                 }
             }
         },
-        "/bookingGym": {
-            "post": {
-                "operationId": "bookingGym.store",
+        "/me/bookingGym": {
+            "get": {
+                "operationId": "me.bookingGym",
+                "summary": "A member's upcoming gym bookings (FR-BKG-02)",
                 "tags": [
                     "BookingGym"
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "id_member": {
-                                        "type": "integer"
-                                    },
-                                    "tanggal": {
-                                        "type": "string",
-                                        "format": "date"
-                                    },
-                                    "slot_waktu": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "id_member",
-                                    "tanggal",
-                                    "slot_waktu"
-                                ]
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "",
                         "content": {
                             "application/json": {
@@ -346,10 +320,16 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "Booking gym berhasil."
+                                            "enum": [
+                                                "Belum ada booking gym.",
+                                                "Booking gym"
+                                            ]
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/BookingGymResource"
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BookingGymResource"
+                                            }
                                         },
                                         "meta": {
                                             "type": "null"
@@ -364,18 +344,15 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
         },
-        "/slotGym": {
+        "/bookingGym/slots": {
             "get": {
-                "operationId": "slotGym",
+                "operationId": "bookingGym.slots",
                 "summary": "The gym slots of a date with the places taken, for the booking screen",
                 "tags": [
                     "BookingGym"
@@ -453,25 +430,38 @@
                 }
             }
         },
-        "/bookingGym/{id_member}": {
-            "get": {
-                "operationId": "bookingGym.show",
-                "summary": "A member's upcoming gym bookings (FR-BKG-02)",
+        "/bookingGym": {
+            "post": {
+                "operationId": "bookingGym.store",
+                "summary": "The signed-in member books a gym slot for themselves",
                 "tags": [
                     "BookingGym"
                 ],
-                "parameters": [
-                    {
-                        "name": "id_member",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tanggal": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "slot_waktu": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "tanggal",
+                                    "slot_waktu"
+                                ]
+                            }
                         }
                     }
-                ],
+                },
                 "responses": {
-                    "200": {
+                    "201": {
                         "description": "",
                         "content": {
                             "application/json": {
@@ -480,16 +470,10 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "enum": [
-                                                "Belum ada booking gym.",
-                                                "Booking gym"
-                                            ]
+                                            "const": "Booking gym berhasil."
                                         },
                                         "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/BookingGymResource"
-                                            }
+                                            "$ref": "#/components/schemas/BookingGymResource"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -503,6 +487,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -555,6 +542,25 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Anda tidak memiliki akses ke data ini."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "",
                         "content": {
@@ -580,9 +586,54 @@
                 }
             }
         },
+        "/me/bookingKelas": {
+            "get": {
+                "operationId": "me.bookingKelas",
+                "summary": "A member's bookings that haven't happened yet. Refunded Libur bookings\nstay listed so the member sees the class is off (Q-8)",
+                "tags": [
+                    "BookingKelas"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BookingKelasResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/bookingKelas": {
             "post": {
                 "operationId": "bookingKelas.store",
+                "summary": "The signed-in member books a class session for themselves",
                 "tags": [
                     "BookingKelas"
                 ],
@@ -593,15 +644,11 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "id_member": {
-                                        "type": "integer"
-                                    },
                                     "id_jadwal_harian": {
                                         "type": "integer"
                                     }
                                 },
                                 "required": [
-                                    "id_member",
                                     "id_jadwal_harian"
                                 ]
                             }
@@ -638,60 +685,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/bookingKelas/{id_member}": {
-            "get": {
-                "operationId": "bookingKelas.show",
-                "summary": "A member's bookings that haven't happened yet. Refunded Libur bookings\nstay listed so the member sees the class is off (Q-8)",
-                "tags": [
-                    "BookingKelas"
-                ],
-                "parameters": [
-                    {
-                        "name": "id_member",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "OK"
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/BookingKelasResource"
-                                            }
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -1158,9 +1151,9 @@
                 }
             }
         },
-        "/resetMember": {
+        "/member/expire": {
             "post": {
-                "operationId": "resetMember",
+                "operationId": "member.expire",
                 "summary": "Run the nightly expiry now (FR-EXP-01), for when the scheduler is not\nrunning yet",
                 "tags": [
                     "Expiry"
@@ -1206,21 +1199,11 @@
                 }
             }
         },
-        "/historyInstruktur/{id}": {
+        "/me/riwayat": {
             "get": {
-                "operationId": "historyInstruktur",
+                "operationId": "me.riwayat",
                 "tags": [
                     "History"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1320,21 +1303,11 @@
                 }
             }
         },
-        "/historyMemberPresensi/{id}": {
+        "/me/presensi": {
             "get": {
-                "operationId": "historyMemberPresensi",
+                "operationId": "me.presensi",
                 "tags": [
                     "History"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1423,21 +1396,11 @@
                 }
             }
         },
-        "/historyMemberTransaksi/{id}": {
+        "/me/transaksi": {
             "get": {
-                "operationId": "historyMemberTransaksi",
+                "operationId": "me.transaksi",
                 "tags": [
                     "History"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1841,21 +1804,11 @@
                 }
             }
         },
-        "/profileInstruktur/{id}": {
+        "/me/instruktur": {
             "get": {
-                "operationId": "profileInstruktur",
+                "operationId": "me.instruktur",
                 "tags": [
                     "Instruktur"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -2481,9 +2434,9 @@
                 }
             }
         },
-        "/jadwalPublik": {
+        "/jadwalUmum/publik": {
             "get": {
-                "operationId": "jadwalPublik",
+                "operationId": "jadwalUmum.publik",
                 "summary": "The weekly schedule and class prices for guests of the app, without\nlogging in (Q-7). Only public facts: no ids of people, no bookings",
                 "tags": [
                     "JadwalUmum"
@@ -4066,22 +4019,12 @@
                 }
             }
         },
-        "/profileMember/{id}": {
+        "/me/member": {
             "get": {
-                "operationId": "profileMember",
+                "operationId": "me.member",
                 "summary": "A member's own profile with balance, masa aktif and usable packages",
                 "tags": [
                     "Member"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -5012,9 +4955,9 @@
                 }
             }
         },
-        "/cetakStruk/{id}": {
+        "/presensiKelas/{id}/struk": {
             "get": {
-                "operationId": "cetakStruk",
+                "operationId": "presensiKelas.struk",
                 "summary": "A class attendance receipt, printed from the values stored when\nattendance was marked",
                 "tags": [
                     "PresensiKelas"
@@ -5082,22 +5025,12 @@
                 }
             }
         },
-        "/presensiKelas/{id_instruktur}": {
+        "/me/peserta": {
             "get": {
-                "operationId": "presensiKelas.show",
+                "operationId": "me.peserta",
                 "summary": "Today's participants of the sessions an instructor teaches",
                 "tags": [
                     "PresensiKelas"
-                ],
-                "parameters": [
-                    {
-                        "name": "id_instruktur",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {

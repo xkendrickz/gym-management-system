@@ -9,26 +9,22 @@ use App\Models\Member;
 use App\Services\BookingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class BookingGymController extends Controller
 {
     public function __construct(private BookingService $bookings) {}
 
+    /**
+     * The signed-in member books a gym slot for themselves.
+     */
     public function store(Request $request)
     {
-        // A member can only book for themselves
-        if ($request->user() instanceof Member) {
-            $request->merge(['id_member' => $request->user()->id_member]);
-        }
-
         $request->validate([
-            'id_member'  => ['required', Rule::exists('member', 'id_member')->whereNull('deleted_at')],
             'tanggal'    => 'required|date_format:Y-m-d',
             'slot_waktu' => 'required|string',
         ]);
 
-        $booking = $this->bookings->bookGym((int) $request->id_member, $request->tanggal, $request->slot_waktu);
+        $booking = $this->bookings->bookGym($this->memberId($request), $request->tanggal, $request->slot_waktu);
 
         return $this->ok(new BookingGymResource($booking), 'Booking gym berhasil.', 201);
     }
@@ -46,11 +42,9 @@ class BookingGymController extends Controller
     /**
      * A member's upcoming gym bookings (FR-BKG-02).
      */
-    public function show(Request $request, $id_member)
+    public function mine(Request $request)
     {
-        $this->abortUnlessSelf($request, $id_member);
-
-        $bookings = BookingGym::where('id_member', (int) $id_member)
+        $bookings = BookingGym::where('id_member', $this->memberId($request))
             ->where('status', GymBookingStatus::Booked)
             ->where('tanggal', '>=', Carbon::today()->toDateString())
             ->orderBy('tanggal')
@@ -71,7 +65,9 @@ class BookingGymController extends Controller
         if (!$booking) {
             return response()->json(['message' => 'Booking gym tidak ditemukan.'], 404);
         }
-        $this->abortUnlessSelf($request, $booking->id_member);
+        if ((int) $booking->id_member !== $this->memberId($request)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
+        }
 
         $this->bookings->cancelGym($booking);
 

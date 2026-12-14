@@ -43,16 +43,16 @@ class PresensiKelasController extends Controller
     /**
      * Today's participants of the sessions an instructor teaches.
      */
-    public function show(Request $request, $id_instruktur)
+    public function peserta(Request $request)
     {
-        $this->abortUnlessSelf($request, $id_instruktur);
+        $id_instruktur = $this->instrukturId($request);
 
         $data = BookingKelas::with('member', 'jadwalHarian.kelas', 'jadwalHarian.instruktur', 'jadwalHarian.pengganti')
             ->whereIn('status', ClassBookingStatus::holdingPlace())
             ->whereHas('jadwalHarian', fn ($q) => $q
                 ->onDate(Carbon::today())
                 ->takingPlace()
-                ->taughtBy((int) $id_instruktur))
+                ->taughtBy($id_instruktur))
             ->get()
             ->sortBy(fn (BookingKelas $b) => $b->jadwalHarian->jam . ' ' . $b->member->nama_member)
             ->values();
@@ -75,7 +75,7 @@ class PresensiKelasController extends Controller
      * A class attendance receipt, printed from the values stored when
      * attendance was marked.
      */
-    public function cetakStruk($id)
+    public function struk($id)
     {
         $presensi = PresensiKelas::with(self::DETAILS)->find((int) $id);
         if (!$presensi) {

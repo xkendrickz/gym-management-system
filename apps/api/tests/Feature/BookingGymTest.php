@@ -51,7 +51,7 @@ class BookingGymTest extends TestCase
             'status'     => 0,
         ]);
 
-        $this->getJson("/api/bookingGym/{$member->id_member}")
+        $this->getJson('/api/me/bookingGym')
             ->assertStatus(200)
             ->assertJsonStructure(['data'])
             ->assertJsonCount(1, 'data');

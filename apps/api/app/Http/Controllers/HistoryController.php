@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 class HistoryController extends Controller
 {
-    public function historyMemberTransaksi(Request $request, $id)
+    public function historyMemberTransaksi(Request $request)
     {
-        $this->abortUnlessSelf($request, $id);
+        $id = $this->memberId($request);
 
         $aktivasi = DB::table('aktivasi')
             ->select(DB::raw("'Aktivasi' as nama_aktivitas"), 'no_struk', 'tanggal_aktivasi as tanggal',
@@ -60,9 +60,9 @@ class HistoryController extends Controller
         }), $page);
     }
 
-    public function historyMemberPresensi(Request $request, $id)
+    public function historyMemberPresensi(Request $request)
     {
-        $this->abortUnlessSelf($request, $id);
+        $id = $this->memberId($request);
 
         $gyms = DB::table('booking_gym')
             ->select(
@@ -100,9 +100,9 @@ class HistoryController extends Controller
         ]), $page);
     }
 
-    public function historyInstruktur(Request $request, $id)
+    public function historyInstruktur(Request $request)
     {
-        $this->abortUnlessSelf($request, $id);
+        $id = $this->instrukturId($request);
 
         // Sessions this instructor taught, with minutes late per session
         $presensis = DB::table('presensi_instruktur')

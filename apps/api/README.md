@@ -16,7 +16,7 @@ REST API backend for the Gym Management System, built with Laravel 13 and Postgr
 |---|---|
 | `POST /api/login` | Login for every account; the answer names the role |
 | `POST /api/logout` | Revoke current token |
-| `GET /api/jadwalPublik` | Weekly schedule and prices for the app's guest screen (no login) |
+| `GET /api/jadwalUmum/publik` | Weekly schedule and prices for the app's guest screen (no login) |
 | `GET /api/member` | List all members |
 | `GET /api/instruktur` | List all instructors |
 | `GET /api/jadwalUmum` | General schedules |
@@ -25,12 +25,13 @@ REST API backend for the Gym Management System, built with Laravel 13 and Postgr
 | `GET /api/presensiKelas` | Class attendance |
 | `GET /api/laporanPendapatan/{tahun}` | Revenue report |
 | `POST /api/bookingKelas` | Member books a class session |
-| `GET /api/slotGym?tanggal=` | Gym slots of a day with places taken |
+| `GET /api/bookingGym/slots?tanggal=` | Gym slots of a day with places taken |
+| `GET /api/me/...` | The signed-in member's or instructor's own profile, bookings and history; the account comes from the token |
 | `GET /api/expiring?days=7` | Memberships and packages that end soon or just ended |
 
 Every protected route is limited to the roles that use it (`admin`, `mo`, `kasir`, `member`, `instruktur`); see `routes/api.php` and `app/Http/Middleware/EnsureRole.php`.
 
-Full route list: `php artisan route:list`
+Full route list: `php artisan route:list`. Members and instructors never pass their own id: every route that reads their records is under `/api/me/`.
 
 ## Prerequisites
 

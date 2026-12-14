@@ -89,7 +89,7 @@ const isPaket = (jenis: string | null) => String(jenis).toLowerCase() === 'paket
 // FR-ATT-03: the receipt prints the values stored when attendance was marked
 function cetak(id: number) {
 	run(id, async () => {
-		const res = await api.get(`/cetakStruk/${id}`)
+		const res = await api.get(`/presensiKelas/${id}/struk`)
 		printStruk('kelas', res.data.data)
 	}, 'Gagal mencetak struk.')
 }

@@ -102,20 +102,25 @@ abstract class Controller
     }
 
     /**
-     * Members and instructors may only read their own records. Staff may read anyone's.
+     * The signed-in member's id. /me routes read the account from the token,
+     * never from the URL.
      */
-    protected function abortUnlessSelf(Request $request, $id): void
+    protected function memberId(Request $request): int
     {
         $user = $request->user();
+        abort_unless($user instanceof Member, 403, 'Anda tidak memiliki akses ke data ini.');
 
-        $own = match (true) {
-            $user instanceof Member     => $user->id_member,
-            $user instanceof Instruktur => $user->id_instruktur,
-            default                     => null,
-        };
+        return $user->id_member;
+    }
 
-        if ($own !== null && (int) $own !== (int) $id) {
-            abort(response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403));
-        }
+    /**
+     * The signed-in instructor's id.
+     */
+    protected function instrukturId(Request $request): int
+    {
+        $user = $request->user();
+        abort_unless($user instanceof Instruktur, 403, 'Anda tidak memiliki akses ke data ini.');
+
+        return $user->id_instruktur;
     }
 }

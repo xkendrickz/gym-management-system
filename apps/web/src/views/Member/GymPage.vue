@@ -42,15 +42,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import api from '@/lib/axios'
-import { useAuthStore } from '@/stores/auth'
 import { useAction, useResource } from '@/composables/useApp'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { GYM_BOOKING } from '@/lib/status'
 import type { BookingGym, Envelope, GymSlot } from '@/api/types'
 
 // FR-BKG-01, FR-BKG-02: one gym slot a day, up to a week ahead, cancel by H-1
-const auth = useAuthStore()
-const idMember = auth.user?.id
 const { busy, act } = useAction()
 
 const dates = Array.from({ length: 7 }, (_, i) => hariIni(i))
@@ -58,13 +55,13 @@ const tanggalDipilih = ref(dates[0]!)
 
 const { data: slots, loading: slotsLoading, load: loadSlots } = useResource<GymSlot[]>(
 	async () =>
-		(await api.get<Envelope<GymSlot[]>>('/slotGym', { params: { tanggal: tanggalDipilih.value } })).data.data,
+		(await api.get<Envelope<GymSlot[]>>('/bookingGym/slots', { params: { tanggal: tanggalDipilih.value } })).data.data,
 	[],
 )
 watch(tanggalDipilih, loadSlots)
 
 const { data: bookings, loading: bookingsLoading, load: loadBookings } = useResource<BookingGym[]>(
-	async () => (await api.get<Envelope<BookingGym[]>>(`/bookingGym/${idMember}`)).data.data,
+	async () => (await api.get<Envelope<BookingGym[]>>('/me/bookingGym')).data.data,
 	[],
 )
 
@@ -79,7 +76,6 @@ const bookedOn = (d: string) => upcoming.value.some((b) => b.tanggal === d)
 async function book(slot: string) {
 	const ok = await act(`book-${slot}`, async () => {
 		const res = await api.post<Envelope<BookingGym>>('/bookingGym', {
-			id_member: idMember,
 			tanggal: tanggalDipilih.value,
 			slot_waktu: slot,
 		})

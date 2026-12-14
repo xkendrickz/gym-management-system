@@ -61,11 +61,9 @@ class InstrukturController extends Controller
         return $this->ok(null, 'Data Instruktur Berhasil Dihapus!');
     }
 
-    public function profileInstruktur(Request $request, $id)
+    public function profileInstruktur(Request $request)
     {
-        $this->abortUnlessSelf($request, $id);
-
-        $instruktur = Instruktur::findOrFail((int) $id);
+        $instruktur = Instruktur::findOrFail($this->instrukturId($request));
         $month = [Carbon::today()->startOfMonth()->toDateString(), Carbon::today()->endOfMonth()->toDateString()];
 
         return $this->ok([
