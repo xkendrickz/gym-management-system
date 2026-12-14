@@ -6,7 +6,8 @@ Frontend web application for the Gym Management System, built with Vue.js 3 and 
 
 - **Vue.js 3** — Progressive JavaScript framework
 - **TypeScript** — Type safety
-- **Vuetify 3** — Material Design component library
+- **Vuetify 4** — Material Design component library
+- **Vite 8** — dev server and build; Vitest for unit tests, Playwright for smoke tests (`e2e/`)
 - **Pinia** — State management
 - **Vue Router** — Client-side routing
 - **Axios** — HTTP client

@@ -11,13 +11,15 @@ export default defineConfig({
     },
   },
   test: {
+    // e2e/ holds the Playwright smoke tests (npm run e2e)
+    include: ['test/**/*.test.ts'],
     environment: 'happy-dom',
     globals: true,
     setupFiles: ['./test/setup.ts'],
     css: false,
     server: {
       deps: {
-        inline: ['vuetify'], // add this
+        inline: ['vuetify'],
       },
     },
   },

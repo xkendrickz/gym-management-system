@@ -13,9 +13,10 @@
     "lint": "run-s lint:*",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write src test",
+    "e2e": "playwright test",
+    "format": "prettier --write src test e2e",
     "check:lint": "oxlint . && eslint .",
-    "check:format": "prettier --check src test"
+    "check:format": "prettier --check src test e2e"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
@@ -29,6 +30,7 @@
     "vuetify": "^4.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tsconfig/node24": "^24.0.4",
     "@types/node": "^24.11.0",
     "@vitejs/plugin-vue": "^6.0.4",
@@ -47,7 +49,7 @@
     "oxlint": "~1.50.0",
     "prettier": "3.8.1",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1",
+    "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-vue-devtools": "^8.0.6",
     "vite-plugin-vuetify": "^2.1.3",
