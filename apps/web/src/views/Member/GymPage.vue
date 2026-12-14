@@ -1,20 +1,23 @@
 <template>
   <div>
-    <p class="app-section-title">Pilih tanggal</p>
-    <div class="date-strip">
+    <h2 class="app-section-title">Pilih tanggal</h2>
+    <div class="date-strip" role="group" aria-label="Tanggal">
       <button
         v-for="d in dates"
         :key="d"
         type="button"
         class="date-chip"
         :class="{ active: d === tanggalDipilih }"
+        :aria-pressed="d === tanggalDipilih"
+        :aria-label="hariTanggal(d)"
         @click="tanggalDipilih = d"
       >
-        {{ hariTanggal(d) }}
+        <span class="date-day">{{ hariPendek(d).hari }}</span>
+        <span class="date-num cond num">{{ hariPendek(d).tanggal }}</span>
       </button>
     </div>
 
-    <p class="app-section-title">Slot gym</p>
+    <h2 class="app-section-title">Slot gym</h2>
     <v-progress-linear v-if="slotsLoading" indeterminate color="primary" />
     <div v-else class="slot-grid">
       <button
@@ -25,7 +28,7 @@
         :disabled="!slot.tersedia || bookedOn(tanggalDipilih) || busy !== null"
         @click="book(slot.slot_waktu)"
       >
-        <span class="slot-time">{{ jam(slot.slot_waktu) }}</span>
+        <span class="slot-time cond num">{{ jam(slot.slot_waktu) }}</span>
         <span class="slot-meta">{{
           slot.tersedia
             ? `${slot.kapasitas - slot.terisi} tempat`
@@ -39,7 +42,7 @@
       Anda sudah booking gym pada tanggal ini. Satu booking per hari.
     </p>
 
-    <p class="app-section-title">Booking gym saya</p>
+    <h2 class="app-section-title">Booking gym saya</h2>
     <v-progress-linear v-if="bookingsLoading" indeterminate color="primary" />
     <p v-else-if="upcoming.length === 0" class="app-empty">Belum ada booking gym.</p>
     <div v-for="b in upcoming" :key="b.id_booking_gym" class="app-card">
@@ -51,8 +54,7 @@
         <v-btn
           size="small"
           variant="outlined"
-          color="red"
-          rounded="lg"
+          color="error"
           :loading="busy === `batal-${b.id_booking_gym}`"
           @click="cancel(b)"
         >
@@ -69,6 +71,7 @@ import { booking, me } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { GYM_BOOKING } from '@/lib/status'
+import { hariPendek } from '@/lib/today'
 import type { BookingGym, GymSlot } from '@/api/types'
 
 // FR-BKG-01, FR-BKG-02: one gym slot a day, up to a week ahead, cancel by H-1
@@ -126,57 +129,81 @@ async function cancel(b: BookingGym) {
 <style scoped>
 .date-strip {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
+  overscroll-behavior-x: contain;
 }
 
 .date-chip {
-  flex: 0 0 auto;
-  padding: 8px 14px;
-  border-radius: 12px;
+  flex: 1 0 52px;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
   background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-border-color), 0.08);
-  color: rgb(var(--v-theme-soft));
-  font-size: 0.8rem;
-  white-space: nowrap;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.date-chip:hover {
+  background: rgb(var(--v-theme-surface-bright));
 }
 
 .date-chip.active {
-  background: rgba(var(--v-theme-primary), 0.18);
-  border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary-lighten-1));
+  background: rgb(var(--v-theme-secondary));
+  color: rgb(var(--v-theme-on-secondary));
+}
+
+.date-day {
+  font-size: 0.75rem;
+}
+
+.date-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .slot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 8px;
 }
 
 .slot {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 12px 6px;
-  border-radius: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 10px;
   background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-theme-primary), 0.35);
+  border: 1px solid rgba(var(--v-theme-primary), 0.5);
   color: rgb(var(--v-theme-on-surface));
+  text-align: left;
+}
+
+.slot:not(:disabled):hover {
+  background: rgba(var(--v-theme-primary), 0.12);
 }
 
 .slot:disabled {
-  opacity: 0.4;
-  border-color: rgba(var(--v-border-color), 0.08);
+  background: rgb(var(--v-theme-rail));
+  border-color: transparent;
+  color: rgb(var(--v-theme-subtle));
 }
 
 .slot-time {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.75rem;
+  line-height: 1;
 }
 
 .slot-meta {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
+  margin-top: 6px;
   color: rgb(var(--v-theme-muted));
 }
 </style>

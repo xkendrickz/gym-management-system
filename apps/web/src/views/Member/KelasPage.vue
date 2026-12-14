@@ -3,25 +3,35 @@
     <div v-if="profile" class="app-card summary">
       <div>
         <p class="app-card-meta">Deposit reguler</p>
-        <p class="app-card-title">{{ rupiah(profile.sisa_deposit_reguler) }}</p>
+        <p class="app-card-title num">{{ rupiah(profile.sisa_deposit_reguler) }}</p>
       </div>
       <div class="text-right">
         <p class="app-card-meta">Aktif sampai</p>
-        <p class="app-card-title">
+        <p class="app-card-title num">
           {{ profile.masa_aktif ? tanggal(profile.masa_aktif) : 'Belum aktif' }}
         </p>
       </div>
     </div>
 
-    <p class="app-section-title">Kelas yang saya booking</p>
+    <h2 class="app-section-title">Kelas yang saya booking</h2>
     <v-progress-linear v-if="bookingsLoading" indeterminate color="primary" />
-    <p v-else-if="upcoming.length === 0" class="app-empty">Belum ada booking kelas.</p>
-    <div v-for="b in upcoming" :key="b.id_booking_kelas" class="app-card">
+    <p v-else-if="upcoming.length === 0" class="app-empty">
+      Belum ada booking kelas. Pilih kelas dari jadwal di bawah.
+    </p>
+    <div
+      v-for="(b, i) in upcoming"
+      :key="b.id_booking_kelas"
+      class="app-card"
+      :class="{ next: i === 0 && b.status !== CLASS_BOOKING.Libur }"
+    >
       <div class="app-card-row">
         <div>
+          <p v-if="i === 0" class="next-label">Booking berikutnya · {{ hariTanggal(b.hari) }}</p>
+          <p v-if="i === 0" class="next-time cond num">{{ jam(b.jam) }}</p>
           <p class="app-card-title">{{ b.nama_kelas }}</p>
           <p class="app-card-meta">
-            {{ hariTanggal(b.hari) }} · {{ jam(b.jam) }} · {{ b.nama_instruktur ?? '—' }}
+            <template v-if="i > 0">{{ hariTanggal(b.hari) }} · {{ jam(b.jam) }} · </template
+            >{{ b.nama_instruktur ?? '—' }}
           </p>
           <p class="app-card-meta">
             {{ b.no_booking }} · {{ b.jenis === 'paket' ? 'Paket' : rupiah(b.harga) }}
@@ -32,8 +42,7 @@
           v-else
           size="small"
           variant="outlined"
-          color="red"
-          rounded="lg"
+          :color="i === 0 ? undefined : 'error'"
           :loading="busy === `batal-${b.id_booking_kelas}`"
           @click="cancel(b)"
         >
@@ -42,20 +51,21 @@
       </div>
     </div>
 
-    <p class="app-section-title">Jadwal 7 hari ke depan</p>
+    <h2 class="app-section-title">Jadwal 7 hari ke depan</h2>
     <v-progress-linear v-if="sessionsLoading" indeterminate color="primary" />
     <p v-else-if="sessions.length === 0" class="app-empty">Belum ada jadwal kelas.</p>
     <template v-for="day in days" :key="day.hari">
-      <p class="day-label">{{ hariTanggal(day.hari) }}</p>
+      <h3 class="day-label">{{ hariTanggal(day.hari) }}</h3>
       <div v-for="s in day.sessions" :key="s.id_jadwal_harian" class="app-card">
         <div class="app-card-row">
-          <div>
+          <span class="sesi-time cond num">{{ jam(s.jam) }}</span>
+          <div class="flex-grow-1">
             <p class="app-card-title">{{ s.nama_kelas }}</p>
             <p class="app-card-meta">
-              {{ jam(s.jam) }} · {{ s.nama_instruktur ?? '—' }}
+              {{ s.nama_instruktur ?? '—' }}
               <template v-if="s.status_jadwal === SESSION.Digantikan"> (pengganti)</template>
             </p>
-            <p class="app-card-meta">{{ rupiah(s.tarif) }} atau 1 sesi paket</p>
+            <p class="app-card-meta">{{ rupiah(s.tarif) }} / 1 sesi paket</p>
           </div>
           <span v-if="s.status_jadwal === SESSION.Libur" class="app-chip danger">Libur</span>
           <span v-else-if="bookedIds.has(s.id_jadwal_harian)" class="app-chip success"
@@ -63,8 +73,6 @@
           >
           <v-btn
             v-else
-            size="small"
-            rounded="lg"
             class="presensi-btn"
             :loading="busy === `book-${s.id_jadwal_harian}`"
             @click="book(s)"
@@ -146,14 +154,43 @@ async function cancel(b: BookingKelas) {
 .summary {
   display: flex;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.18), rgba(234, 88, 12, 0.06));
-  border-color: rgba(var(--v-theme-primary), 0.25);
+}
+
+.app-card.next {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.next .app-card-title,
+.next .app-card-meta {
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.next-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.next-time {
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 0.95;
+  margin: 2px 0 4px;
 }
 
 .day-label {
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary-lighten-1));
-  margin: 14px 0 8px;
+  color: rgb(var(--v-theme-primary));
+  margin: 18px 0 8px;
+}
+
+.sesi-time {
+  flex: 0 0 auto;
+  width: 4ch;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
 }
 </style>
