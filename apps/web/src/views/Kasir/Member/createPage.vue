@@ -135,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { member } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
@@ -154,5 +155,6 @@ const { form, errors, loading, submit } = useForm({
   password: '',
 })
 
-const store = () => submit('post', '/member', 'Berhasil Register Member!', 'kasir.member.index')
+const store = () =>
+  submit(() => member.create(form), 'Berhasil Register Member!', 'kasir.member.index')
 </script>

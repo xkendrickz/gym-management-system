@@ -43,10 +43,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="filtered.length === 0">
+            <tr v-if="items.length === 0">
               <td colspan="5" class="empty-row">Tidak ada data pegawai.</td>
             </tr>
-            <tr v-for="item in filtered" :key="item.id_pegawai">
+            <tr v-for="item in items" :key="item.id_pegawai">
               <td class="font-weight-medium">{{ item.nama_pegawai }}</td>
               <td>{{ item.username }}</td>
               <td>
@@ -107,7 +107,7 @@
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"
-          @click="deleteItem('id_pegawai')"
+          @click="deleteItem()"
           >Hapus</v-btn
         >
       </v-card-actions>
@@ -118,23 +118,19 @@
 <script setup lang="ts">
 import type { Pegawai } from '@/api/types'
 import { tanggal } from '@/lib/format'
-import { useTable } from '@/composables/useTable'
+import { pegawai } from '@/api'
+import { useDelete, useList } from '@/composables/useList'
 import TablePager from '@/components/TablePager.vue'
 
 const ROLE_LABEL: Record<number, string> = { 1: 'Admin', 2: 'Manajer Operasional', 3: 'Kasir' }
 const ROLE_COLOR: Record<number, string> = { 1: 'primary', 2: 'success', 3: 'info' }
 
+const { items, search, page, lastPage, total, loading, load } = useList((q) => pegawai.list(q))
 const {
-  search,
-  page,
-  lastPage,
-  total,
-  loading,
-  filtered,
-  deleteDialog,
-  deleteLoading,
-  toDelete,
-  confirmDelete,
-  deleteItem,
-} = useTable<Pegawai>('/pegawai')
+  dialog: deleteDialog,
+  busy: deleteLoading,
+  target: toDelete,
+  ask: confirmDelete,
+  confirm: deleteItem,
+} = useDelete((row: Pegawai) => pegawai.remove(row.id_pegawai), load)
 </script>

@@ -1,10 +1,9 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
-import type { Envelope } from '@/api/types'
 
+/** A create or edit form: its fields, field errors from a 422, and saving. */
 export function useForm<T extends object>(initialForm: T) {
   const toast = useToast()
   const router = useRouter()
@@ -22,11 +21,11 @@ export function useForm<T extends object>(initialForm: T) {
     clearErrors()
   }
 
-  async function fetchData<D>(endpoint: string, mapFn: (data: D) => Partial<T>) {
+  /** Fill the form from a record, e.g. pegawai.get(id) */
+  async function fetchData<D>(read: () => Promise<D>, mapFn: (data: D) => Partial<T>) {
     fetchLoading.value = true
     try {
-      const res = await api.get<Envelope<D>>(endpoint)
-      Object.assign(form, mapFn(res.data.data))
+      Object.assign(form, mapFn(await read()))
     } catch {
       toast.error('Gagal memuat data.', { timeout: 2000 })
     } finally {
@@ -34,16 +33,16 @@ export function useForm<T extends object>(initialForm: T) {
     }
   }
 
+  /** Save with an API call, e.g. () => pegawai.create(form), then go to a page */
   async function submit(
-    method: 'post' | 'put',
-    endpoint: string,
+    save: () => Promise<unknown>,
     successMessage: string,
     redirectName?: string,
   ) {
     loading.value = true
     clearErrors()
     try {
-      await api[method](endpoint, form)
+      await save()
       toast.success(successMessage, { timeout: 2000 })
       if (redirectName) router.push({ name: redirectName })
       else resetForm()

@@ -65,11 +65,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import api from '@/lib/axios'
-import { useAction, useResource } from '@/composables/useApp'
+import { booking, me } from '@/api'
+import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { GYM_BOOKING } from '@/lib/status'
-import type { BookingGym, Envelope, GymSlot } from '@/api/types'
+import type { BookingGym, GymSlot } from '@/api/types'
 
 // FR-BKG-01, FR-BKG-02: one gym slot a day, up to a week ahead, cancel by H-1
 const { busy, act } = useAction()
@@ -81,25 +81,14 @@ const {
   data: slots,
   loading: slotsLoading,
   load: loadSlots,
-} = useResource<GymSlot[]>(
-  async () =>
-    (
-      await api.get<Envelope<GymSlot[]>>('/bookingGym/slots', {
-        params: { tanggal: tanggalDipilih.value },
-      })
-    ).data.data,
-  [],
-)
+} = useResource<GymSlot[]>(async () => booking.gymSlots(tanggalDipilih.value), [])
 watch(tanggalDipilih, loadSlots)
 
 const {
   data: bookings,
   loading: bookingsLoading,
   load: loadBookings,
-} = useResource<BookingGym[]>(
-  async () => (await api.get<Envelope<BookingGym[]>>('/me/bookingGym')).data.data,
-  [],
-)
+} = useResource<BookingGym[]>(me.bookingGym, [])
 
 const today = hariIni()
 const upcoming = computed(() =>
@@ -113,11 +102,7 @@ async function book(slot: string) {
   const ok = await act(
     `book-${slot}`,
     async () => {
-      const res = await api.post<Envelope<BookingGym>>('/bookingGym', {
-        tanggal: tanggalDipilih.value,
-        slot_waktu: slot,
-      })
-      return res.data.message
+      return (await booking.bookGym({ tanggal: tanggalDipilih.value, slot_waktu: slot })).message
     },
     'Gagal booking gym.',
   )
@@ -130,8 +115,7 @@ async function cancel(b: BookingGym) {
   const ok = await act(
     `batal-${b.id_booking_gym}`,
     async () => {
-      const res = await api.delete<Envelope<BookingGym>>(`/bookingGym/${b.id_booking_gym}`)
-      return res.data.message
+      return (await booking.cancelGym(b.id_booking_gym)).message
     },
     'Gagal membatalkan booking.',
   )

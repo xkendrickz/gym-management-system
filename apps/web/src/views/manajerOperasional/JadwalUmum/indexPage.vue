@@ -108,7 +108,7 @@
 import type { JadwalUmum } from '@/api/types'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { jadwalUmum } from '@/api'
 import { apiError } from '@/lib/apiError'
 import { jam, rupiah } from '@/lib/format'
 import { namaHari, urutanHari } from '@/lib/hari'
@@ -133,8 +133,7 @@ const sections = computed(() => [
 
 onMounted(async () => {
   try {
-    const res = await api.get('/jadwalUmum', { params: { per_page: 100 } })
-    jadwal.value = res.data.data
+    jadwal.value = await jadwalUmum.all()
   } catch {
     toast.error('Gagal memuat data.', { timeout: 2000 })
   } finally {
@@ -151,7 +150,7 @@ async function deleteJadwal() {
   if (!toDeleteId.value) return
   deleteLoading.value = true
   try {
-    await api.delete(`/jadwalUmum/${toDeleteId.value}`)
+    await jadwalUmum.remove(toDeleteId.value)
     jadwal.value = jadwal.value.filter((j) => j.id_jadwal_umum !== toDeleteId.value)
     toast.success('Berhasil Hapus Jadwal!', { timeout: 2000 })
     deleteDialog.value = false

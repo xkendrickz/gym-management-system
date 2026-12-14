@@ -47,17 +47,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import api from '@/lib/axios'
-import { useResource } from '@/composables/useApp'
+import { me } from '@/api'
+import { useResource } from '@/composables/useResource'
 import { rupiah, tanggal } from '@/lib/format'
 import InfoRow from '@/components/InfoRow.vue'
-import type { Envelope, ProfileMember } from '@/api/types'
+import type { ProfileMember } from '@/api/types'
 
 // FR-MEM-05: the member's own profile, deposits and packages
-const { data: profile, loading } = useResource<ProfileMember | null>(
-  async () => (await api.get<Envelope<ProfileMember>>('/me/member')).data.data,
-  null,
-)
+const { data: profile, loading } = useResource<ProfileMember | null>(me.member, null)
 const initials = computed(() =>
   (profile.value?.nama_member ?? '?')
     .split(' ')

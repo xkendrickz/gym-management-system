@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { instruktur } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
@@ -86,5 +87,5 @@ const { form, errors, loading, submit } = useForm({
 })
 
 const store = () =>
-  submit('post', '/instruktur', 'Berhasil Tambah Instruktur!', 'admin.instruktur.index')
+  submit(() => instruktur.create(form), 'Berhasil Tambah Instruktur!', 'admin.instruktur.index')
 </script>

@@ -49,10 +49,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="filtered.length === 0">
+            <tr v-if="items.length === 0">
               <td colspan="8" class="empty-row">Tidak ada data member.</td>
             </tr>
-            <tr v-for="item in filtered" :key="item.id_member">
+            <tr v-for="item in items" :key="item.id_member">
               <td>
                 <span class="member-id">{{ item.member_id }}</span>
               </td>
@@ -133,7 +133,7 @@
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"
-          @click="deleteItem('id_member')"
+          @click="deleteItem()"
           >Hapus</v-btn
         >
       </v-card-actions>
@@ -145,24 +145,20 @@
 import type { Member } from '@/api/types'
 import { tanggal } from '@/lib/format'
 import { usePrint } from '@/composables/usePrint'
-import { useTable } from '@/composables/useTable'
+import { member } from '@/api'
+import { useDelete, useList } from '@/composables/useList'
 import TablePager from '@/components/TablePager.vue'
 
 const { printStruk } = usePrint()
 
+const { items, search, page, lastPage, total, loading, load } = useList((q) => member.list(q))
 const {
-  search,
-  page,
-  lastPage,
-  total,
-  loading,
-  filtered,
-  deleteDialog,
-  deleteLoading,
-  toDelete,
-  confirmDelete,
-  deleteItem,
-} = useTable<Member>('/member')
+  dialog: deleteDialog,
+  busy: deleteLoading,
+  target: toDelete,
+  ask: confirmDelete,
+  confirm: deleteItem,
+} = useDelete((row: Member) => member.remove(row.id_member), load)
 
 // FR-MEM-03: the member card prints from its own page
 function printCard(id: number) {

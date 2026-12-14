@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import { pegawai } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
@@ -103,5 +104,6 @@ const { form, errors, loading, submit } = useForm({
   password: '',
 })
 
-const store = () => submit('post', '/pegawai', 'Berhasil Tambah Akun!', 'admin.pegawai.index')
+const store = () =>
+  submit(() => pegawai.create(form), 'Berhasil Tambah Akun!', 'admin.pegawai.index')
 </script>

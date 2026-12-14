@@ -15,14 +15,11 @@
 </template>
 
 <script setup lang="ts">
-import api from '@/lib/axios'
-import { useResource } from '@/composables/useApp'
+import { me } from '@/api'
+import { useResource } from '@/composables/useResource'
 import { tanggal } from '@/lib/format'
 import InfoRow from '@/components/InfoRow.vue'
-import type { Envelope, ProfileInstruktur } from '@/api/types'
+import type { ProfileInstruktur } from '@/api/types'
 
-const { data: profile, loading } = useResource<ProfileInstruktur | null>(
-  async () => (await api.get<Envelope<ProfileInstruktur>>('/me/instruktur')).data.data,
-  null,
-)
+const { data: profile, loading } = useResource<ProfileInstruktur | null>(me.instruktur, null)
 </script>

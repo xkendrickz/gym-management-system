@@ -53,7 +53,7 @@ describe('Instruktur editPage', () => {
   })
 
   it('submits PUT with correct data', async () => {
-    vi.mocked(api.put).mockResolvedValue({})
+    vi.mocked(api.put).mockResolvedValue({ data: { message: 'ok', data: null } })
     const wrapper = mount(editPage, { global: { plugins: [router] } })
     await flushPromises()
 
@@ -70,7 +70,7 @@ describe('Instruktur editPage', () => {
   })
 
   it('redirects to index after successful update', async () => {
-    vi.mocked(api.put).mockResolvedValue({})
+    vi.mocked(api.put).mockResolvedValue({ data: { message: 'ok', data: null } })
     const wrapper = mount(editPage, { global: { plugins: [router] } })
     await flushPromises()
 

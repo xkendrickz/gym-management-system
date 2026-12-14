@@ -70,31 +70,39 @@
 </template>
 
 <script setup lang="ts">
-import { usePresensi } from '@/composables/usePresensi'
+import { presensiGym } from '@/api'
+import { useAction, useResource } from '@/composables/useResource'
 import { usePrint } from '@/composables/usePrint'
 import { jam, tanggal } from '@/lib/format'
-import api from '@/lib/axios'
 import type { PresensiGym as PresensiGymRow } from '@/api/types'
 
-const { bookings, loading, processingId, markPresent, run } = usePresensi<PresensiGymRow>(
-  'presensiGym?per_page=100',
+const { data: bookings, loading } = useResource(
+  async () => (await presensiGym.list({ per_page: 100 })).items,
+  [] as PresensiGymRow[],
 )
+const { busy: processingId, act } = useAction()
 const { printStruk } = usePrint()
 
-async function print(idPresensi: number) {
-  await printStruk('gym', idPresensi)
-}
-
-async function presensi(id: number) {
-  await markPresent(id, 'id_booking_gym', async () => {
-    const res = await api.put(`/presensiGym/${id}`)
-    const idPresensi = res.data.data.id_presensi_gym
-    await print(idPresensi)
-    return { id_presensi_gym: idPresensi }
-  })
+// FR-ATT-01: check in, then print the receipt
+function presensi(idBooking: number) {
+  act(
+    idBooking,
+    async () => {
+      const { message, data } = await presensiGym.mark(idBooking)
+      await printStruk('gym', data.id_presensi_gym)
+      return message
+    },
+    'Gagal mencatat presensi.',
+  )
 }
 
 function cetak(idBooking: number, idPresensi: number) {
-  run(idBooking, () => print(idPresensi), 'Gagal mencetak struk.')
+  act(
+    idBooking,
+    async () => {
+      await printStruk('gym', idPresensi)
+    },
+    'Gagal mencetak struk.',
+  )
 }
 </script>

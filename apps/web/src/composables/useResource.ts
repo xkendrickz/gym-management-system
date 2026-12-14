@@ -1,8 +1,6 @@
 import { onMounted, ref, type Ref } from 'vue'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
-import type { Envelope, PageMeta } from '@/api/types'
 
 /** Data a screen loads when it opens, with a reload for after changes. */
 export function useResource<T>(fetch: () => Promise<T>, initial: T) {
@@ -53,39 +51,4 @@ export function useAction() {
   }
 
   return { busy, act }
-}
-
-/** A paged list that grows with "Muat lagi" (the API's ?page and meta.last_page). */
-export function usePagedList<T>(endpoint: () => string) {
-  const toast = useToast()
-  const items = ref([]) as Ref<T[]>
-  const page = ref(0)
-  const lastPage = ref(1)
-  const loading = ref(false)
-
-  async function more() {
-    if (loading.value || page.value >= lastPage.value) return
-    loading.value = true
-    try {
-      const res = await api.get<Envelope<T[], PageMeta>>(endpoint(), {
-        params: { page: page.value + 1 },
-      })
-      items.value = [...items.value, ...res.data.data]
-      page.value = res.data.meta?.page ?? page.value + 1
-      lastPage.value = res.data.meta?.last_page ?? page.value
-    } catch (e) {
-      toast.error(apiError(e)?.message ?? 'Gagal memuat data.', { timeout: 3000 })
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function reset() {
-    items.value = []
-    page.value = 0
-    lastPage.value = 1
-    return more()
-  }
-
-  return { items, loading, more, reset, hasMore: () => page.value < lastPage.value }
 }

@@ -42,10 +42,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="filtered.length === 0">
+            <tr v-if="items.length === 0">
               <td colspan="4" class="empty-row">Tidak ada data instruktur.</td>
             </tr>
-            <tr v-for="item in filtered" :key="item.id_instruktur">
+            <tr v-for="item in items" :key="item.id_instruktur">
               <td class="font-weight-medium">{{ item.nama_instruktur }}</td>
               <td>{{ item.username ?? '—' }}</td>
               <td>{{ tanggal(item.tanggal_lahir) }}</td>
@@ -102,7 +102,7 @@
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"
-          @click="deleteItem('id_instruktur')"
+          @click="deleteItem()"
           >Hapus</v-btn
         >
       </v-card-actions>
@@ -113,20 +113,16 @@
 <script setup lang="ts">
 import type { Instruktur } from '@/api/types'
 import { tanggal } from '@/lib/format'
-import { useTable } from '@/composables/useTable'
+import { instruktur } from '@/api'
+import { useDelete, useList } from '@/composables/useList'
 import TablePager from '@/components/TablePager.vue'
 
+const { items, search, page, lastPage, total, loading, load } = useList((q) => instruktur.list(q))
 const {
-  search,
-  page,
-  lastPage,
-  total,
-  loading,
-  filtered,
-  deleteDialog,
-  deleteLoading,
-  toDelete,
-  confirmDelete,
-  deleteItem,
-} = useTable<Instruktur>('/instruktur')
+  dialog: deleteDialog,
+  busy: deleteLoading,
+  target: toDelete,
+  ask: confirmDelete,
+  confirm: deleteItem,
+} = useDelete((row: Instruktur) => instruktur.remove(row.id_instruktur), load)
 </script>

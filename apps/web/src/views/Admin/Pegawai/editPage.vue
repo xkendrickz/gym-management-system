@@ -86,10 +86,10 @@
 </template>
 
 <script setup lang="ts">
+import { pegawai } from '@/api'
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
-import type { Pegawai } from '@/api/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -109,12 +109,16 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   password: '',
 })
 
-fetchData<Pegawai>(`/pegawai/${id}`, (data) => ({
-  nama_pegawai: data.nama_pegawai,
-  tanggal_lahir: data.tanggal_lahir ?? '',
-  id_role: data.id_role,
-  username: data.username,
-}))
+fetchData(
+  () => pegawai.get(String(id)),
+  (data) => ({
+    nama_pegawai: data.nama_pegawai,
+    tanggal_lahir: data.tanggal_lahir ?? '',
+    id_role: data.id_role,
+    username: data.username,
+  }),
+)
 
-const update = () => submit('put', `/pegawai/${id}`, 'Berhasil Edit Akun!', 'admin.pegawai.index')
+const update = () =>
+  submit(() => pegawai.update(String(id), form), 'Berhasil Edit Akun!', 'admin.pegawai.index')
 </script>

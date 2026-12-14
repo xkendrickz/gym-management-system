@@ -63,14 +63,14 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import api from '@/lib/axios'
+import { izin, jadwalHarian } from '@/api'
 import { apiError } from '@/lib/apiError'
 import { useAuthStore } from '@/stores/auth'
-import { useResource } from '@/composables/useApp'
+import { useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { SESSION } from '@/lib/status'
 import { useToast } from 'vue-toastification'
-import type { Envelope, JadwalHarian } from '@/api/types'
+import type { JadwalHarian } from '@/api/types'
 
 // FR-SCH-04 the instructor's sessions; FR-LEV-01 leave for one of them, by H-1
 const idInstruktur = useAuthStore().user?.id
@@ -78,12 +78,7 @@ const today = hariIni()
 const toast = useToast()
 
 const { data: sessions, loading } = useResource<JadwalHarian[]>(
-  async () =>
-    (
-      await api.get<Envelope<JadwalHarian[]>>('/jadwalHarian', {
-        params: { id_instruktur: idInstruktur },
-      })
-    ).data.data,
+  async () => jadwalHarian.list({ id_instruktur: idInstruktur }),
   [],
 )
 
@@ -105,11 +100,11 @@ async function kirimIzin() {
   busy.value = 'izin'
   errors.value = {}
   try {
-    const res = await api.post<Envelope<unknown>>('/izin', {
+    const res = await izin.ajukan({
       id_jadwal_harian: selected.value.id_jadwal_harian,
       detail_izin: alasan.value,
     })
-    toast.success(res.data.message, { timeout: 2500 })
+    toast.success(res.message, { timeout: 2500 })
     dialog.value = false
   } catch (e) {
     const body = apiError(e)

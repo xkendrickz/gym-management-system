@@ -86,20 +86,13 @@
 
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
-import api from '@/lib/axios'
-import { useAction, useResource } from '@/composables/useApp'
+import { presensiInstruktur } from '@/api'
+import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
-import type { Envelope, SesiInstruktur } from '@/api/types'
+import type { SesiInstruktur } from '@/api/types'
 
 // FR-ATT-04: MO records when each of today's sessions started and ended
-const {
-  data: rows,
-  loading,
-  load,
-} = useResource<SesiInstruktur[]>(
-  async () => (await api.get<Envelope<SesiInstruktur[]>>('/presensiInstruktur')).data.data,
-  [],
-)
+const { data: rows, loading, load } = useResource<SesiInstruktur[]>(presensiInstruktur.list, [])
 const form = reactive<Record<number, { mulai: string; selesai: string }>>({})
 watch(rows, (list) => {
   for (const r of list) {
@@ -117,12 +110,12 @@ async function simpan(r: SesiInstruktur) {
   const ok = await act(
     r.id_jadwal_harian,
     async () => {
-      const res = await api.post<Envelope<unknown>>('/presensiInstruktur', {
+      const res = await presensiInstruktur.catat({
         id_jadwal_harian: r.id_jadwal_harian,
         mulai_kelas: f.mulai,
         selesai_kelas: f.selesai,
       })
-      return res.data.message
+      return res.message
     },
     'Gagal menyimpan presensi instruktur.',
   )

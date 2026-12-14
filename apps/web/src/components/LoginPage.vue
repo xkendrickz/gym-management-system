@@ -99,7 +99,7 @@ import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, type AuthUser, type Role } from '@/stores/auth'
 import axios from 'axios'
-import api from '@/lib/axios'
+import { auth as authApi } from '@/api'
 import { apiError } from '@/lib/apiError'
 import type { LoginResult } from '@/api/types'
 import { useToast } from 'vue-toastification'
@@ -127,11 +127,7 @@ async function login() {
 
   try {
     // One sign-in for every account (FR-AUT-01): the answer says which role
-    const response = await api.post<{ data: LoginResult }>('/login', {
-      username: pegawai.username,
-      password: pegawai.password,
-    })
-    const { token, role, user } = response.data.data
+    const { token, role, user } = (await authApi.login(pegawai.username, pegawai.password)).data
     if (!isRole(role)) {
       loginError.value = 'Akun ini tidak punya akses.'
       return

@@ -228,7 +228,7 @@ describe('app screens', () => {
         .find((b) => b.text() === 'Hadir')!
         .trigger('click')
       await flushPromises()
-      expect(api.put).toHaveBeenCalledWith('/presensiKelas/11')
+      expect(api.put).toHaveBeenCalledWith('/presensiKelas/11', {})
       expect(wrapper.text()).toContain('2/2 hadir')
     })
 

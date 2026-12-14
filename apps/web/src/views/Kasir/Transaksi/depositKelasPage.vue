@@ -58,7 +58,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { usePrint } from '@/composables/usePrint'
 import { useAuthStore } from '@/stores/auth'
-import api from '@/lib/axios'
+import { kelas, transaksi } from '@/api'
 import { apiError } from '@/lib/apiError'
 import MemberPicker from '@/components/MemberPicker.vue'
 
@@ -72,8 +72,7 @@ const errors = ref<Record<string, string[]>>({})
 
 onMounted(async () => {
   try {
-    const res = await api.get('/kelas', { params: { per_page: 100 } })
-    kelass.value = res.data.data
+    kelass.value = await kelas.all()
   } catch {
     toast.error('Gagal memuat data.', { timeout: 2000 })
   }
@@ -83,12 +82,12 @@ async function store() {
   loading.value = true
   errors.value = {}
   try {
-    const res = await api.post('/depositKelas', form)
+    const res = await transaksi.depositKelas(form)
     toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
     form.id_member = ''
     form.id_kelas = ''
     form.deposit = ''
-    printStruk('depositKelas', res.data.data.id_deposit_paket)
+    printStruk('depositKelas', res.data.id_deposit_paket)
   } catch (e) {
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors

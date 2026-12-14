@@ -39,7 +39,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/auth'
-import api from '@/lib/axios'
+import { auth as authApi } from '@/api'
 
 export interface AppTab {
   route: string
@@ -60,7 +60,7 @@ const title = computed(
 
 async function logout() {
   try {
-    await api.post('/logout')
+    await authApi.logout()
   } catch {
     // the token may already be gone
   }

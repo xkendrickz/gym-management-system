@@ -25,12 +25,12 @@
 </template>
 
 <script setup lang="ts">
-import { usePagedList } from '@/composables/useApp'
+import { me } from '@/api'
+import { useList } from '@/composables/useList'
 import { jam, tanggal } from '@/lib/format'
 import MoreButton from '@/components/MoreButton.vue'
-import type { HistoryInstruktur } from '@/api/types'
 
 // FR-ATT-06: sessions taught with times, and leave taken
-const history = usePagedList<HistoryInstruktur>(() => '/me/riwayat')
+const history = useList(me.riwayat, { append: true })
 history.more()
 </script>

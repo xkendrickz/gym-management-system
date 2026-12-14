@@ -41,10 +41,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="filtered.length === 0">
+            <tr v-if="items.length === 0">
               <td colspan="3" class="empty-row">Tidak ada data kelas.</td>
             </tr>
-            <tr v-for="item in filtered" :key="item.id_kelas">
+            <tr v-for="item in items" :key="item.id_kelas">
               <td class="font-weight-medium">{{ item.nama_kelas }}</td>
               <td>{{ formatRupiah(item.tarif) }}</td>
               <td>
@@ -100,7 +100,7 @@
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"
-          @click="deleteItem('id_kelas')"
+          @click="deleteItem()"
           >Hapus</v-btn
         >
       </v-card-actions>
@@ -110,22 +110,18 @@
 
 <script setup lang="ts">
 import type { Kelas } from '@/api/types'
-import { useTable } from '@/composables/useTable'
+import { kelas } from '@/api'
+import { useDelete, useList } from '@/composables/useList'
 import TablePager from '@/components/TablePager.vue'
 
+const { items, search, page, lastPage, total, loading, load } = useList((q) => kelas.list(q))
 const {
-  search,
-  page,
-  lastPage,
-  total,
-  loading,
-  filtered,
-  deleteDialog,
-  deleteLoading,
-  toDelete,
-  confirmDelete,
-  deleteItem,
-} = useTable<Kelas>('/kelas')
+  dialog: deleteDialog,
+  busy: deleteLoading,
+  target: toDelete,
+  ask: confirmDelete,
+  confirm: deleteItem,
+} = useDelete((row: Kelas) => kelas.remove(row.id_kelas), load)
 
 function formatRupiah(value: number) {
   return new Intl.NumberFormat('id-ID', {

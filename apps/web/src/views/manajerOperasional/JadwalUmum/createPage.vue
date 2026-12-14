@@ -75,12 +75,12 @@
 </template>
 
 <script setup lang="ts">
+import { instruktur, jadwalUmum, kelas } from '@/api'
 import type { Instruktur, Kelas } from '@/api/types'
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { useForm } from '@/composables/useForm'
-import api from '@/lib/axios'
 import { HARI } from '@/lib/hari'
 
 const router = useRouter()
@@ -97,16 +97,14 @@ const { form, errors, loading, submit } = useForm({
 
 onMounted(async () => {
   try {
-    const [r1, r2] = await Promise.all([
-      api.get('/kelas', { params: { per_page: 100 } }),
-      api.get('/instruktur', { params: { per_page: 100 } }),
-    ])
-    kelass.value = r1.data.data
-    instrukturs.value = r2.data.data
+    const [r1, r2] = await Promise.all([kelas.all(), instruktur.all()])
+    kelass.value = r1
+    instrukturs.value = r2
   } catch {
     toast.error('Gagal memuat data.', { timeout: 2000 })
   }
 })
 
-const store = () => submit('post', '/jadwalUmum', 'Berhasil Tambah Jadwal!', 'mo.jadwalUmum.index')
+const store = () =>
+  submit(() => jadwalUmum.create(form), 'Berhasil Tambah Jadwal!', 'mo.jadwalUmum.index')
 </script>

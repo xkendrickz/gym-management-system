@@ -1,18 +1,7 @@
 // What the print pages show: receipts and the member card for the kasir,
 // monthly and yearly reports for the MO. Each loader fetches one record or
 // report and returns plain text; Vue escapes it when the page renders.
-import api from '@/lib/axios'
-import type {
-  Aktivasi,
-  Data,
-  DepositKelas,
-  DepositReguler,
-  Envelope,
-  Member,
-  Meta,
-  PresensiGym,
-  StrukKelas,
-} from '@/api/types'
+import { laporan, member as memberApi, presensiGym, presensiKelas, transaksi } from '@/api'
 import { rupiah, tanggal } from '@/lib/format'
 
 export const GYM_NAME = 'Gym Management System'
@@ -27,10 +16,6 @@ export interface Receipt {
   rows: [label: string, value: string][]
 }
 
-async function get<T>(url: string): Promise<T> {
-  return (await api.get<Envelope<T>>(url)).data.data
-}
-
 const text = (value: unknown) =>
   value === null || value === undefined || value === '' ? '—' : String(value)
 const member = (d: { member_id?: string | null; nama_member?: string | null }) =>
@@ -40,7 +25,7 @@ const kasir = (d: { id_pegawai?: number | null; nama_pegawai?: string | null }) 
 
 export const RECEIPTS = {
   gym: async (id: string): Promise<Receipt> => {
-    const d = await get<PresensiGym>(`/presensiGym/${id}`)
+    const d = await presensiGym.get(id)
     return {
       title: 'Struk Presensi Gym',
       badge: 'STRUK PRESENSI GYM',
@@ -54,7 +39,7 @@ export const RECEIPTS = {
   },
   // FR-ATT-03: the values stored when attendance was marked
   kelas: async (id: string): Promise<Receipt> => {
-    const d = await get<StrukKelas>(`/presensiKelas/${id}/struk`)
+    const d = await presensiKelas.struk(id)
     const reguler = String(d.jenis).toLowerCase() === 'reguler'
     return {
       title: 'Struk Presensi Kelas',
@@ -78,7 +63,7 @@ export const RECEIPTS = {
     }
   },
   aktivasi: async (id: string): Promise<Receipt> => {
-    const d = await get<Aktivasi>(`/aktivasi/${id}`)
+    const d = await transaksi.getAktivasi(id)
     return {
       title: 'Struk Aktivasi',
       badge: 'STRUK AKTIVASI',
@@ -93,7 +78,7 @@ export const RECEIPTS = {
     }
   },
   depositKelas: async (id: string): Promise<Receipt> => {
-    const d = await get<DepositKelas>(`/depositKelas/${id}`)
+    const d = await transaksi.getDepositKelas(id)
     return {
       title: 'Struk Deposit Kelas',
       badge: 'STRUK DEPOSIT KELAS',
@@ -110,7 +95,7 @@ export const RECEIPTS = {
     }
   },
   depositReguler: async (id: string): Promise<Receipt> => {
-    const d = await get<DepositReguler>(`/depositReguler/${id}`)
+    const d = await transaksi.getDepositReguler(id)
     return {
       title: 'Struk Deposit Reguler',
       badge: 'STRUK DEPOSIT REGULER',
@@ -128,7 +113,7 @@ export const RECEIPTS = {
   },
   // FR-MEM-03: the member card
   kartu: async (id: string): Promise<Receipt> => {
-    const d = await get<Member>(`/member/${id}`)
+    const d = await memberApi.get(id)
     return {
       title: 'Member Card',
       badge: 'MEMBER CARD',
@@ -160,28 +145,9 @@ export interface ReportPeriod {
   tahun: string
 }
 
-async function report<Op extends Parameters<typeof reportUrl>[0]>(
-  op: Op,
-  url: string,
-): Promise<{ data: Data<Op>; meta: Meta<Op> }> {
-  const res = await api.get<{ data: Data<Op>; meta: Meta<Op> }>(url)
-  return res.data
-}
-
-function reportUrl(
-  op:
-    | 'laporanAktivitasGym'
-    | 'laporanAktivitasKelas'
-    | 'laporanKinerjaInstruktur'
-    | 'laporanPendapatan',
-  { bulan, tahun }: ReportPeriod,
-): string {
-  return op === 'laporanPendapatan' ? `/${op}/${tahun}` : `/${op}/${bulan}/${tahun}`
-}
-
 export const REPORTS = {
   gym: async (p: ReportPeriod): Promise<Report> => {
-    const { data, meta } = await report('laporanAktivitasGym', reportUrl('laporanAktivitasGym', p))
+    const { data, meta } = await laporan.aktivitasGym(p.bulan ?? '', p.tahun)
     return {
       title: `LAPORAN AKTIVITAS GYM — ${meta.bulan} ${meta.tahun}`,
       subtitle: `Tanggal cetak: ${meta.tanggal}`,
@@ -191,10 +157,7 @@ export const REPORTS = {
     }
   },
   kelas: async (p: ReportPeriod): Promise<Report> => {
-    const { data, meta } = await report(
-      'laporanAktivitasKelas',
-      reportUrl('laporanAktivitasKelas', p),
-    )
+    const { data, meta } = await laporan.aktivitasKelas(p.bulan ?? '', p.tahun)
     return {
       title: `LAPORAN AKTIVITAS KELAS — ${meta.bulan} ${meta.tahun}`,
       subtitle: `Tanggal cetak: ${meta.tanggal}`,
@@ -208,10 +171,7 @@ export const REPORTS = {
     }
   },
   kinerja: async (p: ReportPeriod): Promise<Report> => {
-    const { data, meta } = await report(
-      'laporanKinerjaInstruktur',
-      reportUrl('laporanKinerjaInstruktur', p),
-    )
+    const { data, meta } = await laporan.kinerjaInstruktur(p.bulan ?? '', p.tahun)
     return {
       title: `LAPORAN KINERJA INSTRUKTUR — ${meta.bulan} ${meta.tahun}`,
       subtitle: `Tanggal cetak: ${meta.tanggal}`,
@@ -225,7 +185,7 @@ export const REPORTS = {
     }
   },
   pendapatan: async (p: ReportPeriod): Promise<Report> => {
-    const { data, meta } = await report('laporanPendapatan', reportUrl('laporanPendapatan', p))
+    const { data, meta } = await laporan.pendapatan(p.tahun)
     return {
       title: `LAPORAN PENDAPATAN — ${meta.tahun}`,
       subtitle: `Tanggal cetak: ${meta.tanggal}`,

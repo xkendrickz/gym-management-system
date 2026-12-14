@@ -109,7 +109,7 @@ import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'vue-toastification'
-import api from '@/lib/axios'
+import { auth as authApi } from '@/api'
 
 interface NavItem {
   name: string
@@ -155,7 +155,7 @@ const currentPageTitle = computed(() => {
 
 async function logout() {
   try {
-    await api.post('/logout')
+    await authApi.logout()
   } catch {
     // proceed even if token already invalid
   }
