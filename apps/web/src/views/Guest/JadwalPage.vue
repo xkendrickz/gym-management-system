@@ -40,7 +40,7 @@ import type { Envelope, JadwalPublik } from '@/api/types'
 
 // The weekly schedule for guests, no login needed
 const { data: jadwal, loading } = useResource<JadwalPublik[]>(
-	async () => (await api.get<Envelope<JadwalPublik[]>>('/jadwalPublik')).data.data,
+	async () => (await api.get<Envelope<JadwalPublik[]>>('/jadwalUmum/publik')).data.data,
 	[],
 )
 

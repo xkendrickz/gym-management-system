@@ -45,16 +45,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import api from '@/lib/axios'
-import { useAuthStore } from '@/stores/auth'
 import { useResource } from '@/composables/useApp'
 import { rupiah, tanggal } from '@/lib/format'
 import InfoRow from '@/components/InfoRow.vue'
 import type { Envelope, ProfileMember } from '@/api/types'
 
 // FR-MEM-05: the member's own profile, deposits and packages
-const idMember = useAuthStore().user?.id
 const { data: profile, loading } = useResource<ProfileMember | null>(
-	async () => (await api.get<Envelope<ProfileMember>>(`/profileMember/${idMember}`)).data.data,
+	async () => (await api.get<Envelope<ProfileMember>>('/me/member')).data.data,
 	null,
 )
 const initials = computed(() =>

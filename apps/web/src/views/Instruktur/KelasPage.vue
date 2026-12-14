@@ -29,19 +29,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import api from '@/lib/axios'
-import { useAuthStore } from '@/stores/auth'
 import { useAction, useResource } from '@/composables/useApp'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { CLASS_BOOKING } from '@/lib/status'
 import type { Envelope, PesertaKelas } from '@/api/types'
 
 // FR-ATT-02: today's participants of the sessions this instructor teaches
-const idInstruktur = useAuthStore().user?.id
 const today = hariIni()
 const { busy, act } = useAction()
 
 const { data: peserta, loading } = useResource<PesertaKelas[]>(
-	async () => (await api.get<Envelope<PesertaKelas[]>>(`/presensiKelas/${idInstruktur}`)).data.data,
+	async () => (await api.get<Envelope<PesertaKelas[]>>('/me/peserta')).data.data,
 	[],
 )
 

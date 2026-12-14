@@ -87,15 +87,22 @@ class SpecAuditTest extends TestCase
     }
 
     #[Group('NFR-SEC-03')]
-    public function test_member_cannot_read_another_members_history()
+    public function test_member_reads_only_their_own_records()
     {
         $me = $this->member();
         $other = $this->member();
         Sanctum::actingAs($me);
 
-        $this->getJson("/api/historyMemberPresensi/{$me->id_member}")->assertStatus(200);
-        $this->getJson("/api/historyMemberPresensi/{$other->id_member}")->assertStatus(403);
-        $this->getJson("/api/profileMember/{$other->id_member}")->assertStatus(403);
+        // The account comes from the token; there is no route that takes a member id
+        $this->getJson('/api/me/member')->assertOk()->assertJsonPath('data.nama_member', $me->nama_member);
+        $this->getJson('/api/me/presensi')->assertOk();
+        $this->getJson("/api/historyMemberPresensi/{$other->id_member}")->assertNotFound();
+        $this->getJson("/api/profileMember/{$other->id_member}")->assertNotFound();
+        $this->getJson("/api/bookingKelas/{$other->id_member}")->assertStatus(405);
+
+        // Staff and instructors are refused
+        Sanctum::actingAs(Instruktur::factory()->create());
+        $this->getJson('/api/me/member')->assertForbidden();
     }
 
     #[Group('FR-ADM-01')]
@@ -178,7 +185,7 @@ class SpecAuditTest extends TestCase
             'id_booking_kelas' => $bk, 'no_struk' => '26.12.1', 'tanggal' => now(),
         ], 'id_presensi_kelas');
 
-        $this->getJson("/api/cetakStruk/{$pk}")->assertOk()
+        $this->getJson("/api/presensiKelas/{$pk}/struk")->assertOk()
             ->assertJsonPath('data.tanggal', now()->format('d/m/Y H:i'));
     }
 
@@ -286,7 +293,7 @@ class SpecAuditTest extends TestCase
 
         // Booking the same session twice is refused
         $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $harian])->assertStatus(409);
-        $this->getJson("/api/bookingKelas/{$member->id_member}")->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/me/bookingKelas')->assertOk()->assertJsonCount(1, 'data');
 
         $this->deleteJson("/api/bookingKelas/{$id}")->assertOk();
         $this->assertEquals(100000, (float) $member->fresh()->sisa_deposit_reguler);
@@ -337,8 +344,8 @@ class SpecAuditTest extends TestCase
             'slot_waktu' => '07:00', 'status' => 1,
         ]);
 
-        $this->getJson("/api/historyMemberPresensi/{$member->id_member}")->assertOk()->assertJsonCount(2, 'data');
-        $this->getJson("/api/historyMemberTransaksi/{$member->id_member}")->assertOk();
+        $this->getJson('/api/me/presensi')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/me/transaksi')->assertOk();
     }
 
     #[Group('FR-ATT-06')]
@@ -348,7 +355,7 @@ class SpecAuditTest extends TestCase
         [$harian, , $instruktur] = $this->jadwal();
         Sanctum::actingAs($instruktur);
 
-        $this->getJson("/api/historyInstruktur/{$instruktur->id_instruktur}")->assertOk();
+        $this->getJson('/api/me/riwayat')->assertOk();
         $this->getJson("/api/jadwalHarian?id_instruktur={$instruktur->id_instruktur}")->assertOk()
             ->assertJsonPath('data.0.id_jadwal_harian', $harian);
     }

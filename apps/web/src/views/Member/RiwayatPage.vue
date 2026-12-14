@@ -42,21 +42,19 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useAuthStore } from '@/stores/auth'
 import { usePagedList } from '@/composables/useApp'
 import { rupiah, tanggal } from '@/lib/format'
 import MoreButton from '@/components/MoreButton.vue'
 import type { HistoryPresensi, HistoryTransaksi } from '@/api/types'
 
 // FR-ATT-05 attendance, FR-DEP-03 transactions
-const idMember = useAuthStore().user?.id
 const tabs = [
 	{ value: 'presensi', label: 'Presensi' },
 	{ value: 'transaksi', label: 'Transaksi' },
 ] as const
 const tab = ref<(typeof tabs)[number]['value']>('presensi')
-const presensi = usePagedList<HistoryPresensi>(() => `/historyMemberPresensi/${idMember}`)
-const transaksi = usePagedList<HistoryTransaksi>(() => `/historyMemberTransaksi/${idMember}`)
+const presensi = usePagedList<HistoryPresensi>(() => '/me/presensi')
+const transaksi = usePagedList<HistoryTransaksi>(() => '/me/transaksi')
 
 presensi.more()
 watch(tab, (t) => {

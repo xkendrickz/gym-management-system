@@ -52,11 +52,9 @@ class MemberController extends Controller
     /**
      * A member's own profile with balance, masa aktif and usable packages.
      */
-    public function profileMember(Request $request, $id, DepositService $deposits)
+    public function profileMember(Request $request, DepositService $deposits)
     {
-        $this->abortUnlessSelf($request, $id);
-
-        $member = Member::findOrFail((int) $id);
+        $member = Member::findOrFail($this->memberId($request));
         $pakets = $deposits->usablePakets($member->id_member);
 
         return $this->ok([

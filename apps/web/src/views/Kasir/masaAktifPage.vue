@@ -121,7 +121,7 @@ onMounted(load)
 async function expireNow() {
 	running.value = true
 	try {
-		const res = await api.post('/resetMember')
+		const res = await api.post('/member/expire')
 		toast.success(res.data.message, { timeout: 2000 })
 		await load()
 	} catch (e) {

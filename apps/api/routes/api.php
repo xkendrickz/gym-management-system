@@ -30,7 +30,7 @@ Route::name('api.')->group(function () {
     // ── Public ──
     Route::post('login', [AuthController::class, 'login'])->name('login');
     // Weekly schedule and prices for the app's guest screen (no personal data)
-    Route::get('jadwalPublik', [JadwalUmumController::class, 'publik'])->middleware('throttle:60,1')->name('jadwalPublik');
+    Route::get('jadwalUmum/publik', [JadwalUmumController::class, 'publik'])->middleware('throttle:60,1')->name('jadwalUmum.publik');
 
     Route::middleware('auth:sanctum')->group(function () {
 
@@ -88,33 +88,34 @@ Route::name('api.')->group(function () {
             Route::get('presensiGym/{id}', [PresensiGymController::class, 'show'])->name('presensiGym.show');
             Route::put('presensiGym/{id}', [PresensiGymController::class, 'update'])->name('presensiGym.update');
             Route::get('presensiKelas', [PresensiKelasController::class, 'index'])->name('presensiKelas.index');
-            Route::get('cetakStruk/{id}', [PresensiKelasController::class, 'cetakStruk'])->name('cetakStruk');
+            Route::get('presensiKelas/{id}/struk', [PresensiKelasController::class, 'struk'])->name('presensiKelas.struk');
 
             Route::get('expiring', [ExpiryController::class, 'expiring'])->name('expiring');
-            Route::post('resetMember', [ExpiryController::class, 'expireNow'])->name('resetMember');
+            Route::post('member/expire', [ExpiryController::class, 'expireNow'])->name('member.expire');
         });
 
         // ── Instruktur ──
+        // me/... routes read the account from the token, never from the URL
         Route::middleware('role:instruktur')->group(function () {
-            Route::get('presensiKelas/{id}', [PresensiKelasController::class, 'show'])->name('presensiKelas.show');
+            Route::get('me/instruktur', [InstrukturController::class, 'profileInstruktur'])->name('me.instruktur');
+            Route::get('me/peserta', [PresensiKelasController::class, 'peserta'])->name('me.peserta');
+            Route::get('me/riwayat', [HistoryController::class, 'historyInstruktur'])->name('me.riwayat');
             Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])->name('presensiKelas.update');
             Route::post('izin', [IzinController::class, 'store'])->name('izin.store');
-            Route::get('historyInstruktur/{id}', [HistoryController::class, 'historyInstruktur'])->name('historyInstruktur');
-            Route::get('profileInstruktur/{id}', [InstrukturController::class, 'profileInstruktur'])->name('profileInstruktur');
         });
 
         // ── Member ──
         Route::middleware('role:member')->group(function () {
+            Route::get('me/member', [MemberController::class, 'profileMember'])->name('me.member');
+            Route::get('me/bookingGym', [BookingGymController::class, 'mine'])->name('me.bookingGym');
+            Route::get('me/bookingKelas', [BookingKelasController::class, 'mine'])->name('me.bookingKelas');
+            Route::get('me/presensi', [HistoryController::class, 'historyMemberPresensi'])->name('me.presensi');
+            Route::get('me/transaksi', [HistoryController::class, 'historyMemberTransaksi'])->name('me.transaksi');
+            Route::get('bookingGym/slots', [BookingGymController::class, 'slots'])->name('bookingGym.slots');
             Route::post('bookingGym', [BookingGymController::class, 'store'])->name('bookingGym.store');
-            Route::get('slotGym', [BookingGymController::class, 'slots'])->name('slotGym');
-            Route::get('bookingGym/{id}', [BookingGymController::class, 'show'])->name('bookingGym.show');
             Route::delete('bookingGym/{id}', [BookingGymController::class, 'destroy'])->name('bookingGym.destroy');
             Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
-            Route::get('bookingKelas/{id_member}', [BookingKelasController::class, 'show'])->name('bookingKelas.show');
             Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');
-            Route::get('historyMemberPresensi/{id}', [HistoryController::class, 'historyMemberPresensi'])->name('historyMemberPresensi');
-            Route::get('historyMemberTransaksi/{id}', [HistoryController::class, 'historyMemberTransaksi'])->name('historyMemberTransaksi');
-            Route::get('profileMember/{id}', [MemberController::class, 'profileMember'])->name('profileMember');
         });
     });
 });

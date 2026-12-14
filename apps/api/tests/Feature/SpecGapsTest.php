@@ -108,12 +108,12 @@ class SpecGapsTest extends TestCase
         Sanctum::actingAs($member);
         $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-15', 'slot_waktu' => '07:00'])->assertStatus(201);
 
-        $slots = $this->getJson('/api/slotGym?tanggal=2026-12-15')->assertOk()->json('data');
+        $slots = $this->getJson('/api/bookingGym/slots?tanggal=2026-12-15')->assertOk()->json('data');
         $this->assertCount(count(config('gym.gym.slots')), $slots);
         $this->assertSame(['slot_waktu' => '07:00:00', 'terisi' => 1, 'kapasitas' => 10, 'tersedia' => true], $slots[0]);
 
         // Today's 09:00 slot has started at 10:00
-        $today = collect($this->getJson('/api/slotGym')->json('data'))->keyBy('slot_waktu');
+        $today = collect($this->getJson('/api/bookingGym/slots')->json('data'))->keyBy('slot_waktu');
         $this->assertFalse($today['09:00:00']['tersedia']);
         $this->assertTrue($today['11:00:00']['tersedia']);
     }
@@ -130,7 +130,7 @@ class SpecGapsTest extends TestCase
         $id = $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-16', 'slot_waktu' => '15:00'])
             ->assertStatus(201)->json('data.id_booking_gym');
 
-        $list = $this->getJson("/api/bookingGym/{$member->id_member}")->assertOk()->json('data');
+        $list = $this->getJson('/api/me/bookingGym')->assertOk()->json('data');
         $this->assertSame([$id], array_column($list, 'id_booking_gym'));
 
         Sanctum::actingAs($other);
@@ -189,7 +189,7 @@ class SpecGapsTest extends TestCase
 
     public function test_q_7_guests_see_the_weekly_schedule_and_prices_without_logging_in()
     {
-        $this->getJson('/api/jadwalPublik')
+        $this->getJson('/api/jadwalUmum/publik')
             ->assertOk()
             ->assertExactJson(['message' => 'Jadwal Umum', 'data' => [[
                 'hari' => 'wednesday', 'jam' => '09:00:00', 'nama_kelas' => 'Yoga',
@@ -207,7 +207,7 @@ class SpecGapsTest extends TestCase
         $this->postJson('/api/depositReguler', ['id_member' => $member->id_member, 'deposit' => 100000])->assertStatus(201);
 
         Sanctum::actingAs($member);
-        $rows = $this->getJson("/api/historyMemberTransaksi/{$member->id_member}")->assertOk()->json('data');
+        $rows = $this->getJson('/api/me/transaksi')->assertOk()->json('data');
 
         $this->assertCount(2, $rows);
         $this->assertSame('Rp 100.000', $rows[0]['harga']);

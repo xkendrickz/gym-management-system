@@ -77,6 +77,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/bookingGym": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's upcoming gym bookings (FR-BKG-02) */
+        get: operations["me.bookingGym"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookingGym/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The gym slots of a date with the places taken, for the booking screen */
+        get: operations["bookingGym.slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bookingGym": {
         parameters: {
             query?: never;
@@ -86,41 +120,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** The signed-in member books a gym slot for themselves */
         post: operations["bookingGym.store"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/slotGym": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The gym slots of a date with the places taken, for the booking screen */
-        get: operations["slotGym"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookingGym/{id_member}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A member's upcoming gym bookings (FR-BKG-02) */
-        get: operations["bookingGym.show"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -144,23 +145,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/bookingKelas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["bookingKelas.store"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/bookingKelas/{id_member}": {
+    "/me/bookingKelas": {
         parameters: {
             query?: never;
             header?: never;
@@ -171,9 +156,26 @@ export interface paths {
          * A member's bookings that haven't happened yet. Refunded Libur bookings
          *     stay listed so the member sees the class is off (Q-8)
          */
-        get: operations["bookingKelas.show"];
+        get: operations["me.bookingKelas"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bookingKelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The signed-in member books a class session for themselves */
+        post: operations["bookingKelas.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -286,7 +288,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/resetMember": {
+    "/member/expire": {
         parameters: {
             query?: never;
             header?: never;
@@ -299,21 +301,21 @@ export interface paths {
          * Run the nightly expiry now (FR-EXP-01), for when the scheduler is not
          *     running yet
          */
-        post: operations["resetMember"];
+        post: operations["member.expire"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/historyInstruktur/{id}": {
+    "/me/riwayat": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["historyInstruktur"];
+        get: operations["me.riwayat"];
         put?: never;
         post?: never;
         delete?: never;
@@ -322,14 +324,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/historyMemberPresensi/{id}": {
+    "/me/presensi": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["historyMemberPresensi"];
+        get: operations["me.presensi"];
         put?: never;
         post?: never;
         delete?: never;
@@ -338,14 +340,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/historyMemberTransaksi/{id}": {
+    "/me/transaksi": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["historyMemberTransaksi"];
+        get: operations["me.transaksi"];
         put?: never;
         post?: never;
         delete?: never;
@@ -386,14 +388,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/profileInstruktur/{id}": {
+    "/me/instruktur": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["profileInstruktur"];
+        get: operations["me.instruktur"];
         put?: never;
         post?: never;
         delete?: never;
@@ -508,7 +510,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/jadwalPublik": {
+    "/jadwalUmum/publik": {
         parameters: {
             query?: never;
             header?: never;
@@ -519,7 +521,7 @@ export interface paths {
          * The weekly schedule and class prices for guests of the app, without
          *     logging in (Q-7). Only public facts: no ids of people, no bookings
          */
-        get: operations["jadwalPublik"];
+        get: operations["jadwalUmum.publik"];
         put?: never;
         post?: never;
         delete?: never;
@@ -750,7 +752,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/profileMember/{id}": {
+    "/me/member": {
         parameters: {
             query?: never;
             header?: never;
@@ -758,7 +760,7 @@ export interface paths {
             cookie?: never;
         };
         /** A member's own profile with balance, masa aktif and usable packages */
-        get: operations["profileMember"];
+        get: operations["me.member"];
         put?: never;
         post?: never;
         delete?: never;
@@ -899,7 +901,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cetakStruk/{id}": {
+    "/presensiKelas/{id}/struk": {
         parameters: {
             query?: never;
             header?: never;
@@ -910,7 +912,7 @@ export interface paths {
          * A class attendance receipt, printed from the values stored when
          *     attendance was marked
          */
-        get: operations["cetakStruk"];
+        get: operations["presensiKelas.struk"];
         put?: never;
         post?: never;
         delete?: never;
@@ -919,7 +921,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/presensiKelas/{id_instruktur}": {
+    "/me/peserta": {
         parameters: {
             query?: never;
             header?: never;
@@ -927,7 +929,7 @@ export interface paths {
             cookie?: never;
         };
         /** Today's participants of the sessions an instructor teaches */
-        get: operations["presensiKelas.show"];
+        get: operations["me.peserta"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1498,42 +1500,32 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    "bookingGym.store": {
+    "me.bookingGym": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    id_member: number;
-                    /** Format: date */
-                    tanggal: string;
-                    slot_waktu: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "Booking gym berhasil.";
-                        data: components["schemas"]["BookingGymResource"];
+                        /** @enum {string} */
+                        message: "Belum ada booking gym." | "Booking gym";
+                        data: components["schemas"]["BookingGymResource"][];
                         meta: null;
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            422: components["responses"]["ValidationException"];
         };
     };
-    slotGym: {
+    "bookingGym.slots": {
         parameters: {
             query?: {
                 tanggal?: string | null;
@@ -1566,31 +1558,38 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "bookingGym.show": {
+    "bookingGym.store": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id_member: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    tanggal: string;
+                    slot_waktu: string;
+                };
+            };
+        };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        message: "Belum ada booking gym." | "Booking gym";
-                        data: components["schemas"]["BookingGymResource"][];
+                        /** @constant */
+                        message: "Booking gym berhasil.";
+                        data: components["schemas"]["BookingGymResource"];
                         meta: null;
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "bookingGym.destroy": {
@@ -1618,6 +1617,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke data ini.";
+                    };
+                };
+            };
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1631,6 +1641,31 @@ export interface operations {
             };
         };
     };
+    "me.bookingKelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "OK";
+                        data: components["schemas"]["BookingKelasResource"][];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "bookingKelas.store": {
         parameters: {
             query?: never;
@@ -1641,7 +1676,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    id_member: number;
                     id_jadwal_harian: number;
                 };
             };
@@ -1662,33 +1696,6 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
-        };
-    };
-    "bookingKelas.show": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id_member: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "OK";
-                        data: components["schemas"]["BookingKelasResource"][];
-                        meta: null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
         };
     };
     "bookingKelas.destroy": {
@@ -1906,7 +1913,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    resetMember: {
+    "member.expire": {
         parameters: {
             query?: never;
             header?: never;
@@ -1932,13 +1939,11 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    historyInstruktur: {
+    "me.riwayat": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -1972,13 +1977,11 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    historyMemberPresensi: {
+    "me.presensi": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2013,13 +2016,11 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    historyMemberTransaksi: {
+    "me.transaksi": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2219,13 +2220,11 @@ export interface operations {
             };
         };
     };
-    profileInstruktur: {
+    "me.instruktur": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -2501,7 +2500,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    jadwalPublik: {
+    "jadwalUmum.publik": {
         parameters: {
             query?: never;
             header?: never;
@@ -3263,13 +3262,11 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
-    profileMember: {
+    "me.member": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3701,7 +3698,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    cetakStruk: {
+    "presensiKelas.struk": {
         parameters: {
             query?: never;
             header?: never;
@@ -3739,13 +3736,11 @@ export interface operations {
             };
         };
     };
-    "presensiKelas.show": {
+    "me.peserta": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id_instruktur: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

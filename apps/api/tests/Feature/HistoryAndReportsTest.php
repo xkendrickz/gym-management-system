@@ -202,8 +202,8 @@ class HistoryAndReportsTest extends TestCase
             ->assertJsonPath('meta.bulan', 'Desember');
 
         Sanctum::actingAs($instruktur);
-        $this->getJson("/api/profileInstruktur/{$instruktur->id_instruktur}")->assertJsonPath('data.waktu_terlambat', 5);
-        $this->getJson("/api/historyInstruktur/{$instruktur->id_instruktur}")->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/me/instruktur')->assertJsonPath('data.waktu_terlambat', 5);
+        $this->getJson('/api/me/riwayat')->assertOk()->assertJsonCount(3, 'data');
     }
 
     #[Group('FR-ATT-04')]
@@ -251,7 +251,7 @@ class HistoryAndReportsTest extends TestCase
 
         Sanctum::actingAs($this->pegawai(3));
         $id = DB::table('presensi_kelas')->value('id_presensi_kelas');
-        $struk = $this->getJson("/api/cetakStruk/{$id}")->assertOk()->json('data');
+        $struk = $this->getJson("/api/presensiKelas/{$id}/struk")->assertOk()->json('data');
         $this->assertEquals(30000, (float) $struk['sisa_deposit_reguler']);
         $this->assertEquals(50000, (float) $struk['tarif']);
     }

@@ -155,7 +155,7 @@ class QaRegressionTest extends TestCase
         $this->postJson('/api/depositReguler', ['id_member' => $member->id_member, 'deposit' => 100000])->assertStatus(201);
 
         Sanctum::actingAs($member);
-        $this->getJson("/api/historyMemberTransaksi/{$member->id_member}")
+        $this->getJson('/api/me/transaksi')
             ->assertOk()->assertJsonCount(2, 'data');
     }
 
@@ -203,10 +203,10 @@ class QaRegressionTest extends TestCase
         $izin($this->ani->id_instruktur, $rejected, 2);
 
         Sanctum::actingAs($budi);
-        $this->getJson("/api/historyInstruktur/{$budi->id_instruktur}")->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/me/riwayat')->assertOk()->assertJsonCount(0, 'data');
 
         Sanctum::actingAs($this->ani);
-        $this->getJson("/api/historyInstruktur/{$this->ani->id_instruktur}")->assertOk()
+        $this->getJson('/api/me/riwayat')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.izin', 'izin 1');
     }
 
@@ -220,7 +220,7 @@ class QaRegressionTest extends TestCase
         ]);
 
         Sanctum::actingAs($member);
-        $this->getJson("/api/bookingGym/{$member->id_member}")->assertOk()
+        $this->getJson('/api/me/bookingGym')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.tanggal', '2026-12-14');
     }
 

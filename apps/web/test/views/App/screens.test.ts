@@ -66,11 +66,11 @@ describe('app screens', () => {
   describe('member', () => {
     beforeEach(() => useAuthStore().login({ id: 7, name: 'Budi', email: '' }, 't', 'member'))
 
-    it('FR-BKG-03 books a session for the signed-in member, and hides Booking where already booked or Libur', async () => {
+    it('FR-BKG-03 books a session, and hides Booking where already booked or Libur', async () => {
       answers({
-        '/profileMember/7': profile,
+        '/me/member': profile,
         '/jadwalHarian': [session(1, besok), session(2, besok), session(3, lusa, 1)],
-        '/bookingKelas/7': [
+        '/me/bookingKelas': [
           { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'reguler', harga: 150000, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
         ],
       })
@@ -86,15 +86,15 @@ describe('app screens', () => {
 
       await bookButtons[0]!.trigger('click')
       await flushPromises()
-      expect(api.post).toHaveBeenCalledWith('/bookingKelas', { id_member: 7, id_jadwal_harian: 1 })
+      expect(api.post).toHaveBeenCalledWith('/bookingKelas', { id_jadwal_harian: 1 })
       expect(toast.success).toHaveBeenCalledWith('Booking kelas berhasil.', expect.anything())
     })
 
     it('FR-BKG-04 cancels a class booking and shows the API refusal when it is too late', async () => {
       answers({
-        '/profileMember/7': profile,
+        '/me/member': profile,
         '/jadwalHarian': [],
-        '/bookingKelas/7': [
+        '/me/bookingKelas': [
           { id_booking_kelas: 9, no_booking: 'BK9', jenis: 'paket', harga: 0, status: 0, id_jadwal_harian: 2, hari: besok, jam: '08:00:00', nama_kelas: 'Kelas 2', nama_instruktur: 'Sari' },
         ],
       })
@@ -116,7 +116,7 @@ describe('app screens', () => {
         { slot_waktu: '07:00:00', terisi: 10, kapasitas: 10, tersedia: false },
         { slot_waktu: '09:00:00', terisi: 2, kapasitas: 10, tersedia: true },
       ]
-      answers({ '/slotGym': slots, '/bookingGym/7': [] })
+      answers({ '/bookingGym/slots': slots, '/me/bookingGym': [] })
       vi.mocked(api.post).mockResolvedValue({ data: { message: 'Booking gym berhasil.', data: {} } })
 
       const wrapper = mount(MemberGym)
@@ -129,13 +129,13 @@ describe('app screens', () => {
 
       await slotButtons[1]!.trigger('click')
       await flushPromises()
-      expect(api.post).toHaveBeenCalledWith('/bookingGym', { id_member: 7, tanggal: hariIni(), slot_waktu: '09:00:00' })
+      expect(api.post).toHaveBeenCalledWith('/bookingGym', { tanggal: hariIni(), slot_waktu: '09:00:00' })
     })
 
     it('FR-BKG-02 allows one gym booking a day', async () => {
       answers({
-        '/slotGym': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
-        '/bookingGym/7': [{ id_booking_gym: 4, id_member: 7, tanggal: hariIni(), slot_waktu: '07:00:00', status: 0 }],
+        '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
+        '/me/bookingGym': [{ id_booking_gym: 4, id_member: 7, tanggal: hariIni(), slot_waktu: '07:00:00', status: 0 }],
       })
       const wrapper = mount(MemberGym)
       await flushPromises()
@@ -149,7 +149,7 @@ describe('app screens', () => {
 
     it('FR-ATT-02 marks a participant present in today\'s session', async () => {
       answers({
-        '/presensiKelas/3': [
+        '/me/peserta': [
           { id_booking_kelas: 11, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Budi', jenis: 'paket', status: 0 },
           { id_booking_kelas: 12, id_jadwal_harian: 1, jam: '08:00:00', nama_kelas: 'Yoga', nama_instruktur: 'Sari', nama_member: 'Ani', jenis: 'reguler', status: 1 },
         ],
@@ -180,7 +180,7 @@ describe('app screens', () => {
 
   it('shows guests the weekly schedule by weekday', async () => {
     answers({
-      '/jadwalPublik': [
+      '/jadwalUmum/publik': [
         { hari: 'tuesday', jam: '09:00:00', nama_kelas: 'Zumba', tarif: 100000, nama_instruktur: 'Sari' },
         { hari: 'monday', jam: '08:00:00', nama_kelas: 'Yoga', tarif: 150000, nama_instruktur: 'Andi' },
       ],

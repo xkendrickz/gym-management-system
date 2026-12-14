@@ -203,7 +203,7 @@ class ScheduleLeaveTest extends TestCase
         Sanctum::actingAs($this->instruktur);
         $this->putJson("/api/presensiKelas/{$booking}")->assertStatus(403);
         Sanctum::actingAs($budi);
-        $this->getJson("/api/presensiKelas/{$budi->id_instruktur}")->assertJsonCount(1, 'data');
+        $this->getJson('/api/me/peserta')->assertJsonCount(1, 'data');
         $this->putJson("/api/presensiKelas/{$booking}")->assertOk();
     }
 
@@ -234,7 +234,7 @@ class ScheduleLeaveTest extends TestCase
 
         // The member still sees the booking, marked Libur (Q-8)
         Sanctum::actingAs($member);
-        $this->getJson("/api/bookingKelas/{$member->id_member}")->assertOk()
+        $this->getJson('/api/me/bookingKelas')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 3);
         Sanctum::actingAs($this->mo());
 

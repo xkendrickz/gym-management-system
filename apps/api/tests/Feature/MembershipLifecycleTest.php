@@ -124,7 +124,7 @@ class MembershipLifecycleTest extends TestCase
         $this->getJson('/api/expiring')->assertOk()->assertJsonCount(1, 'data.member')
             ->assertJsonPath('data.member.0.sudah_berakhir', true);
 
-        $this->postJson('/api/resetMember')
+        $this->postJson('/api/member/expire')
             ->assertOk()
             ->assertJsonPath('data.dinonaktifkan', 1);
 
@@ -211,7 +211,7 @@ class MembershipLifecycleTest extends TestCase
 
         // The member can book that day again
         $this->postJson('/api/bookingGym', ['tanggal' => $tomorrow, 'slot_waktu' => '11:00'])->assertStatus(201);
-        $this->getJson("/api/bookingGym/{$member->id_member}")->assertJsonCount(1, 'data');
+        $this->getJson('/api/me/bookingGym')->assertJsonCount(1, 'data');
     }
 
     #[Group('FR-BKG-01')]
@@ -280,7 +280,7 @@ class MembershipLifecycleTest extends TestCase
         }
 
         Sanctum::actingAs($member);
-        $this->getJson("/api/profileMember/{$member->id_member}")
+        $this->getJson('/api/me/member')
             ->assertOk()
             ->assertJsonCount(2, 'data.paket')
             ->assertJsonPath('data.masa_aktif', '2027-06-30');

@@ -21,14 +21,12 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from '@/stores/auth'
 import { usePagedList } from '@/composables/useApp'
 import { jam, tanggal } from '@/lib/format'
 import MoreButton from '@/components/MoreButton.vue'
 import type { HistoryInstruktur } from '@/api/types'
 
 // FR-ATT-06: sessions taught with times, and leave taken
-const idInstruktur = useAuthStore().user?.id
-const history = usePagedList<HistoryInstruktur>(() => `/historyInstruktur/${idInstruktur}`)
+const history = usePagedList<HistoryInstruktur>(() => '/me/riwayat')
 history.more()
 </script>

@@ -132,7 +132,7 @@ class RequirementsTest extends TestCase
         $this->assertEquals(1000000, (float) DB::table('aktivasi')->where('id_member', $member->id_member)->value('harga'));
 
         Sanctum::actingAs($member->fresh());
-        $this->getJson('/api/slotGym?tanggal=2026-12-15')->assertOk()
+        $this->getJson('/api/bookingGym/slots?tanggal=2026-12-15')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.kapasitas', 1);
         $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-15', 'slot_waktu' => '07:00'])
             ->assertStatus(400)->assertJsonPath('message', 'Slot waktu tidak tersedia.');
