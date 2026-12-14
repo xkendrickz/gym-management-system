@@ -53,21 +53,5 @@
 <script setup lang="ts">
 import { useLaporan } from '@/composables/useLaporan'
 
-const { form, dropdown, loading, cetak } = useLaporan<'laporanAktivitasKelas'>(
-  'dropdownAktivitasKelas',
-  (f) => `/laporanAktivitasKelas/${f.bulan}/${f.tahun}`,
-  ({ data, meta: { bulan, tahun, tanggal } }, { printLaporan }) => {
-    printLaporan(
-      `LAPORAN AKTIVITAS KELAS — ${bulan} ${tahun}`,
-      `Tanggal cetak: ${tanggal}`,
-      ['Kelas', 'Instruktur', 'Jumlah Peserta', 'Jumlah Libur'],
-      data.map((i) => [
-        i.nama_kelas,
-        i.nama_instruktur ?? '—',
-        String(i.total_peserta),
-        String(i.total_libur),
-      ]),
-    )
-  },
-)
+const { form, dropdown, loading, cetak } = useLaporan('dropdownAktivitasKelas', 'kelas')
 </script>

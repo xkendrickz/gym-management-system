@@ -56,7 +56,7 @@
 import type { Kelas } from '@/api/types'
 import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
-import { useStruk } from '@/composables/useStruk'
+import { usePrint } from '@/composables/usePrint'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/lib/axios'
 import { apiError } from '@/lib/apiError'
@@ -64,7 +64,7 @@ import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
-const { printStruk } = useStruk()
+const { printStruk } = usePrint()
 const loading = ref(false)
 const kelass = ref<Kelas[]>([])
 const form = reactive({ id_member: '', id_kelas: '', deposit: '' })
@@ -84,12 +84,11 @@ async function store() {
   errors.value = {}
   try {
     const res = await api.post('/depositKelas', form)
-    const detail = await api.get(`/depositKelas/${res.data.data.id_deposit_paket}`)
-    printStruk('depositKelas', detail.data.data)
     toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
     form.id_member = ''
     form.id_kelas = ''
     form.deposit = ''
+    printStruk('depositKelas', res.data.data.id_deposit_paket)
   } catch (e) {
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors

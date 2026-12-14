@@ -243,6 +243,20 @@ const routes = [
     ],
   },
 
+  // Printable receipts, member cards and reports (no dashboard around them)
+  {
+    path: '/print/struk/:type/:id',
+    name: 'print.struk',
+    component: () => import('@/views/Print/StrukPage.vue'),
+    meta: { requiresAuth: true, role: 'kasir' as const },
+  },
+  {
+    path: '/print/laporan/:jenis',
+    name: 'print.laporan',
+    component: () => import('@/views/Print/LaporanPage.vue'),
+    meta: { requiresAuth: true, role: 'mo' as const },
+  },
+
   // 404
   {
     path: '/:pathMatch(.*)*',

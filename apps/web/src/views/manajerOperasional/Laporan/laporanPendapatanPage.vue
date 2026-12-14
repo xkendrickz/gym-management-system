@@ -40,25 +40,6 @@
 
 <script setup lang="ts">
 import { useLaporan } from '@/composables/useLaporan'
-import { rupiah } from '@/lib/format'
 
-const { form, dropdown, loading, cetak } = useLaporan<'laporanPendapatan'>(
-  'dropdownPendapatan',
-  (f) => `/laporanPendapatan/${f.tahun}`,
-  ({ data, meta: { total_tahunan, tahun, tanggal } }, { printLaporan }) => {
-    printLaporan(
-      `LAPORAN PENDAPATAN — ${tahun}`,
-      `Tanggal cetak: ${tanggal}`,
-      ['Bulan', 'Aktivasi', 'Deposit', 'Total'],
-      data.map((i) => [
-        i.nama_bulan,
-        rupiah(i.total_aktivasi),
-        rupiah(i.total_deposit),
-        rupiah(i.total_bulanan),
-      ]),
-      ['TOTAL', rupiah(total_tahunan)],
-    )
-  },
-  false, // ← no bulan needed
-)
+const { form, dropdown, loading, cetak } = useLaporan('dropdownPendapatan', 'pendapatan', false)
 </script>
