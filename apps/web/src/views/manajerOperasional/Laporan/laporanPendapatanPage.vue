@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Laporan Pendapatan</h2>
-    <p class="page-subtitle">Laporan pendapatan tahunan</p>
+    <h1 class="page-title">Laporan pendapatan</h1>
+    <p class="page-subtitle">Pendapatan dalam satu tahun, per bulan.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="cetak">
         <div class="form-grid">
           <div>
-            <p class="field-label">Tahun</p>
+            <label class="field-label" for="f-tahun">Tahun</label>
             <v-select
+              id="f-tahun"
               v-model="form.tahun"
               :items="dropdown.years"
               item-title="year"
@@ -30,7 +31,7 @@
             class="cetak-btn"
             prepend-icon="mdi-printer"
           >
-            Cetak Laporan
+            Cetak laporan
           </v-btn>
         </div>
       </form>

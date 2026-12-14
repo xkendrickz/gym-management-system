@@ -1,15 +1,16 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Presensi Kelas</h2>
+    <h1 class="page-title">Presensi kelas</h1>
     <p class="page-subtitle">Kehadiran kelas yang dicatat instruktur. Cetak struk untuk member.</p>
   </div>
 
-  <v-card class="table-card" rounded="xl">
+  <v-card class="table-card">
     <v-card-text class="pa-6">
       <v-text-field
         v-model="search"
+        aria-label="Cari"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Cari no struk, member, kelas..."
+        placeholder="Cari no struk, member, kelas…"
         variant="outlined"
         density="comfortable"
         class="mb-4"
@@ -24,8 +25,8 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>No Struk</th>
-              <th>Tanggal Kelas</th>
+              <th>No. struk</th>
+              <th>Tanggal kelas</th>
               <th>Kelas</th>
               <th>Instruktur</th>
               <th>Member</th>
@@ -60,7 +61,7 @@
                   :loading="processingId === item.id_presensi_kelas"
                   @click="cetak(item.id_presensi_kelas)"
                 >
-                  Cetak Struk
+                  Cetak struk
                 </v-btn>
               </td>
             </tr>

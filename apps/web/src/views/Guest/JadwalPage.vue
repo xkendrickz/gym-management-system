@@ -6,7 +6,7 @@
           <v-icon color="primary" size="22">mdi-dumbbell</v-icon>
           <span>Jadwal Kelas</span>
         </div>
-        <v-btn size="small" rounded="lg" class="presensi-btn" :to="{ name: 'login' }">Login</v-btn>
+        <v-btn size="small" rounded="lg" class="presensi-btn" :to="{ name: 'login' }">Masuk</v-btn>
       </div>
     </header>
 
@@ -15,7 +15,7 @@
       <v-progress-linear v-if="loading" indeterminate color="primary" />
       <p v-else-if="jadwal.length === 0" class="app-empty">Belum ada jadwal.</p>
       <template v-for="day in days" :key="day.hari">
-        <p class="app-section-title">{{ namaHari(day.hari) }}</p>
+        <h2 class="app-section-title">{{ namaHari(day.hari) }}</h2>
         <div v-for="(j, i) in day.items" :key="i" class="app-card">
           <div class="app-card-row">
             <div>

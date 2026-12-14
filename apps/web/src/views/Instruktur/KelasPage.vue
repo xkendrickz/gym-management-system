@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="app-section-title">Kelas hari ini · {{ hariTanggal(today) }}</p>
+    <h2 class="app-section-title">Kelas hari ini · {{ hariTanggal(today) }}</h2>
     <v-progress-linear v-if="loading" indeterminate color="primary" />
     <p v-else-if="sessions.length === 0" class="app-empty">Tidak ada peserta kelas hari ini.</p>
 

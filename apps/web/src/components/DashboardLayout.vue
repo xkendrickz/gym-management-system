@@ -1,103 +1,78 @@
 <template>
   <v-app>
-    <v-navigation-drawer v-model="drawer" :rail="rail" permanent>
-      <div class="logo-area" @click="rail = !rail">
-        <div class="logo-icon">
-          <v-icon color="primary" size="20">mdi-dumbbell</v-icon>
-        </div>
-        <span v-if="!rail" class="logo-text">Gym Management</span>
-        <v-spacer v-if="!rail" />
-        <v-icon v-if="!rail" size="18" color="grey">mdi-chevron-left</v-icon>
+    <a class="skip-link" href="#konten">Lewati ke konten</a>
+
+    <v-navigation-drawer
+      v-model="drawer"
+      :permanent="mdAndUp"
+      :temporary="!mdAndUp"
+      width="256"
+      color="rail"
+      class="side-nav"
+    >
+      <div class="brand">
+        <BrandMark />
+        <span class="brand-text cond">Gym Management</span>
       </div>
 
-      <v-divider />
+      <nav :aria-label="`Menu ${roleLabel}`">
+        <v-list density="comfortable" nav class="nav-list">
+          <v-list-item
+            :to="{ name: homeRoute }"
+            exact
+            rounded="lg"
+            class="nav-item"
+            prepend-icon="mdi-home-outline"
+            title="Beranda"
+          />
+        </v-list>
 
-      <div v-if="!rail" class="user-card">
-        <div class="user-avatar">{{ userInitials }}</div>
-        <div class="user-info">
-          <p class="user-name">{{ auth.user?.name ?? 'User' }}</p>
-          <p class="user-role">{{ roleLabel }}</p>
-        </div>
-      </div>
-      <div v-if="!rail" style="padding: 0 12px 8px">
-        <v-divider />
-      </div>
-
-      <div v-if="!rail && navGroups.length > 0">
-        <template v-for="group in navGroups" :key="group.label">
-          <div class="nav-label">{{ group.label }}</div>
-          <v-list density="compact" nav style="padding: 0 8px">
+        <template v-for="(group, i) in navGroups" :key="i">
+          <p v-if="group.label" class="nav-label">{{ group.label }}</p>
+          <v-list density="comfortable" nav class="nav-list">
             <v-list-item
               v-for="item in group.items"
               :key="item.name"
               :to="{ name: item.route }"
-              :value="item.name"
-              active-color="primary"
               rounded="lg"
               class="nav-item"
-              style="margin-bottom: 2px"
-            >
-              <template v-slot:prepend>
-                <v-icon :icon="item.icon" size="20" />
-              </template>
-              <v-list-item-title>{{ item.label }}</v-list-item-title>
-            </v-list-item>
+              :prepend-icon="item.icon"
+              :title="item.label"
+              :active="isActive(item)"
+            />
           </v-list>
         </template>
-      </div>
+      </nav>
 
-      <!-- Rail mode (icon only) -->
-      <div v-if="rail">
-        <v-list density="compact" nav style="padding: 0 8px">
-          <v-list-item
-            v-for="item in allNavItems"
-            :key="item.name"
-            :to="{ name: item.route }"
-            :value="item.name"
-            active-color="primary"
-            rounded="lg"
-            class="nav-item"
-            style="margin-bottom: 2px"
-          >
-            <template v-slot:prepend>
-              <v-icon :icon="item.icon" size="20" />
-            </template>
-          </v-list-item>
-        </v-list>
-      </div>
-
-      <template v-slot:append>
-        <v-divider class="mb-2" />
-        <div style="padding: 0 8px 12px">
-          <v-list-item rounded="lg" class="logout-item" @click="logout">
-            <template v-slot:prepend>
-              <v-icon icon="mdi-logout" size="20" />
-            </template>
-            <v-list-item-title v-if="!rail">Log Out</v-list-item-title>
-          </v-list-item>
+      <template #append>
+        <div class="account">
+          <div class="avatar" aria-hidden="true">{{ userInitials }}</div>
+          <div class="account-info">
+            <p class="account-name">{{ auth.user?.name ?? roleLabel }}</p>
+            <p class="account-role">{{ roleLabel }}</p>
+          </div>
+          <v-btn
+            icon="mdi-logout"
+            variant="text"
+            color="muted"
+            size="small"
+            aria-label="Keluar"
+            @click="logout"
+          />
         </div>
       </template>
     </v-navigation-drawer>
 
-    <v-app-bar flat class="top-bar">
-      <v-app-bar-nav-icon @click="drawer = !drawer" color="grey" class="d-flex d-md-none" />
-      <v-app-bar-title>
-        <span class="page-title">{{ currentPageTitle }}</span>
-      </v-app-bar-title>
-      <template v-slot:append>
-        <div class="topbar-right">
-          <v-btn icon variant="text" color="grey" size="small">
-            <v-icon size="20">mdi-bell-outline</v-icon>
-          </v-btn>
-          <div class="topbar-avatar">
-            <span>{{ userInitials }}</span>
-          </div>
-        </div>
-      </template>
+    <v-app-bar v-if="!mdAndUp" flat color="rail" class="top-bar" density="comfortable">
+      <v-app-bar-nav-icon aria-label="Buka menu" @click="drawer = !drawer" />
+      <div class="brand brand-compact">
+        <BrandMark :size="24" />
+        <span class="brand-text cond">Gym Management</span>
+      </div>
     </v-app-bar>
 
     <v-main>
-      <div class="content-wrapper">
+      <div id="konten" class="content-wrapper" tabindex="-1">
         <router-view />
       </div>
     </v-main>
@@ -105,11 +80,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'vue-toastification'
 import { auth as authApi } from '@/api'
+import BrandMark from '@/components/BrandMark.vue'
 
 interface NavItem {
   name: string
@@ -119,11 +96,11 @@ interface NavItem {
 }
 
 interface NavGroup {
-  label: string
+  label?: string
   items: NavItem[]
 }
 
-const props = defineProps<{
+defineProps<{
   navGroups: NavGroup[]
   roleLabel: string
 }>()
@@ -132,26 +109,31 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const toast = useToast()
+const { mdAndUp } = useDisplay()
 
-const drawer = ref(true)
-const rail = ref(false)
+const drawer = ref(mdAndUp.value)
+watch(mdAndUp, (wide) => (drawer.value = wide))
+// On a phone the menu closes once a page is picked
+watch(
+  () => route.fullPath,
+  () => {
+    if (!mdAndUp.value) drawer.value = false
+  },
+)
 
-const allNavItems = computed(() => props.navGroups.flatMap((g) => g.items))
+const homeRoute = computed(() => `${auth.role}.beranda`)
 
-const userInitials = computed(() => {
-  const name = auth.user?.name ?? 'U'
-  return name
+// A section stays highlighted on its create and edit pages too
+const isActive = (item: NavItem) => route.name?.toString().startsWith(item.name) ?? false
+
+const userInitials = computed(() =>
+  (auth.user?.name ?? 'U')
     .split(' ')
     .map((n: string) => n[0])
     .join('')
     .toUpperCase()
-    .slice(0, 2)
-})
-
-const currentPageTitle = computed(() => {
-  const matched = allNavItems.value.find((item) => route.name?.toString().startsWith(item.name))
-  return matched?.label ?? 'Dashboard'
-})
+    .slice(0, 2),
+)
 
 async function logout() {
   try {
@@ -160,141 +142,129 @@ async function logout() {
     // proceed even if token already invalid
   }
   auth.logout()
-  toast.error('Berhasil Logout!', { timeout: 2000 })
+  toast.success('Anda sudah keluar.', { timeout: 2000 })
   router.push({ name: 'login' })
 }
 </script>
 
 <style scoped>
-.logo-area {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 14px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.logo-icon {
-  width: 34px;
-  height: 34px;
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 10;
+  padding: 10px 14px;
   border-radius: 8px;
-  background: rgba(var(--v-theme-primary-lighten-1), 0.15);
-  border: 1px solid rgba(var(--v-theme-primary-lighten-1), 0.25);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.logo-text {
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 800;
-  font-size: 1.1rem;
-  color: rgb(var(--v-theme-on-surface));
-  letter-spacing: -0.3px;
+.skip-link:focus {
+  top: 12px;
 }
 
-.user-card {
+.side-nav {
+  border-right: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 22px 20px 18px;
 }
 
-.user-avatar {
+.brand-compact {
+  padding: 0 4px;
+}
+
+.brand-text {
+  font-weight: 800;
+  font-size: 1.375rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.nav-list {
+  padding: 0 12px;
+  --v-list-prepend-gap: 14px;
+}
+
+.nav-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgb(var(--v-theme-subtle));
+  padding: 18px 24px 4px;
+  margin: 0;
+}
+
+.nav-item {
+  color: rgb(var(--v-theme-soft));
+  min-height: 42px;
+  margin-bottom: 2px;
+}
+
+.nav-item.v-list-item--active {
+  color: rgb(var(--v-theme-primary));
+  font-weight: 600;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 14px 20px;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.2);
-  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  background: rgb(var(--v-theme-surface-variant));
   display: grid;
   place-items: center;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
   flex-shrink: 0;
 }
 
-.user-info {
+.account-info {
   flex: 1;
   min-width: 0;
 }
 
-.user-name {
-  font-size: 0.85rem;
+.account-name {
+  font-size: 0.875rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-on-surface));
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.user-role {
-  font-size: 0.7rem;
-  color: rgb(var(--v-theme-primary));
-  margin: 0;
-  font-weight: 500;
-}
-
-.nav-label {
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-faint));
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 8px 20px 4px;
-}
-
-.nav-item {
+.account-role {
+  font-size: 0.8125rem;
   color: rgb(var(--v-theme-muted));
-}
-
-.logout-item {
-  color: rgb(var(--v-theme-subtle));
-}
-
-.logout-item:hover {
-  color: rgb(var(--v-theme-error));
-  background: rgba(var(--v-theme-error), 0.08);
-}
-
-.page-title {
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 700;
-  font-size: 1rem;
-  color: rgb(var(--v-theme-on-surface));
-}
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 12px;
-}
-
-.topbar-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.2);
-  border: 1px solid rgba(var(--v-theme-primary), 0.3);
-  display: grid;
-  place-items: center;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: rgb(var(--v-theme-primary));
-  cursor: pointer;
+  margin: 0;
 }
 
 .top-bar {
-  background: rgba(var(--v-theme-background), 0.9);
-  backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .content-wrapper {
-  padding: 24px;
-  max-width: 1400px;
+  padding: 36px 40px 56px;
+  max-width: 1280px;
+  outline: none;
+}
+
+@media (max-width: 600px) {
+  .content-wrapper {
+    padding: 24px 16px 40px;
+  }
 }
 </style>

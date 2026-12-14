@@ -19,6 +19,7 @@
     "check:format": "prettier --check src test e2e"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@mdi/font": "^7.4.47",
     "@popperjs/core": "^2.11.8",
     "axios": "^1.13.6",

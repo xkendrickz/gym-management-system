@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Tambah Jadwal Umum</h2>
-    <p class="page-subtitle">Tambah jadwal kelas mingguan</p>
+    <h1 class="page-title">Tambah jadwal umum</h1>
+    <p class="page-subtitle">Kelas ini akan muncul setiap minggu di hari dan jam yang sama.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Hari</p>
+            <label class="field-label" for="f-hari">Hari</label>
             <v-select
+              id="f-hari"
               v-model="form.hari"
               :items="HARI"
               placeholder="Pilih hari"
@@ -20,8 +21,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Kelas</p>
+            <label class="field-label" for="f-kelas">Kelas</label>
             <v-select
+              id="f-kelas"
               v-model="form.id_kelas"
               :items="kelass"
               item-title="nama_kelas"
@@ -33,8 +35,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Instruktur</p>
+            <label class="field-label" for="f-instruktur">Instruktur</label>
             <v-select
+              id="f-instruktur"
               v-model="form.id_instruktur"
               :items="instrukturs"
               item-title="nama_instruktur"
@@ -46,8 +49,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Jam</p>
+            <label class="field-label" for="f-jam">Jam</label>
             <v-text-field
+              id="f-jam"
               v-model="form.jam"
               type="time"
               variant="outlined"
@@ -60,7 +64,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'mo.jadwalUmum.index' })"
             >Batal</v-btn
@@ -106,5 +110,5 @@ onMounted(async () => {
 })
 
 const store = () =>
-  submit(() => jadwalUmum.create(form), 'Berhasil Tambah Jadwal!', 'mo.jadwalUmum.index')
+  submit(() => jadwalUmum.create(form), 'Jadwal ditambahkan.', 'mo.jadwalUmum.index')
 </script>

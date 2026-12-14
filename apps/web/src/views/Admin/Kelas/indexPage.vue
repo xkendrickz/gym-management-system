@@ -1,8 +1,8 @@
 <template>
   <div class="page-header">
     <div>
-      <h2 class="page-title">Kelas</h2>
-      <p class="page-subtitle">Kelola data kelas gym</p>
+      <h1 class="page-title">Kelas</h1>
+      <p class="page-subtitle">Kelas yang ada di jadwal beserta tarifnya.</p>
     </div>
     <v-btn
       :to="{ name: 'admin.kelas.create' }"
@@ -10,16 +10,17 @@
       class="new-btn"
       prepend-icon="mdi-plus"
     >
-      Tambah Kelas
+      Tambah kelas
     </v-btn>
   </div>
 
-  <v-card class="table-card" rounded="xl">
+  <v-card class="table-card">
     <v-card-text class="pa-6">
       <v-text-field
         v-model="search"
+        aria-label="Cari"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Cari nama kelas..."
+        placeholder="Cari nama kelas…"
         variant="outlined"
         density="comfortable"
         class="mb-4"
@@ -35,7 +36,7 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Nama Kelas</th>
+              <th>Nama kelas</th>
               <th>Tarif</th>
               <th>Aksi</th>
             </tr>
@@ -50,15 +51,23 @@
               <td>
                 <div class="action-btns">
                   <v-btn
+                    aria-label="Ubah"
                     :to="{ name: 'admin.kelas.edit', params: { id: item.id_kelas } }"
                     icon
                     variant="text"
-                    color="blue"
+                    color="info"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>
                   </v-btn>
-                  <v-btn icon variant="text" color="red" size="small" @click="confirmDelete(item)">
+                  <v-btn
+                    aria-label="Hapus"
+                    icon
+                    variant="text"
+                    color="error"
+                    size="small"
+                    @click="confirmDelete(item)"
+                  >
                     <v-icon size="18">mdi-trash-can-outline</v-icon>
                   </v-btn>
                 </div>
@@ -73,11 +82,11 @@
 
   <!-- Delete dialog -->
   <v-dialog v-model="deleteDialog" max-width="400">
-    <v-card rounded="xl" class="dialog-card">
+    <v-card class="dialog-card">
       <v-card-text class="pa-6">
         <div class="d-flex align-center gap-3 mb-4">
           <div class="delete-icon-wrap">
-            <v-icon color="red" size="24">mdi-alert-circle</v-icon>
+            <v-icon color="error" size="24">mdi-alert-circle</v-icon>
           </div>
           <div>
             <p class="dialog-title">Hapus Kelas</p>
@@ -92,11 +101,11 @@
       </v-card-text>
       <v-card-actions class="px-6 pb-6 pt-0 gap-3">
         <v-spacer />
-        <v-btn variant="outlined" color="grey" rounded="lg" @click="deleteDialog = false"
+        <v-btn variant="outlined" color="muted" rounded="lg" @click="deleteDialog = false"
           >Batal</v-btn
         >
         <v-btn
-          color="red"
+          color="error"
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"

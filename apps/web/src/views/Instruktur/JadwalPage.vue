@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="app-section-title">Jadwal mengajar 7 hari ke depan</p>
+    <h2 class="app-section-title">Jadwal mengajar 7 hari ke depan</h2>
     <v-progress-linear v-if="loading" indeterminate color="primary" />
     <p v-else-if="sessions.length === 0" class="app-empty">Tidak ada jadwal mengajar.</p>
     <div v-for="s in sessions" :key="s.id_jadwal_harian" class="app-card">
@@ -34,7 +34,7 @@
     <p class="app-card-meta">Izin diajukan paling lambat H-1 dan menunggu konfirmasi MO.</p>
 
     <v-dialog v-model="dialog" max-width="480">
-      <v-card class="form-card" rounded="xl">
+      <v-card class="form-card">
         <v-card-title class="pt-5 px-5">Ajukan izin</v-card-title>
         <v-card-text class="px-5">
           <p v-if="selected" class="app-card-meta mb-6">

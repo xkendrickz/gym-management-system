@@ -12,7 +12,7 @@
         </div>
       </div>
 
-      <p class="app-section-title">Keanggotaan</p>
+      <h2 class="app-section-title">Keanggotaan</h2>
       <div class="app-card">
         <InfoRow
           label="Aktif sampai"
@@ -21,7 +21,7 @@
         <InfoRow label="Deposit reguler" :value="rupiah(profile.sisa_deposit_reguler)" />
       </div>
 
-      <p class="app-section-title">Deposit paket kelas</p>
+      <h2 class="app-section-title">Deposit paket kelas</h2>
       <p v-if="profile.paket.length === 0" class="app-empty">Tidak ada paket aktif.</p>
       <div v-for="p in profile.paket" :key="p.id_deposit_paket" class="app-card">
         <div class="app-card-row">
@@ -33,7 +33,7 @@
         </div>
       </div>
 
-      <p class="app-section-title">Data diri</p>
+      <h2 class="app-section-title">Data diri</h2>
       <div class="app-card">
         <InfoRow label="Email" :value="profile.email ?? '—'" />
         <InfoRow label="Telepon" :value="profile.telepon ?? '—'" />

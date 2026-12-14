@@ -1,10 +1,10 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Edit Akun</h2>
-    <p class="page-subtitle">Update data akun pegawai</p>
+    <h1 class="page-title">Ubah akun pegawai</h1>
+    <p class="page-subtitle">Perbarui data akun pegawai.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <div v-if="fetchLoading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
@@ -12,8 +12,9 @@
       <form v-else @submit.prevent="update">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Pegawai</p>
+            <label class="field-label" for="f-nama-pegawai">Nama pegawai</label>
             <v-text-field
+              id="f-nama-pegawai"
               v-model="form.nama_pegawai"
               placeholder="Masukkan nama pegawai"
               variant="outlined"
@@ -22,8 +23,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tanggal Lahir</p>
+            <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
+              id="f-tanggal-lahir"
               v-model="form.tanggal_lahir"
               type="date"
               variant="outlined"
@@ -32,8 +34,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Role</p>
+            <label class="field-label" for="f-role">Role</label>
             <v-select
+              id="f-role"
               v-model="form.id_role"
               :items="roleOptions"
               item-title="label"
@@ -44,8 +47,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Username</p>
+            <label class="field-label" for="f-username">Username</label>
             <v-text-field
+              id="f-username"
               v-model="form.username"
               placeholder="Masukkan username"
               variant="outlined"
@@ -54,8 +58,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Password Baru</p>
+            <label class="field-label" for="f-password-baru">Password baru</label>
             <v-text-field
+              id="f-password-baru"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="Kosongkan jika tidak diubah"
@@ -71,7 +76,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'admin.pegawai.index' })"
             >Batal</v-btn
@@ -120,5 +125,5 @@ fetchData(
 )
 
 const update = () =>
-  submit(() => pegawai.update(String(id), form), 'Berhasil Edit Akun!', 'admin.pegawai.index')
+  submit(() => pegawai.update(String(id), form), 'Akun pegawai diperbarui.', 'admin.pegawai.index')
 </script>

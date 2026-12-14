@@ -28,7 +28,7 @@ describe('Kelas createPage', () => {
     const wrapper = mount(createPage, {
       global: { plugins: [router] },
     })
-    expect(wrapper.text()).toContain('Nama Kelas')
+    expect(wrapper.text()).toContain('Nama kelas')
     expect(wrapper.text()).toContain('Tarif')
     expect(wrapper.text()).toContain('Simpan')
   })

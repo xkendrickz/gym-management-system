@@ -1,21 +1,22 @@
 <template>
   <div class="page-header">
     <div>
-      <h2 class="page-title">Jadwal Harian</h2>
+      <h1 class="page-title">Jadwal harian</h1>
       <p class="page-subtitle">
-        Jadwal kelas 7 hari ke depan. Generate membuat jadwal 7 hari berikutnya; menjalankannya lagi
-        tidak menambah jadwal ganda.
+        Jadwal kelas 7 hari ke depan, dibuat dari jadwal umum. Membuatnya lagi tidak menambah jadwal
+        ganda.
       </p>
     </div>
     <div class="d-flex align-center gap-3">
       <v-text-field
         v-model="search"
+        aria-label="Cari"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Cari kelas..."
+        placeholder="Cari kelas…"
         variant="outlined"
         density="compact"
         hide-details
-        style="max-width: 240px"
+        style="width: 240px"
       />
       <v-btn
         :loading="generating"
@@ -24,7 +25,7 @@
         prepend-icon="mdi-refresh"
         @click="generate"
       >
-        Generate
+        Buat jadwal 7 hari
       </v-btn>
     </div>
   </div>
@@ -34,9 +35,9 @@
   </div>
 
   <template v-else>
-    <v-card class="table-card mb-4" rounded="xl">
+    <v-card class="table-card mb-4">
       <v-card-text class="pa-6">
-        <p class="section-label">🌅 MORNING CLASS</p>
+        <h2 class="section-label">Kelas pagi</h2>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -78,10 +79,11 @@
                 </td>
                 <td>
                   <v-btn
+                    aria-label="Ubah"
                     :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
                     icon
                     variant="text"
-                    color="blue"
+                    color="info"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>
@@ -94,9 +96,9 @@
       </v-card-text>
     </v-card>
 
-    <v-card class="table-card" rounded="xl">
+    <v-card class="table-card">
       <v-card-text class="pa-6">
-        <p class="section-label">🌆 EVENING CLASS</p>
+        <h2 class="section-label">Kelas sore</h2>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -138,10 +140,11 @@
                 </td>
                 <td>
                   <v-btn
+                    aria-label="Ubah"
                     :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
                     icon
                     variant="text"
-                    color="blue"
+                    color="info"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>
@@ -158,7 +161,7 @@
 
 <script setup lang="ts">
 import type { JadwalHarian } from '@/api/types'
-import { jam } from '@/lib/format'
+import { jam, hariTanggal } from '@/lib/format'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { jadwalHarian } from '@/api'
@@ -185,10 +188,7 @@ const eveningRows = computed(() =>
     search.value,
   ),
 )
-const formatDay = (date: string) =>
-  new Date(date)
-    .toLocaleDateString('id-ID', { weekday: 'short', month: 'short', day: 'numeric' })
-    .toUpperCase()
+const formatDay = hariTanggal
 
 async function load() {
   jadwal.value = await jadwalHarian.list()
@@ -210,7 +210,7 @@ async function generate() {
     // The API skips sessions that already exist, so generating twice is safe
     const res = await jadwalHarian.generate()
     await load()
-    toast.success(res.message || 'Berhasil Generate Jadwal Harian!', { timeout: 2000 })
+    toast.success(res.message || 'Jadwal harian dibuat.', { timeout: 2000 })
   } catch {
     toast.error('Gagal generate jadwal.', { timeout: 2000 })
   } finally {

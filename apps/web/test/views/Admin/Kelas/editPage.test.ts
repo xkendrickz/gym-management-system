@@ -37,7 +37,7 @@ describe('Kelas editPage', () => {
     const wrapper = mount(editPage, { global: { plugins: [router] } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Edit Kelas')
+    expect(wrapper.text()).toContain('Ubah kelas')
     const inputs = wrapper.findAll('input')
     const kelasInput = inputs.find((i) => i.element.value === 'Yoga')
     expect(kelasInput).toBeTruthy()

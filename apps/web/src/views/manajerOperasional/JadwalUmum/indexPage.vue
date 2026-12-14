@@ -1,8 +1,8 @@
 <template>
   <div class="page-header">
     <div>
-      <h2 class="page-title">Jadwal Umum</h2>
-      <p class="page-subtitle">Kelola jadwal kelas mingguan</p>
+      <h1 class="page-title">Jadwal umum</h1>
+      <p class="page-subtitle">Jadwal kelas yang berulang setiap minggu.</p>
     </div>
     <v-btn
       :to="{ name: 'mo.jadwalUmum.create' }"
@@ -10,7 +10,7 @@
       class="new-btn"
       prepend-icon="mdi-plus"
     >
-      Tambah Jadwal
+      Tambah jadwal
     </v-btn>
   </div>
 
@@ -19,9 +19,9 @@
   </div>
 
   <template v-else>
-    <v-card v-for="section in sections" :key="section.label" class="table-card mb-4" rounded="xl">
+    <v-card v-for="section in sections" :key="section.label" class="table-card mb-4">
       <v-card-text class="pa-6">
-        <p class="section-label">{{ section.label }}</p>
+        <h2 class="section-label">{{ section.label }}</h2>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -51,7 +51,7 @@
                       :to="{ name: 'mo.jadwalUmum.edit', params: { id: item.id_jadwal_umum } }"
                       icon
                       variant="text"
-                      color="blue"
+                      color="info"
                       size="small"
                       aria-label="Ubah"
                     >
@@ -60,7 +60,7 @@
                     <v-btn
                       icon
                       variant="text"
-                      color="red"
+                      color="error"
                       size="small"
                       aria-label="Hapus"
                       @click="confirmDelete(item.id_jadwal_umum)"
@@ -78,7 +78,7 @@
   </template>
 
   <v-dialog v-model="deleteDialog" max-width="400">
-    <v-card rounded="xl" class="dialog-card">
+    <v-card class="dialog-card">
       <v-card-text class="pa-6">
         <p class="dialog-title mb-2">Hapus Jadwal?</p>
         <p class="text-muted text-body-2">
@@ -88,11 +88,11 @@
       </v-card-text>
       <v-card-actions class="px-6 pb-6 pt-0">
         <v-spacer />
-        <v-btn variant="outlined" color="grey" rounded="lg" @click="deleteDialog = false"
+        <v-btn variant="outlined" color="muted" rounded="lg" @click="deleteDialog = false"
           >Batal</v-btn
         >
         <v-btn
-          color="red"
+          color="error"
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"
@@ -127,8 +127,11 @@ const sorted = computed(() =>
 )
 
 const sections = computed(() => [
-  { label: '🌅 KELAS PAGI (00:00 - 11:59)', items: sorted.value.filter((i) => i.jam < '12:00') },
-  { label: '🌆 KELAS SORE (12:00 - 23:59)', items: sorted.value.filter((i) => i.jam >= '12:00') },
+  { label: 'Kelas pagi, sebelum 12:00', items: sorted.value.filter((i) => i.jam < '12:00') },
+  {
+    label: 'Kelas siang dan sore, mulai 12:00',
+    items: sorted.value.filter((i) => i.jam >= '12:00'),
+  },
 ])
 
 onMounted(async () => {
@@ -152,7 +155,7 @@ async function deleteJadwal() {
   try {
     await jadwalUmum.remove(toDeleteId.value)
     jadwal.value = jadwal.value.filter((j) => j.id_jadwal_umum !== toDeleteId.value)
-    toast.success('Berhasil Hapus Jadwal!', { timeout: 2000 })
+    toast.success('Jadwal dihapus.', { timeout: 2000 })
     deleteDialog.value = false
   } catch (e) {
     toast.error(apiError(e)?.message ?? 'Gagal menghapus jadwal.', { timeout: 4000 })

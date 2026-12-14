@@ -1,108 +1,112 @@
 <template>
   <div class="login-wrapper">
-    <!-- Left: Form Panel -->
-    <div class="form-panel">
+    <main class="form-panel">
       <div class="form-inner">
-        <!-- Logo -->
-        <div class="logo-area">
-          <div class="logo-icon">
-            <v-icon color="primary" size="28">mdi-dumbbell</v-icon>
-          </div>
-          <span class="logo-text">Gym Management</span>
+        <div class="brand">
+          <BrandMark :size="32" />
+          <span class="brand-text cond">Gym Management</span>
         </div>
 
-        <!-- Heading -->
-        <h1 class="login-title">Welcome back.</h1>
-        <p class="login-subtitle">Sign in as a member, instructor or staff.</p>
+        <h1 class="login-title cond">Masuk</h1>
+        <p class="login-subtitle">Untuk member, instruktur dan staf.</p>
 
-        <!-- Error alert -->
         <v-alert
           v-if="loginError"
           type="error"
           variant="tonal"
-          class="mb-4"
+          class="mb-5"
           density="compact"
           closable
+          aria-live="polite"
           @click:close="loginError = ''"
         >
           {{ loginError }}
         </v-alert>
 
-        <!-- Form -->
         <form @submit.prevent="login">
-          <div class="field-group">
-            <label class="field-label">Username</label>
-            <v-text-field
-              v-model="pegawai.username"
-              placeholder="Enter your username"
-              variant="outlined"
-              density="comfortable"
-              :error-messages="validation.username?.[0]"
-              autocomplete="username"
-            />
-          </div>
+          <label class="field-label" for="login-username">Username</label>
+          <v-text-field
+            id="login-username"
+            v-model="pegawai.username"
+            name="username"
+            placeholder="mis. budi…"
+            :error-messages="validation.username?.[0]"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
 
-          <div class="field-group">
-            <label class="field-label">Password</label>
-            <v-text-field
-              v-model="pegawai.password"
-              placeholder="Enter your password"
-              :type="showPassword ? 'text' : 'password'"
-              variant="outlined"
-              density="comfortable"
-              :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-              @click:append-inner="showPassword = !showPassword"
-              :error-messages="validation.password?.[0]"
-              autocomplete="current-password"
-            />
-          </div>
+          <label class="field-label" for="login-password">Password</label>
+          <v-text-field
+            id="login-password"
+            v-model="pegawai.password"
+            name="password"
+            :type="showPassword ? 'text' : 'password'"
+            :error-messages="validation.password?.[0]"
+            autocomplete="current-password"
+          >
+            <template #append-inner>
+              <v-btn
+                :icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+                variant="text"
+                size="small"
+                color="muted"
+                :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                @click="showPassword = !showPassword"
+              />
+            </template>
+          </v-text-field>
 
           <v-btn
             type="submit"
             block
             size="large"
             :loading="loading"
-            class="login-btn mt-2"
-            rounded="lg"
+            class="save-btn mt-1"
             height="52"
           >
-            <span v-if="!loading">Let's Go →</span>
+            Masuk
           </v-btn>
         </form>
 
         <router-link :to="{ name: 'jadwal' }" class="guest-link">
-          <v-icon size="18">mdi-calendar-month</v-icon>
-          Lihat jadwal kelas tanpa login
+          <v-icon size="18" aria-hidden="true">mdi-calendar-month</v-icon>
+          Lihat jadwal kelas tanpa masuk
         </router-link>
       </div>
-    </div>
+    </main>
 
-    <!-- Right: Image Panel -->
-    <div class="image-panel">
-      <div class="image-overlay" />
-      <div class="image-content">
-        <div class="quote-card">
-          <v-icon color="primary" size="32" class="mb-3">mdi-format-quote-open</v-icon>
-          <p class="quote-text">
-            "The resistance that you fight physically in the gym and the resistance that you fight
-            in life can only build a strong character."
-          </p>
-          <p class="quote-author">— Arnold Schwarzenegger</p>
-        </div>
-      </div>
-    </div>
+    <!-- Today's classes, like the board by the gym door -->
+    <aside class="board" aria-labelledby="board-title">
+      <p class="board-day">{{ namaHari(today) }}</p>
+      <h2 id="board-title" class="board-title cond">Kelas hari ini</h2>
+      <ol v-if="todayClasses.length" class="board-list">
+        <li v-for="(j, i) in todayClasses" :key="i" class="board-row">
+          <span class="board-time cond num">{{ jam(j.jam) }}</span>
+          <span class="board-class">
+            <span class="board-name">{{ j.nama_kelas }}</span>
+            <span class="board-meta">{{ j.nama_instruktur }}</span>
+          </span>
+        </li>
+      </ol>
+      <p v-else-if="!loadingJadwal" class="board-empty">Tidak ada kelas hari ini.</p>
+    </aside>
   </div>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, type AuthUser, type Role } from '@/stores/auth'
 import axios from 'axios'
-import { auth as authApi } from '@/api'
+import { auth as authApi, jadwalUmum } from '@/api'
 import { apiError } from '@/lib/apiError'
-import type { LoginResult } from '@/api/types'
+import type { JadwalPublik, LoginResult } from '@/api/types'
 import { useToast } from 'vue-toastification'
+import BrandMark from '@/components/BrandMark.vue'
+import { useResource } from '@/composables/useResource'
+import { jam } from '@/lib/format'
+import { namaHari } from '@/lib/hari'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -114,8 +118,18 @@ const loginError = ref('')
 const loading = ref(false)
 const showPassword = ref(false)
 
+const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+const today = WEEK[new Date().getDay()] ?? 'monday'
+const { data: jadwal, loading: loadingJadwal } = useResource<JadwalPublik[]>(
+  () => jadwalUmum.publik(),
+  [],
+)
+const todayClasses = computed(() =>
+  jadwal.value.filter((j) => j.hari === today).sort((a, b) => a.jam.localeCompare(b.jam)),
+)
+
 onMounted(() => {
-  document.title = 'Login — Gym Management System'
+  document.title = 'Masuk · Gym Management System'
   window.history.pushState(null, '', window.location.href)
   window.onpopstate = () => window.history.pushState(null, '', window.location.href)
 })
@@ -133,7 +147,7 @@ async function login() {
       return
     }
     auth.login(accountOf(user), token, role)
-    toast.success('Berhasil Login!', { timeout: 2000 })
+    toast.success(`Selamat datang, ${accountOf(user).name}.`, { timeout: 2000 })
     router.push({ name: `${role}.beranda` })
   } catch (error) {
     const body = apiError(error)
@@ -167,39 +181,20 @@ function accountOf(user: LoginResult['user']): AuthUser {
 </script>
 
 <style scoped>
-.guest-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 20px;
-  color: rgb(var(--v-theme-muted));
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-
-.guest-link:hover {
-  color: rgb(var(--v-theme-primary));
-}
-
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Inter:wght@400;500&display=swap');
-
 .login-wrapper {
   display: flex;
-  height: 100vh;
-  background-color: rgb(var(--v-theme-background));
-  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: rgb(var(--v-theme-background));
 }
 
-/* ── Form Panel ── */
 .form-panel {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
-  background-color: rgb(var(--v-theme-background));
-  z-index: 1;
+  padding: 2rem 1.5rem;
 }
 
 .form-inner {
@@ -207,135 +202,116 @@ function accountOf(user: LoginResult['user']): AuthUser {
   max-width: 380px;
 }
 
-.logo-area {
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 2.5rem;
+  margin-bottom: 3rem;
 }
 
-.logo-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  background: rgba(var(--v-theme-primary-lighten-1), 0.15);
-  border: 1px solid rgba(var(--v-theme-primary-lighten-1), 0.3);
-  display: grid;
-  place-items: center;
-}
-
-.logo-text {
-  font-family: 'Montserrat', sans-serif;
+.brand-text {
   font-weight: 800;
-  font-size: 1.4rem;
-  color: rgb(var(--v-theme-on-surface));
-  letter-spacing: -0.3px;
+  font-size: 1.625rem;
+  line-height: 1;
 }
 
 .login-title {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 2rem;
+  font-size: 3.5rem;
   font-weight: 800;
-  color: rgb(var(--v-theme-on-surface));
-  line-height: 1.2;
-  margin-bottom: 0.5rem;
+  line-height: 0.95;
+  margin: 0 0 0.5rem;
 }
 
 .login-subtitle {
-  font-size: 0.95rem;
-  color: rgb(var(--v-theme-subtle));
-  margin-bottom: 2rem;
-}
-
-.field-group {
-  margin-bottom: 0.25rem;
-}
-
-.field-label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-muted));
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.4rem;
-}
-
-.login-btn {
-  background: linear-gradient(
-    135deg,
-    rgb(var(--v-theme-primary)),
-    rgb(var(--v-theme-primary-darken-1))
-  );
-  color: rgb(var(--v-theme-on-primary));
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 700;
   font-size: 1rem;
-  letter-spacing: 0.3px;
-  box-shadow: 0 4px 20px rgba(var(--v-theme-primary), 0.35);
-  transition: all 0.2s ease;
+  color: rgb(var(--v-theme-muted));
+  margin: 0 0 2rem;
 }
 
-.login-btn:hover {
-  box-shadow: 0 6px 28px rgba(var(--v-theme-primary), 0.55);
-  transform: translateY(-1px);
+.guest-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  min-height: 44px;
+  color: rgb(var(--v-theme-soft));
+  font-size: 0.9375rem;
+  text-decoration: none;
 }
 
-/* ── Image Panel ── */
-.image-panel {
+.guest-link:hover {
+  color: rgb(var(--v-theme-primary));
+}
+
+.board {
   flex: 1;
-  position: relative;
   display: none;
-  background-image: url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48');
-  background-size: cover;
-  background-position: center;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem clamp(3rem, 6vw, 6rem);
+  background: rgb(var(--v-theme-rail));
+  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 @media (min-width: 1024px) {
-  .image-panel {
-    display: block;
+  .board {
+    display: flex;
   }
 }
 
-.image-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(var(--v-theme-background), 0.75) 0%,
-    rgba(var(--v-theme-background), 0.4) 100%
-  );
-}
-
-.image-content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  padding: 3rem;
-}
-
-.quote-card {
-  background: rgba(var(--v-theme-background), 0.6);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(var(--v-border-color), 0.08);
-  border-radius: 16px;
-  padding: 1.75rem 2rem;
-  max-width: 420px;
-}
-
-.quote-text {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-on-surface));
-  line-height: 1.6;
-  margin-bottom: 0.75rem;
-}
-
-.quote-author {
-  font-size: 0.875rem;
+.board-day {
+  font-size: 1rem;
   color: rgb(var(--v-theme-primary));
-  font-weight: 500;
+  font-weight: 600;
+  margin: 0;
+}
+
+.board-title {
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 0.95;
+  margin: 0.25rem 0 2.5rem;
+}
+
+.board-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+}
+
+.board-row {
+  display: flex;
+  align-items: baseline;
+  gap: 2rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid rgba(var(--v-border-color), 0.1);
+}
+
+.board-time {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 5ch;
+}
+
+.board-class {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.board-name {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.board-meta {
+  color: rgb(var(--v-theme-muted));
+}
+
+.board-empty {
+  font-size: 1.125rem;
+  color: rgb(var(--v-theme-muted));
 }
 </style>
