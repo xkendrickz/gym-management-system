@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Tambah Akun</h2>
-    <p class="page-subtitle">Buat akun admin atau kasir baru</p>
+    <h1 class="page-title">Tambah akun pegawai</h1>
+    <p class="page-subtitle">Buat akun untuk admin, MO atau kasir.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Pegawai</p>
+            <label class="field-label" for="f-nama-pegawai">Nama pegawai</label>
             <v-text-field
+              id="f-nama-pegawai"
               v-model="form.nama_pegawai"
               placeholder="Masukkan nama pegawai"
               variant="outlined"
@@ -19,8 +20,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tanggal Lahir</p>
+            <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
+              id="f-tanggal-lahir"
               v-model="form.tanggal_lahir"
               type="date"
               variant="outlined"
@@ -29,8 +31,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Role</p>
+            <label class="field-label" for="f-role">Role</label>
             <v-select
+              id="f-role"
               v-model="form.id_role"
               :items="roleOptions"
               item-title="label"
@@ -41,8 +44,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Username</p>
+            <label class="field-label" for="f-username">Username</label>
             <v-text-field
+              id="f-username"
               v-model="form.username"
               placeholder="Masukkan username"
               variant="outlined"
@@ -51,8 +55,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Password</p>
+            <label class="field-label" for="f-password">Password</label>
             <v-text-field
+              id="f-password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="Masukkan password"
@@ -68,7 +73,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'admin.pegawai.index' })"
             >Batal</v-btn
@@ -105,5 +110,5 @@ const { form, errors, loading, submit } = useForm({
 })
 
 const store = () =>
-  submit(() => pegawai.create(form), 'Berhasil Tambah Akun!', 'admin.pegawai.index')
+  submit(() => pegawai.create(form), 'Akun pegawai ditambahkan.', 'admin.pegawai.index')
 </script>

@@ -1,10 +1,10 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Edit Kelas</h2>
-    <p class="page-subtitle">Update data kelas gym</p>
+    <h1 class="page-title">Ubah kelas</h1>
+    <p class="page-subtitle">Perbarui nama atau tarif kelas.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <div v-if="fetchLoading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
@@ -12,8 +12,9 @@
       <form v-else @submit.prevent="update">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Kelas</p>
+            <label class="field-label" for="f-nama-kelas">Nama kelas</label>
             <v-text-field
+              id="f-nama-kelas"
               v-model="form.nama_kelas"
               placeholder="Contoh: Yoga, Zumba, Body Combat"
               variant="outlined"
@@ -22,8 +23,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tarif (Rp)</p>
+            <label class="field-label" for="f-tarif-rp">Tarif (Rp)</label>
             <v-text-field
+              id="f-tarif-rp"
               v-model="form.tarif"
               type="number"
               placeholder="Contoh: 50000"
@@ -38,7 +40,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'admin.kelas.index' })"
             >Batal</v-btn
@@ -75,5 +77,5 @@ fetchData(
 )
 
 const update = () =>
-  submit(() => kelas.update(String(id), form), 'Berhasil Edit Kelas!', 'admin.kelas.index')
+  submit(() => kelas.update(String(id), form), 'Kelas diperbarui.', 'admin.kelas.index')
 </script>

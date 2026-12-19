@@ -7,7 +7,6 @@ import DashboardLayout from '@/components/DashboardLayout.vue'
 
 const navGroups = [
   {
-    label: 'Member',
     items: [
       {
         name: 'kasir.member',
@@ -28,13 +27,13 @@ const navGroups = [
       },
       {
         name: 'kasir.depositreguler',
-        label: 'Deposit Reguler',
+        label: 'Deposit reguler',
         icon: 'mdi-cash-plus',
         route: 'kasir.depositreguler',
       },
       {
         name: 'kasir.depositkelas',
-        label: 'Deposit Kelas',
+        label: 'Deposit kelas',
         icon: 'mdi-cash-multiple',
         route: 'kasir.depositkelas',
       },
@@ -45,13 +44,13 @@ const navGroups = [
     items: [
       {
         name: 'kasir.presensiGym',
-        label: 'Presensi Gym',
+        label: 'Presensi gym',
         icon: 'mdi-dumbbell',
         route: 'kasir.presensiGym',
       },
       {
         name: 'kasir.presensiKelas',
-        label: 'Presensi Kelas',
+        label: 'Presensi kelas',
         icon: 'mdi-human-handsup',
         route: 'kasir.presensiKelas',
       },
@@ -62,7 +61,7 @@ const navGroups = [
     items: [
       {
         name: 'kasir.masaAktif',
-        label: 'Masa Aktif & Paket',
+        label: 'Masa aktif & paket',
         icon: 'mdi-calendar-alert',
         route: 'kasir.masaAktif',
       },

@@ -7,11 +7,11 @@ import DashboardLayout from '@/components/DashboardLayout.vue'
 
 const navGroups = [
   {
-    label: 'SDM',
+    label: 'Kelola',
     items: [
       {
         name: 'admin.pegawai',
-        label: 'Akun Pegawai',
+        label: 'Akun pegawai',
         icon: 'mdi-account-key',
         route: 'admin.pegawai.index',
       },

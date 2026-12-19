@@ -1,5 +1,5 @@
 <template>
-  <DashboardLayout :nav-groups="navGroups" role-label="Manajer Operasional" />
+  <DashboardLayout :nav-groups="navGroups" role-label="Manajer operasional" />
 </template>
 
 <script setup lang="ts">
@@ -11,20 +11,20 @@ const navGroups = [
     items: [
       {
         name: 'mo.jadwalUmum',
-        label: 'Jadwal Umum',
+        label: 'Jadwal umum',
         icon: 'mdi-calendar-clock',
         route: 'mo.jadwalUmum.index',
       },
       {
         name: 'mo.jadwalHarian',
-        label: 'Jadwal Harian',
+        label: 'Jadwal harian',
         icon: 'mdi-calendar-today',
         route: 'mo.jadwalHarian.index',
       },
       { name: 'mo.izin', label: 'Izin', icon: 'mdi-account-clock', route: 'mo.izin.index' },
       {
         name: 'mo.presensiInstruktur',
-        label: 'Presensi Instruktur',
+        label: 'Presensi instruktur',
         icon: 'mdi-clock-check',
         route: 'mo.presensiInstruktur',
       },
@@ -41,19 +41,19 @@ const navGroups = [
       },
       {
         name: 'mo.laporan.aktivitasKelas',
-        label: 'Aktivitas Kelas',
+        label: 'Aktivitas kelas',
         icon: 'mdi-human-handsup',
         route: 'mo.laporan.aktivitasKelas',
       },
       {
         name: 'mo.laporan.aktivitasGym',
-        label: 'Aktivitas Gym',
+        label: 'Aktivitas gym',
         icon: 'mdi-dumbbell',
         route: 'mo.laporan.aktivitasGym',
       },
       {
         name: 'mo.laporan.kinerja',
-        label: 'Kinerja Instruktur',
+        label: 'Kinerja instruktur',
         icon: 'mdi-account-star',
         route: 'mo.laporan.kinerja',
       },

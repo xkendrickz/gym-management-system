@@ -2,7 +2,7 @@
   <div>
     <div class="page-header">
       <div>
-        <h2 class="page-title">Presensi Instruktur</h2>
+        <h1 class="page-title">Presensi instruktur</h1>
         <p class="page-subtitle">
           Jam mulai dan selesai kelas hari ini · {{ hariTanggal(hariIni()) }}. Sekali disimpan tidak
           bisa diubah.
@@ -10,7 +10,7 @@
       </div>
     </div>
 
-    <v-card class="table-card" rounded="xl">
+    <v-card class="table-card">
       <v-card-text class="pa-6">
         <div v-if="loading" class="d-flex justify-center pa-8">
           <v-progress-circular indeterminate color="primary" />

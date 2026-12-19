@@ -1,31 +1,37 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Deposit Reguler</h2>
-    <p class="page-subtitle">Proses deposit reguler member</p>
+    <h1 class="page-title">Deposit reguler</h1>
+    <p class="page-subtitle">Tambah saldo deposit reguler member.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Member</p>
-            <MemberPicker v-model="form.id_member" :error-messages="errors.id_member" />
+            <label class="field-label" for="f-member">Member</label>
+            <MemberPicker
+              id="f-member"
+              v-model="form.id_member"
+              :error-messages="errors.id_member"
+            />
           </div>
           <div>
-            <p class="field-label">Kasir</p>
+            <label class="field-label" for="f-kasir">Kasir</label>
             <v-text-field
+              id="f-kasir"
               :model-value="auth.user?.name"
               readonly
               variant="outlined"
               density="comfortable"
-              hint="Transaksi dicatat atas nama akun yang login"
+              hint="Transaksi dicatat atas nama akun yang sedang masuk."
               persistent-hint
             />
           </div>
           <div>
-            <p class="field-label">Jumlah Deposit (Rp)</p>
+            <label class="field-label" for="f-jumlah-deposit-rp">Jumlah deposit (Rp)</label>
             <v-text-field
+              id="f-jumlah-deposit-rp"
               v-model="form.deposit"
               type="number"
               placeholder="Masukkan jumlah deposit"
@@ -44,7 +50,7 @@
             class="save-btn"
             prepend-icon="mdi-cash-plus"
           >
-            Proses Deposit
+            Proses deposit
           </v-btn>
         </div>
       </form>
@@ -83,7 +89,7 @@ async function store() {
   errors.value = {}
   try {
     const res = await transaksi.depositKelas(form)
-    toast.success('Berhasil Deposit Kelas!', { timeout: 2000 })
+    toast.success('Deposit kelas tercatat.', { timeout: 2000 })
     form.id_member = ''
     form.id_kelas = ''
     form.deposit = ''

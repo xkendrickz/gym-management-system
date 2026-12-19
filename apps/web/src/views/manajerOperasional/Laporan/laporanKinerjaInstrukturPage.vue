@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Laporan kinerja Instruktur</h2>
-    <p class="page-subtitle">Aktivitas penggunaan gym bulanan</p>
+    <h1 class="page-title">Laporan kinerja instruktur</h1>
+    <p class="page-subtitle">Kehadiran dan keterlambatan instruktur per bulan.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="cetak">
         <div class="form-grid">
           <div>
-            <p class="field-label">Bulan</p>
+            <label class="field-label" for="f-bulan">Bulan</label>
             <v-select
+              id="f-bulan"
               v-model="form.bulan"
               :items="dropdown.months"
               item-title="nama_bulan"
@@ -21,8 +22,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tahun</p>
+            <label class="field-label" for="f-tahun">Tahun</label>
             <v-select
+              id="f-tahun"
               v-model="form.tahun"
               :items="dropdown.years"
               item-title="year"
@@ -42,7 +44,7 @@
             class="cetak-btn"
             prepend-icon="mdi-printer"
           >
-            Cetak Laporan
+            Cetak laporan
           </v-btn>
         </div>
       </form>

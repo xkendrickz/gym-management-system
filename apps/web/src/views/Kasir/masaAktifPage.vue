@@ -1,6 +1,6 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Masa Aktif &amp; Paket</h2>
+    <h1 class="page-title">Masa aktif &amp; paket</h1>
     <p class="page-subtitle">
       Membership dan paket kelas yang berakhir dalam {{ days }} hari atau baru saja berakhir, untuk
       ditawarkan perpanjangan. Member yang masa aktifnya habis dinonaktifkan otomatis setiap malam
@@ -16,14 +16,14 @@
       prepend-icon="mdi-account-off"
       @click="expireNow"
     >
-      Nonaktifkan Member Expired Sekarang
+      Nonaktifkan member yang sudah habis
     </v-btn>
   </div>
 
   <div class="grid-2">
-    <v-card class="table-card" rounded="xl">
+    <v-card class="table-card">
       <v-card-text class="pa-6">
-        <p class="section-label">MEMBERSHIP</p>
+        <h2 class="section-label">Membership</h2>
         <div v-if="loading" class="d-flex justify-center pa-4">
           <v-progress-circular indeterminate color="primary" size="24" />
         </div>
@@ -33,7 +33,7 @@
               <tr>
                 <th>Member</th>
                 <th>Telepon</th>
-                <th>Masa Aktif</th>
+                <th>Masa aktif</th>
               </tr>
             </thead>
             <tbody>
@@ -56,9 +56,9 @@
       </v-card-text>
     </v-card>
 
-    <v-card class="table-card" rounded="xl">
+    <v-card class="table-card">
       <v-card-text class="pa-6">
-        <p class="section-label">PAKET KELAS</p>
+        <h2 class="section-label">Paket kelas</h2>
         <div v-if="loading" class="d-flex justify-center pa-4">
           <v-progress-circular indeterminate color="primary" size="24" />
         </div>
@@ -68,8 +68,8 @@
               <tr>
                 <th>Member</th>
                 <th>Kelas</th>
-                <th>Sisa Sesi</th>
-                <th>Berlaku Sampai</th>
+                <th>Sisa sesi</th>
+                <th>Berlaku sampai</th>
               </tr>
             </thead>
             <tbody>

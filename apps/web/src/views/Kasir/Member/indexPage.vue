@@ -1,8 +1,8 @@
 <template>
   <div class="page-header">
     <div>
-      <h2 class="page-title">Member</h2>
-      <p class="page-subtitle">Manage all registered gym members</p>
+      <h1 class="page-title">Member</h1>
+      <p class="page-subtitle">Semua member yang terdaftar.</p>
     </div>
     <v-btn
       :to="{ name: 'kasir.member.create' }"
@@ -10,17 +10,18 @@
       class="new-btn"
       prepend-icon="mdi-plus"
     >
-      New Member
+      Tambah member
     </v-btn>
   </div>
 
-  <v-card class="table-card" rounded="xl">
+  <v-card class="table-card">
     <v-card-text class="pa-6">
       <!-- Search -->
       <v-text-field
         v-model="search"
+        aria-label="Cari"
         prepend-inner-icon="mdi-magnify"
-        placeholder="Cari nama member..."
+        placeholder="Cari nama member…"
         variant="outlined"
         density="comfortable"
         class="mb-4"
@@ -38,13 +39,13 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Member ID</th>
+              <th>ID member</th>
               <th>Nama</th>
               <th>Status</th>
               <th>Telepon</th>
               <th>Email</th>
-              <th>Tanggal Lahir</th>
-              <th>Tanggal Daftar</th>
+              <th>Tanggal lahir</th>
+              <th>Tanggal daftar</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -74,23 +75,31 @@
               <td>
                 <div class="action-btns">
                   <v-btn
+                    aria-label="Ubah"
                     :to="{ name: 'kasir.member.edit', params: { id: item.id_member } }"
                     icon
                     variant="text"
-                    color="blue"
+                    color="soft"
                     size="small"
                   >
                     <v-icon size="18">mdi-pencil</v-icon>
                   </v-btn>
-                  <v-btn icon variant="text" color="red" size="small" @click="confirmDelete(item)">
+                  <v-btn
+                    aria-label="Hapus"
+                    icon
+                    variant="text"
+                    color="error"
+                    size="small"
+                    @click="confirmDelete(item)"
+                  >
                     <v-icon size="18">mdi-trash-can-outline</v-icon>
                   </v-btn>
                   <v-btn
+                    aria-label="Cetak kartu member"
                     icon
                     variant="text"
                     color="primary"
                     size="small"
-                    aria-label="Cetak kartu member"
                     @click="printCard(item.id_member)"
                   >
                     <v-icon size="18">mdi-card-account-details</v-icon>
@@ -107,11 +116,11 @@
 
   <!-- Delete confirm dialog -->
   <v-dialog v-model="deleteDialog" max-width="400">
-    <v-card rounded="xl" class="dialog-card">
+    <v-card class="dialog-card">
       <v-card-text class="pa-6">
         <div class="d-flex align-center gap-3 mb-4">
           <div class="delete-icon-wrap">
-            <v-icon color="red" size="24">mdi-alert-circle</v-icon>
+            <v-icon color="error" size="24">mdi-alert-circle</v-icon>
           </div>
           <div>
             <p class="dialog-title">Hapus Member</p>
@@ -126,11 +135,11 @@
       </v-card-text>
       <v-card-actions class="px-6 pb-6 pt-0 gap-3">
         <v-spacer />
-        <v-btn variant="outlined" color="grey" rounded="lg" @click="deleteDialog = false"
+        <v-btn variant="outlined" color="muted" rounded="lg" @click="deleteDialog = false"
           >Batal</v-btn
         >
         <v-btn
-          color="red"
+          color="error"
           variant="flat"
           rounded="lg"
           :loading="deleteLoading"

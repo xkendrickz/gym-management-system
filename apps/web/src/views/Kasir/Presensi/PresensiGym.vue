@@ -1,12 +1,12 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Presensi Gym</h2>
+    <h1 class="page-title">Presensi gym</h1>
     <p class="page-subtitle">
       Booking gym hari ini. Presensi hanya bisa dicatat pada tanggal booking.
     </p>
   </div>
 
-  <v-card class="table-card" rounded="xl">
+  <v-card class="table-card">
     <v-card-text class="pa-6">
       <div v-if="loading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
@@ -15,9 +15,9 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Nama Member</th>
+              <th>Nama member</th>
               <th>Tanggal</th>
-              <th>Slot Waktu</th>
+              <th>Slot waktu</th>
               <th>Status</th>
               <th>Aksi</th>
             </tr>
@@ -58,7 +58,7 @@
                   :loading="processingId === item.id_booking_gym"
                   @click="item.id_presensi_gym && cetak(item.id_booking_gym, item.id_presensi_gym)"
                 >
-                  Cetak Struk
+                  Cetak struk
                 </v-btn>
               </td>
             </tr>

@@ -1,25 +1,30 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Aktivasi Member</h2>
-    <p class="page-subtitle">Proses aktivasi tahunan member</p>
+    <h1 class="page-title">Aktivasi member</h1>
+    <p class="page-subtitle">Aktifkan member untuk satu tahun.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Member</p>
-            <MemberPicker v-model="form.id_member" :error-messages="errors.id_member" />
+            <label class="field-label" for="f-member">Member</label>
+            <MemberPicker
+              id="f-member"
+              v-model="form.id_member"
+              :error-messages="errors.id_member"
+            />
           </div>
           <div>
-            <p class="field-label">Kasir</p>
+            <label class="field-label" for="f-kasir">Kasir</label>
             <v-text-field
+              id="f-kasir"
               :model-value="auth.user?.name"
               readonly
               variant="outlined"
               density="comfortable"
-              hint="Transaksi dicatat atas nama akun yang login"
+              hint="Transaksi dicatat atas nama akun yang sedang masuk."
               persistent-hint
             />
           </div>
@@ -33,7 +38,7 @@
             class="save-btn"
             prepend-icon="mdi-check"
           >
-            Proses Aktivasi
+            Proses aktivasi
           </v-btn>
         </div>
       </form>
@@ -62,7 +67,7 @@ async function store() {
   errors.value = {}
   try {
     const res = await transaksi.aktivasi(form)
-    toast.success('Berhasil Aktivasi Member!', { timeout: 2000 })
+    toast.success('Member diaktivasi.', { timeout: 2000 })
     form.id_member = ''
     printStruk('aktivasi', res.data.id_aktivasi)
   } catch (e) {

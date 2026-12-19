@@ -1,10 +1,10 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Edit Member</h2>
-    <p class="page-subtitle">Update member information</p>
+    <h1 class="page-title">Ubah data member</h1>
+    <p class="page-subtitle">Perbarui data diri dan kontak member.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <div v-if="fetchLoading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
@@ -13,8 +13,9 @@
       <form v-else @submit.prevent="update">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Member</p>
+            <label class="field-label" for="f-nama-member">Nama member</label>
             <v-text-field
+              id="f-nama-member"
               v-model="form.nama_member"
               placeholder="Masukkan nama member"
               variant="outlined"
@@ -24,8 +25,9 @@
           </div>
 
           <div>
-            <p class="field-label">Email</p>
+            <label class="field-label" for="f-email">Email</label>
             <v-text-field
+              id="f-email"
               v-model="form.email"
               type="email"
               placeholder="Masukkan email"
@@ -36,8 +38,9 @@
           </div>
 
           <div>
-            <p class="field-label">Telepon</p>
+            <label class="field-label" for="f-telepon">Telepon</label>
             <v-text-field
+              id="f-telepon"
               v-model="form.telepon"
               placeholder="Masukkan nomor telepon"
               variant="outlined"
@@ -47,8 +50,9 @@
           </div>
 
           <div>
-            <p class="field-label">Alamat</p>
+            <label class="field-label" for="f-alamat">Alamat</label>
             <v-text-field
+              id="f-alamat"
               v-model="form.alamat"
               placeholder="Masukkan alamat"
               variant="outlined"
@@ -58,8 +62,9 @@
           </div>
 
           <div>
-            <p class="field-label">Tanggal Lahir</p>
+            <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
+              id="f-tanggal-lahir"
               v-model="form.tanggal_lahir"
               type="date"
               variant="outlined"
@@ -74,7 +79,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'kasir.member.index' })"
           >
@@ -119,5 +124,5 @@ fetchData(
 )
 
 const update = () =>
-  submit(() => member.update(String(id), form), 'Berhasil Edit Member!', 'kasir.member.index')
+  submit(() => member.update(String(id), form), 'Data member diperbarui.', 'kasir.member.index')
 </script>

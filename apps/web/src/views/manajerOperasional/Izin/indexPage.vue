@@ -1,7 +1,7 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Izin Instruktur</h2>
-    <p class="page-subtitle">Kelola pengajuan izin instruktur</p>
+    <h1 class="page-title">Izin instruktur</h1>
+    <p class="page-subtitle">Konfirmasi atau tolak izin yang diajukan instruktur.</p>
   </div>
 
   <div v-if="loading" class="d-flex justify-center pa-8">
@@ -10,16 +10,16 @@
 
   <template v-else>
     <!-- Confirmed -->
-    <v-card class="table-card mb-4" rounded="xl">
+    <v-card class="table-card mb-4">
       <v-card-text class="pa-6">
-        <p class="section-label">✓ SUDAH DIPUTUSKAN</p>
+        <h2 class="section-label">Sudah diputuskan</h2>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Instruktur</th>
                 <th>Kelas</th>
-                <th>Detail Izin</th>
+                <th>Detail izin</th>
                 <th>Tanggal</th>
                 <th>Status</th>
               </tr>
@@ -47,16 +47,16 @@
     </v-card>
 
     <!-- Unconfirmed -->
-    <v-card class="table-card" rounded="xl">
+    <v-card class="table-card">
       <v-card-text class="pa-6">
-        <p class="section-label">⏳ MENUNGGU KONFIRMASI</p>
+        <h2 class="section-label">Menunggu konfirmasi</h2>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Instruktur</th>
                 <th>Kelas</th>
-                <th>Detail Izin</th>
+                <th>Detail izin</th>
                 <th>Tanggal</th>
                 <th>Pengganti</th>
                 <th>Aksi</th>
@@ -100,7 +100,7 @@
                     size="small"
                     rounded="lg"
                     variant="text"
-                    color="red"
+                    color="error"
                     class="ml-1"
                     :disabled="processingId === item.id_izin"
                     @click="tolak(item.id_izin)"

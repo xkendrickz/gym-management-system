@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Tambah Instruktur</h2>
-    <p class="page-subtitle">Daftarkan instruktur baru</p>
+    <h1 class="page-title">Tambah instruktur</h1>
+    <p class="page-subtitle">Instruktur baru bisa langsung dipilih di jadwal.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Instruktur</p>
+            <label class="field-label" for="f-nama-instruktur">Nama instruktur</label>
             <v-text-field
+              id="f-nama-instruktur"
               v-model="form.nama_instruktur"
               placeholder="Masukkan nama instruktur"
               variant="outlined"
@@ -19,8 +20,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tanggal Lahir</p>
+            <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
+              id="f-tanggal-lahir"
               v-model="form.tanggal_lahir"
               type="date"
               variant="outlined"
@@ -29,8 +31,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Username</p>
+            <label class="field-label" for="f-username">Username</label>
             <v-text-field
+              id="f-username"
               v-model="form.username"
               placeholder="Masukkan username"
               variant="outlined"
@@ -39,8 +42,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Password</p>
+            <label class="field-label" for="f-password">Password</label>
             <v-text-field
+              id="f-password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="Masukkan password"
@@ -56,7 +60,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'admin.instruktur.index' })"
             >Batal</v-btn
@@ -87,5 +91,5 @@ const { form, errors, loading, submit } = useForm({
 })
 
 const store = () =>
-  submit(() => instruktur.create(form), 'Berhasil Tambah Instruktur!', 'admin.instruktur.index')
+  submit(() => instruktur.create(form), 'Instruktur ditambahkan.', 'admin.instruktur.index')
 </script>

@@ -1,18 +1,19 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Edit Jadwal Harian</h2>
-    <p class="page-subtitle">Ubah status kelas hari ini</p>
+    <h1 class="page-title">Ubah jadwal harian</h1>
+    <p class="page-subtitle">Liburkan kelas atau ganti instrukturnya.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <div v-if="fetchLoading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
       </div>
       <form v-else @submit.prevent="update">
         <div>
-          <p class="field-label">Status Kelas</p>
+          <label class="field-label" for="f-status-kelas">Status kelas</label>
           <v-select
+            id="f-status-kelas"
             v-model="form.status"
             :items="statusItems"
             placeholder="Pilih status"
@@ -22,8 +23,9 @@
           />
         </div>
         <div v-if="form.status === 'Digantikan'" class="mt-4">
-          <p class="field-label">Instruktur Pengganti</p>
+          <label class="field-label" for="f-instruktur-pengganti">Instruktur pengganti</label>
           <v-select
+            id="f-instruktur-pengganti"
             v-model="form.id_instruktur_pengganti"
             :items="instrukturItems"
             item-title="nama_instruktur"
@@ -42,7 +44,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'mo.jadwalHarian.index' })"
             >Batal</v-btn
@@ -91,9 +93,5 @@ onMounted(async () => {
 })
 
 const update = () =>
-  submit(
-    () => jadwalHarian.update(String(id), form),
-    'Berhasil Edit Jadwal!',
-    'mo.jadwalHarian.index',
-  )
+  submit(() => jadwalHarian.update(String(id), form), 'Jadwal diperbarui.', 'mo.jadwalHarian.index')
 </script>

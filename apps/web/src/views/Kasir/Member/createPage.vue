@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">New Member</h2>
-    <p class="page-subtitle">Register a new gym member</p>
+    <h1 class="page-title">Member baru</h1>
+    <p class="page-subtitle">Daftarkan member baru.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Member</p>
+            <label class="field-label" for="f-nama-member">Nama member</label>
             <v-text-field
+              id="f-nama-member"
               v-model="form.nama_member"
               placeholder="Masukkan nama member"
               variant="outlined"
@@ -20,8 +21,9 @@
           </div>
 
           <div>
-            <p class="field-label">Email</p>
+            <label class="field-label" for="f-email">Email</label>
             <v-text-field
+              id="f-email"
               v-model="form.email"
               type="email"
               placeholder="Masukkan email"
@@ -32,8 +34,9 @@
           </div>
 
           <div>
-            <p class="field-label">Telepon</p>
+            <label class="field-label" for="f-telepon">Telepon</label>
             <v-text-field
+              id="f-telepon"
               v-model="form.telepon"
               placeholder="Masukkan nomor telepon"
               variant="outlined"
@@ -43,8 +46,9 @@
           </div>
 
           <div>
-            <p class="field-label">Alamat</p>
+            <label class="field-label" for="f-alamat">Alamat</label>
             <v-text-field
+              id="f-alamat"
               v-model="form.alamat"
               placeholder="Masukkan alamat"
               variant="outlined"
@@ -54,8 +58,9 @@
           </div>
 
           <div>
-            <p class="field-label">Status</p>
+            <label class="field-label" for="f-status">Status</label>
             <v-select
+              id="f-status"
               v-model="form.status"
               :items="['aktif', 'tidak aktif']"
               placeholder="Pilih status"
@@ -66,8 +71,9 @@
           </div>
 
           <div>
-            <p class="field-label">Tanggal Lahir</p>
+            <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
+              id="f-tanggal-lahir"
               v-model="form.tanggal_lahir"
               type="date"
               variant="outlined"
@@ -77,8 +83,9 @@
           </div>
 
           <div>
-            <p class="field-label">Tanggal Pendaftaran</p>
+            <label class="field-label" for="f-tanggal-pendaftaran">Tanggal pendaftaran</label>
             <v-text-field
+              id="f-tanggal-pendaftaran"
               v-model="form.tanggal_daftar"
               type="date"
               variant="outlined"
@@ -88,8 +95,9 @@
           </div>
 
           <div>
-            <p class="field-label">Username</p>
+            <label class="field-label" for="f-username">Username</label>
             <v-text-field
+              id="f-username"
               v-model="form.username"
               placeholder="Masukkan username"
               variant="outlined"
@@ -99,8 +107,9 @@
           </div>
 
           <div>
-            <p class="field-label">Password</p>
+            <label class="field-label" for="f-password">Password</label>
             <v-text-field
+              id="f-password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="Masukkan password"
@@ -118,7 +127,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'kasir.member.index' })"
           >
@@ -155,6 +164,5 @@ const { form, errors, loading, submit } = useForm({
   password: '',
 })
 
-const store = () =>
-  submit(() => member.create(form), 'Berhasil Register Member!', 'kasir.member.index')
+const store = () => submit(() => member.create(form), 'Member terdaftar.', 'kasir.member.index')
 </script>

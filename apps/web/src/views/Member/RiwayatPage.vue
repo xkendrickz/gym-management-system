@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="segmented" role="tablist">
+    <div class="segmented" role="tablist" aria-label="Jenis riwayat">
       <button
         v-for="t in tabs"
         :key="t.value"
@@ -22,7 +22,10 @@
         <div class="app-card-row">
           <div>
             <p class="app-card-title">{{ p.kelas ?? p.nama_aktivitas }}</p>
-            <p class="app-card-meta">{{ tanggal(p.tanggal) }} · {{ p.jenis }}</p>
+            <p class="app-card-meta">
+              {{ tanggal(p.tanggal) }} ·
+              {{ jenisLabel(p.jenis) }}
+            </p>
           </div>
           <span class="app-chip" :class="chipClass(p.status)">{{ p.status }}</span>
         </div>
@@ -43,7 +46,7 @@
             <p class="app-card-meta">{{ tanggal(t.tanggal) }} · {{ t.no_struk }}</p>
           </div>
           <div class="text-right">
-            <p class="app-card-title">{{ rupiah(t.nominal) }}</p>
+            <p class="app-card-title num">{{ rupiah(t.nominal) }}</p>
             <p v-if="t.sesi" class="app-card-meta">{{ t.sesi }} sesi</p>
           </div>
         </div>
@@ -57,7 +60,7 @@
 import { ref, watch } from 'vue'
 import { me } from '@/api'
 import { useList } from '@/composables/useList'
-import { rupiah, tanggal } from '@/lib/format'
+import { jam, rupiah, tanggal } from '@/lib/format'
 import MoreButton from '@/components/MoreButton.vue'
 
 // FR-ATT-05 attendance, FR-DEP-03 transactions
@@ -74,6 +77,9 @@ watch(tab, (t) => {
   if (t === 'transaksi' && transaksi.items.value.length === 0) transaksi.more()
 })
 
+// A gym visit's kind is its slot time, "07:00:00"
+const jenisLabel = (jenis: string) => (/^\d{2}:\d{2}/.test(jenis) ? `slot ${jam(jenis)}` : jenis)
+
 function chipClass(status: string) {
   if (status === 'Hadir') return 'success'
   if (status === 'Dibatalkan' || status === 'Kelas Libur') return 'danger'
@@ -88,23 +94,26 @@ function chipClass(status: string) {
   padding: 4px;
   margin-bottom: 16px;
   background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-border-color), 0.08);
   border-radius: 12px;
 }
 
 .segmented button {
   flex: 1;
+  min-height: 44px;
   background: transparent;
   border: 0;
-  padding: 8px;
   border-radius: 9px;
   color: rgb(var(--v-theme-muted));
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
+.segmented button:hover {
+  color: rgb(var(--v-theme-on-surface));
+}
+
 .segmented button.active {
-  background: rgba(var(--v-theme-primary), 0.18);
-  color: rgb(var(--v-theme-primary-lighten-1));
+  background: rgb(var(--v-theme-secondary));
+  color: rgb(var(--v-theme-on-secondary));
 }
 </style>

@@ -1,12 +1,12 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Edit Jadwal Umum</h2>
+    <h1 class="page-title">Ubah jadwal umum</h1>
     <p class="page-subtitle">
       Ubah hari, jam, kelas atau instruktur. Jadwal harian yang sudah dibuat tidak ikut berubah.
     </p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <div v-if="fetchLoading" class="d-flex justify-center pa-8">
         <v-progress-circular indeterminate color="primary" />
@@ -14,8 +14,9 @@
       <form v-else @submit.prevent="update">
         <div class="form-grid">
           <div>
-            <p class="field-label">Hari</p>
+            <label class="field-label" for="f-hari">Hari</label>
             <v-select
+              id="f-hari"
               v-model="form.hari"
               :items="HARI"
               variant="outlined"
@@ -24,8 +25,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Kelas</p>
+            <label class="field-label" for="f-kelas">Kelas</label>
             <v-select
+              id="f-kelas"
               v-model="form.id_kelas"
               :items="kelass"
               item-title="nama_kelas"
@@ -36,8 +38,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Instruktur</p>
+            <label class="field-label" for="f-instruktur">Instruktur</label>
             <v-select
+              id="f-instruktur"
               v-model="form.id_instruktur"
               :items="instrukturs"
               item-title="nama_instruktur"
@@ -48,8 +51,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Jam</p>
+            <label class="field-label" for="f-jam">Jam</label>
             <v-text-field
+              id="f-jam"
               v-model="form.jam"
               type="time"
               variant="outlined"
@@ -62,7 +66,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'mo.jadwalUmum.index' })"
             >Batal</v-btn
@@ -118,5 +122,5 @@ onMounted(async () => {
 })
 
 const update = () =>
-  submit(() => jadwalUmum.update(String(id), form), 'Berhasil Edit Jadwal!', 'mo.jadwalUmum.index')
+  submit(() => jadwalUmum.update(String(id), form), 'Jadwal diperbarui.', 'mo.jadwalUmum.index')
 </script>

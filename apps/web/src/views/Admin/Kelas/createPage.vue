@@ -1,16 +1,17 @@
 <template>
   <div class="page-header">
-    <h2 class="page-title">Tambah Kelas</h2>
-    <p class="page-subtitle">Daftarkan kelas gym baru</p>
+    <h1 class="page-title">Tambah kelas</h1>
+    <p class="page-subtitle">Kelas baru bisa langsung dipakai di jadwal umum.</p>
   </div>
 
-  <v-card class="form-card" rounded="xl">
+  <v-card class="form-card">
     <v-card-text class="pa-6">
       <form @submit.prevent="store">
         <div class="form-grid">
           <div>
-            <p class="field-label">Nama Kelas</p>
+            <label class="field-label" for="f-nama-kelas">Nama kelas</label>
             <v-text-field
+              id="f-nama-kelas"
               v-model="form.nama_kelas"
               placeholder="Contoh: Yoga, Zumba, Body Combat"
               variant="outlined"
@@ -19,8 +20,9 @@
             />
           </div>
           <div>
-            <p class="field-label">Tarif (Rp)</p>
+            <label class="field-label" for="f-tarif-rp">Tarif (Rp)</label>
             <v-text-field
+              id="f-tarif-rp"
               v-model="form.tarif"
               type="number"
               placeholder="Contoh: 50000"
@@ -35,7 +37,7 @@
         <div class="form-actions">
           <v-btn
             variant="outlined"
-            color="grey"
+            color="muted"
             rounded="lg"
             @click="router.push({ name: 'admin.kelas.index' })"
             >Batal</v-btn
@@ -61,5 +63,5 @@ const { form, errors, loading, submit } = useForm({
   tarif: '',
 })
 
-const store = () => submit(() => kelas.create(form), 'Berhasil Tambah Kelas!', 'admin.kelas.index')
+const store = () => submit(() => kelas.create(form), 'Kelas ditambahkan.', 'admin.kelas.index')
 </script>
