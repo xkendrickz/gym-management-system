@@ -95,8 +95,7 @@
         </div>
         <p class="text-sm text-muted">
           Yakin ingin menghapus
-          <strong class="text-high-emphasis">{{ toDelete?.nama_kelas }}</strong
-          >?
+          <strong class="text-high-emphasis">{{ toDelete?.nama_kelas }}</strong>?
         </p>
       </v-card-text>
       <v-card-actions class="px-6 pb-6 pt-0 gap-3">
