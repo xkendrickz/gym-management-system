@@ -84,6 +84,45 @@ class HistoryAndReportsTest extends TestCase
             ->assertJsonPath('meta.total_tahunan', 3000000);
     }
 
+    #[Group('FR-RPT-01')]
+    public function test_revenue_report_adds_each_source_up_per_month_of_the_year()
+    {
+        $kasir = $this->pegawai(3);
+        $member = Member::factory()->create();
+        $kelas = Kelas::create(['nama_kelas' => 'Yoga', 'tarif' => 50000]);
+        $row = fn (string $no) => [
+            'id_member' => $member->id_member, 'id_pegawai' => $kasir->id_pegawai, 'no_struk' => $no,
+        ];
+
+        DB::table('aktivasi')->insert([
+            $row('A1') + ['tanggal_aktivasi' => '2025-01-01', 'harga' => 3000000],
+            $row('A2') + ['tanggal_aktivasi' => '2025-01-31', 'harga' => 3000000],
+            $row('A3') + ['tanggal_aktivasi' => '2024-12-31', 'harga' => 3000000],
+        ]);
+        DB::table('deposit_reguler')->insert([
+            $row('R1') + ['tanggal' => '2025-01-15', 'deposit' => 500000, 'bonus' => 100000],
+            $row('R2') + ['tanggal' => '2025-12-31', 'deposit' => 1000000, 'bonus' => 0],
+        ]);
+        DB::table('deposit_paket')->insert([
+            $row('P1') + ['tanggal' => '2025-03-10', 'id_kelas' => $kelas->id_kelas, 'harga' => 250000, 'deposit' => 5],
+            $row('P2') + ['tanggal' => '2025-03-10', 'id_kelas' => $kelas->id_kelas, 'harga' => 500000, 'deposit' => 10],
+        ]);
+
+        Sanctum::actingAs($this->pegawai(2));
+        $data = $this->getJson('/api/laporanPendapatan/2025')
+            ->assertOk()
+            ->assertJsonPath('meta.total_tahunan', 8250000)
+            ->json('data');
+
+        $this->assertCount(12, $data);
+        $this->assertEquals([6000000, 500000, 6500000], [$data[0]['total_aktivasi'], $data[0]['total_deposit'], $data[0]['total_bulanan']]);
+        $this->assertEquals(0, $data[1]['total_bulanan']);
+        $this->assertEquals(750000, $data[2]['total_deposit']);
+        $this->assertEquals(1000000, $data[11]['total_bulanan']);
+
+        $this->getJson('/api/dropdownPendapatan')->assertJsonPath('data.years', [['year' => 2024], ['year' => 2025]]);
+    }
+
     #[Group('FR-ADM-04')]
     public function test_class_or_instructor_with_weekly_slots_cannot_be_deleted()
     {

@@ -51,7 +51,7 @@ test('FR-MEM-03 the kasir prints a member card from the member list', async ({ p
   await login(page, 'kasir', 'kasir123')
   await page.goto('/kasir/member')
   const row = page.getByRole('row', { name: new RegExp(MEMBER.name) })
-  await row.locator('button:has(.mdi-card-account-details)').click()
+  await row.getByRole('button', { name: 'Cetak kartu member' }).click()
 
   await expect(page).toHaveURL(/\/print\/struk\/kartu\/\d+/)
   await expect(page.locator('.print-sheet')).toContainText('MEMBER CARD')

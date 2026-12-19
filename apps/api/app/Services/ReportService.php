@@ -13,6 +13,7 @@ use App\Models\DepositReguler;
 use App\Models\Instruktur;
 use App\Models\JadwalHarian;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,9 +25,9 @@ class ReportService
     public function revenueYears(): array
     {
         $dates = collect()
-            ->merge(Aktivasi::pluck('tanggal_aktivasi'))
-            ->merge(DepositReguler::pluck('tanggal'))
-            ->merge(DepositKelas::pluck('tanggal'));
+            ->merge(Aktivasi::distinct()->pluck('tanggal_aktivasi'))
+            ->merge(DepositReguler::distinct()->pluck('tanggal'))
+            ->merge(DepositKelas::distinct()->pluck('tanggal'));
 
         return ['data' => ['years' => $this->distinctYears($dates)]];
     }
@@ -62,16 +63,15 @@ class ReportService
      */
     public function revenue(int $tahun): array
     {
+        $aktivasi = $this->monthlySums(Aktivasi::query(), 'tanggal_aktivasi', 'harga', $tahun);
+        $depositPaket = $this->monthlySums(DepositKelas::query(), 'tanggal', 'harga', $tahun);
+        $depositReguler = $this->monthlySums(DepositReguler::query(), 'tanggal', 'deposit', $tahun);
+
         $monthlyData = [];
 
         for ($month = 1; $month <= 12; $month++) {
-            [$from, $to] = $this->range($tahun, $month);
-
-            $totalAktivasi = (float) Aktivasi::whereBetween('tanggal_aktivasi', [$from, $to])->sum('harga');
-            $totalDepositPaket = (float) DepositKelas::whereBetween('tanggal', [$from, $to])->sum('harga');
-            $totalDepositReguler = (float) DepositReguler::whereBetween('tanggal', [$from, $to])->sum('deposit');
-
-            $totalDeposit = $totalDepositPaket + $totalDepositReguler;
+            $totalAktivasi = (float) $aktivasi[$month];
+            $totalDeposit = (float) ($depositPaket[$month] + $depositReguler[$month]);
             $totalBulanan = $totalAktivasi + $totalDeposit;
 
             $monthlyData[] = [
@@ -94,11 +94,35 @@ class ReportService
     }
 
     /**
+     * The sum of $amount per month of a year, keyed 1 to 12, in one query:
+     * the database sums per day and PHP adds the days of each month up, so
+     * it works on every database driver.
+     *
+     * @return array<int, float>
+     */
+    private function monthlySums(Builder $query, string $date, string $amount, int $tahun): array
+    {
+        $months = array_fill(1, 12, 0.0);
+
+        $query->whereBetween($date, ["{$tahun}-01-01", "{$tahun}-12-31"])
+            ->groupBy($date)
+            ->select($date)
+            ->selectRaw("SUM({$amount}) as total")
+            ->toBase()
+            ->get()
+            ->each(function ($row) use ($date, &$months) {
+                $months[(int) substr((string) $row->{$date}, 5, 2)] += (float) $row->total;
+            });
+
+        return $months;
+    }
+
+    /**
      * Periods with gym check-ins, which is what the report counts.
      */
     public function gymPeriods(): array
     {
-        $dates = BookingGym::where('status', GymBookingStatus::Attended->value)->pluck('tanggal');
+        $dates = BookingGym::where('status', GymBookingStatus::Attended->value)->distinct()->pluck('tanggal');
 
         return [
             'data' => [
@@ -140,10 +164,12 @@ class ReportService
 
     public function classPeriods(): array
     {
+        $dates = JadwalHarian::distinct()->pluck('hari');
+
         return [
             'data' => [
-                'months' => $this->distinctMonths(JadwalHarian::pluck('hari')),
-                'years' => $this->distinctYears(JadwalHarian::pluck('hari')),
+                'months' => $this->distinctMonths($dates),
+                'years' => $this->distinctYears($dates),
             ],
         ];
     }

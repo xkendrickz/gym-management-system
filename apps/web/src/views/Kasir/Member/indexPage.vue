@@ -90,6 +90,7 @@
                     variant="text"
                     color="primary"
                     size="small"
+                    aria-label="Cetak kartu member"
                     @click="printCard(item.id_member)"
                   >
                     <v-icon size="18">mdi-card-account-details</v-icon>
