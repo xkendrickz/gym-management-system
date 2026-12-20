@@ -24,7 +24,7 @@
     "axios": "^1.13.6",
     "pinia": "^3.0.4",
     "vue": "^3.5.29",
-    "vue-router": "^5.0.3",
+    "vue-router": "^5.7.2",
     "vue-toastification": "^2.0.0-rc.5",
     "vuetify": "^4.4.1"
   },
