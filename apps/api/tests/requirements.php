@@ -51,7 +51,7 @@ return [
     'FR-RPT-03' => 'Class activity for a month: for each class and instructor, the members who attended and the sessions cancelled by approved leave.',
     'FR-RPT-04' => 'Instructor performance for a month: sessions taught, sessions on approved leave, and that month\'s lateness in minutes.',
     'FR-RPT-05' => 'Report filters offer only periods that have data.',
-    'NFR-SEC-01' => 'Every endpoint except the two logins needs a valid token.',
+    'NFR-SEC-01' => 'Every endpoint except the login and the guest schedule needs a valid token.',
     'NFR-SEC-02' => 'Every endpoint checks the caller\'s role against the matrix in 2.2.',
     'NFR-SEC-03' => 'Members and instructors can read and change only their own records.',
     'NFR-SEC-04' => 'Login allows at most 5 failed attempts per minute per username and address.',
