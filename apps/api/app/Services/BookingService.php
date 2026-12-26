@@ -14,6 +14,7 @@ use App\Models\JadwalHarian;
 use App\Models\Member;
 use App\Support\Struk;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -255,18 +256,19 @@ class BookingService
     }
 
     /**
-     * Cancel every booking of a member that hasn't started, refunding the
-     * classes. The member stays locked, so no new booking slips in. Call
-     * inside a transaction.
+     * Cancel every booking of a member that hasn't started, or only those
+     * after a date, refunding the classes. Call inside a transaction with
+     * the member locked, so no new booking slips in.
      */
-    public function cancelUpcoming(int $idMember): void
+    public function cancelUpcoming(Member $member, ?CarbonInterface $after = null): void
     {
-        Member::lockForUpdate()->findOrFail($idMember);
+        $idMember = $member->id_member;
         $now = Carbon::now();
+        $from = max($now->toDateString(), $after?->copy()->addDay()->toDateString() ?? '');
 
         BookingGym::where('id_member', $idMember)
             ->where('status', GymBookingStatus::Booked)
-            ->where('tanggal', '>=', $now->toDateString())
+            ->where('tanggal', '>=', $from)
             ->lockForUpdate()
             ->get()
             ->filter(fn (BookingGym $b) => Carbon::parse("{$b->tanggal->toDateString()} {$b->slot_waktu}")->gt($now))
@@ -275,7 +277,7 @@ class BookingService
         BookingKelas::with('jadwalHarian', 'paket')
             ->where('id_member', $idMember)
             ->where('status', ClassBookingStatus::Booked)
-            ->whereHas('jadwalHarian', fn ($q) => $q->where('hari', '>=', $now->toDateString()))
+            ->whereHas('jadwalHarian', fn ($q) => $q->where('hari', '>=', $from))
             ->lockForUpdate()
             ->get()
             ->filter(fn (BookingKelas $b) => $b->jadwalHarian->startsAt()->gt($now))
@@ -293,6 +295,7 @@ class BookingService
                 // Bookings made before id_deposit_paket existed: the latest package for the class
                 ?? DepositKelas::where('id_member', $booking->id_member)
                     ->where('id_kelas', $session->id_kelas)
+                    ->whereNull('dibatalkan_pada')
                     ->orderByDesc('berlaku_sampai')
                     ->first();
             $paket?->increment('jumlah_deposit_paket');

@@ -20,6 +20,9 @@ const text = (value: unknown) =>
   value === null || value === undefined || value === '' ? '—' : String(value)
 const member = (d: { member_id?: string | null; nama_member?: string | null }) =>
   `${text(d.member_id)} / ${text(d.nama_member)}`
+/** A voided transaction's receipt says so, whenever it is printed */
+const batal = (d: { dibatalkan_pada: string | null }): [string, string][] =>
+  d.dibatalkan_pada ? [['Status', `DIBATALKAN ${tanggal(d.dibatalkan_pada)}`]] : []
 const kasir = (d: { id_pegawai?: number | null; nama_pegawai?: string | null }) =>
   `P${text(d.id_pegawai)} / ${text(d.nama_pegawai)}`
 
@@ -70,6 +73,7 @@ export const RECEIPTS = {
       noStruk: text(d.no_struk),
       tanggal: tanggal(d.tanggal_aktivasi),
       rows: [
+        ...batal(d),
         ['Member', member(d)],
         ['Biaya Aktivasi', rupiah(d.harga)],
         ['Masa Aktif Hingga', tanggal(d.masa_aktif)],
@@ -85,6 +89,7 @@ export const RECEIPTS = {
       noStruk: text(d.no_struk),
       tanggal: tanggal(d.tanggal),
       rows: [
+        ...batal(d),
         ['Member', member(d)],
         ['Kelas', text(d.nama_kelas)],
         ['Deposit', rupiah(d.harga)],
@@ -102,6 +107,7 @@ export const RECEIPTS = {
       noStruk: text(d.no_struk),
       tanggal: tanggal(d.tanggal),
       rows: [
+        ...batal(d),
         ['Member', member(d)],
         ['Deposit', rupiah(d.deposit)],
         ['Bonus Deposit', rupiah(d.bonus)],

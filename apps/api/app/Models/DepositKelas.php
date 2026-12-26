@@ -31,6 +31,7 @@ class DepositKelas extends Model
         'deposit',
         'jumlah_deposit_paket',
         'berlaku_sampai',
+        'dibatalkan_pada',
     ];
 
     protected function casts(): array
@@ -40,6 +41,7 @@ class DepositKelas extends Model
             'deposit'              => 'integer',
             'jumlah_deposit_paket' => 'integer',
             'berlaku_sampai'       => DateOnly::class,
+            'dibatalkan_pada'      => 'datetime',
         ];
     }
 
@@ -68,13 +70,15 @@ class DepositKelas extends Model
     }
 
     /**
-     * Packages with sessions left that are valid on a date (today by default).
+     * Packages with sessions left that are valid on a date (today by
+     * default), without voided ones.
      *
      * @param  Builder<DepositKelas>  $query
      */
     public function scopeUsable(Builder $query, ?string $onDate = null): void
     {
-        $query->where('deposit_paket.jumlah_deposit_paket', '>', 0)
+        $query->whereNull('deposit_paket.dibatalkan_pada')
+            ->where('deposit_paket.jumlah_deposit_paket', '>', 0)
             ->where('deposit_paket.berlaku_sampai', '>=', $onDate ?? now()->toDateString());
     }
 }

@@ -31,6 +31,17 @@ const navGroups = [
     ],
   },
   {
+    label: 'Transaksi',
+    items: [
+      {
+        name: 'mo.pembatalan',
+        label: 'Pembatalan',
+        icon: 'mdi-receipt-text-remove-outline',
+        route: 'mo.pembatalan',
+      },
+    ],
+  },
+  {
     label: 'Laporan',
     items: [
       {

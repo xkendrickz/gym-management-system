@@ -71,10 +71,23 @@
               <td data-label="Jam">{{ t.jam ?? '—' }}</td>
               <td data-label="No. struk">{{ t.no_struk }}</td>
               <td data-label="Jenis">
-                {{ JENIS[t.jenis] ?? t.jenis }}{{ t.nama_kelas ? ` · ${t.nama_kelas}` : '' }}
+                {{ TRANSACTION_LABEL[t.jenis] }}{{ t.nama_kelas ? ` · ${t.nama_kelas}` : '' }}
+                <span
+                  v-if="t.status_pembatalan !== null"
+                  class="d-block"
+                  :class="PEMBATALAN[t.status_pembatalan].kelas"
+                  :title="t.alasan_pembatalan ?? undefined"
+                  >{{ PEMBATALAN[t.status_pembatalan].teks }}</span
+                >
               </td>
               <td data-label="Member">{{ t.nama_member }}</td>
-              <td data-label="Jumlah" class="font-weight-bold">{{ rupiah(t.nominal) }}</td>
+              <td data-label="Jumlah">
+                <component
+                  :is="t.status_pembatalan === VOID.Approved ? 's' : 'span'"
+                  class="font-weight-bold"
+                  >{{ rupiah(t.nominal) }}</component
+                >
+              </td>
               <td data-label="Kasir">{{ t.nama_pegawai ?? '—' }}</td>
               <td>
                 <v-btn
@@ -83,9 +96,20 @@
                   variant="outlined"
                   color="primary"
                   prepend-icon="mdi-printer"
-                  @click="isReceiptType(t.jenis) && printStruk(t.jenis, t.id)"
+                  @click="printStruk(t.jenis, t.id)"
                 >
                   Cetak struk
+                </v-btn>
+                <v-btn
+                  v-if="t.status_pembatalan === null || t.status_pembatalan === VOID.Rejected"
+                  size="small"
+                  variant="text"
+                  color="error"
+                  class="ml-1"
+                  :aria-label="`Batalkan ${t.no_struk}`"
+                  @click="tanya(t)"
+                >
+                  Batalkan
                 </v-btn>
               </td>
             </tr>
@@ -95,23 +119,54 @@
       </div>
     </v-card-text>
   </v-card>
+
+  <ConfirmDialog
+    v-if="target"
+    v-model="dialog"
+    title="Ajukan pembatalan"
+    confirm-label="Ajukan ke MO"
+    :loading="busy === 'batal'"
+    @confirm="ajukan(target)"
+  >
+    <InfoRow label="Transaksi" :value="`${TRANSACTION_LABEL[target.jenis]} ${target.no_struk}`" />
+    <InfoRow label="Member" :value="target.nama_member" />
+    <InfoRow label="Jumlah" :value="rupiah(target.nominal)" />
+    <div class="mt-4">
+      <label class="field-label" for="f-alasan">Alasan pembatalan</label>
+      <v-textarea
+        id="f-alasan"
+        v-model="alasan"
+        rows="2"
+        maxlength="500"
+        placeholder="Misalnya: salah ketik jumlah, seharusnya Rp 1.000.000"
+        :error-messages="errorAlasan"
+      />
+    </div>
+    <p class="dialog-subtitle">
+      Saldo, paket, atau masa aktif member baru berubah setelah MO menyetujui. Catat transaksi yang
+      benar seperti biasa.
+    </p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { transaksi } from '@/api'
-import type { Meta } from '@/api/types'
+import { pembatalan, transaksi } from '@/api'
+import type { Meta, Transaksi, VoidStatus } from '@/api/types'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import InfoRow from '@/components/InfoRow.vue'
 import TablePager from '@/components/TablePager.vue'
 import { useList } from '@/composables/useList'
 import { usePrint } from '@/composables/usePrint'
+import { useAction } from '@/composables/useResource'
 import { hariIni, hariTanggal, rupiah } from '@/lib/format'
-import { isReceiptType } from '@/lib/print'
+import { TRANSACTION_LABEL, VOID } from '@/lib/status'
 
-const JENIS: Record<string, string> = {
-  aktivasi: 'Aktivasi',
-  depositReguler: 'Deposit reguler',
-  depositKelas: 'Deposit kelas',
+const PEMBATALAN: Record<VoidStatus, { teks: string; kelas: string }> = {
+  0: { teks: 'Pembatalan menunggu MO', kelas: 'text-primary' },
+  1: { teks: 'Dibatalkan', kelas: 'text-error' },
+  2: { teks: 'Pembatalan ditolak', kelas: 'row-meta' },
 }
 
 const route = useRoute()
@@ -151,9 +206,41 @@ const ringkasan = computed(() => {
       nominal: meta.value?.nominal ?? 0,
       jumlah: perJenis.reduce((n, r) => n + r.jumlah, 0),
     },
-    ...perJenis.map((r) => ({ ...r, label: JENIS[r.jenis] ?? r.jenis })),
+    ...perJenis.map((r) => ({ ...r, label: TRANSACTION_LABEL[r.jenis] })),
   ]
 })
+
+// FR-DEP-04: a mistyped sale is voided by the MO, not edited
+const { busy, act } = useAction()
+const dialog = ref(false)
+const target = ref<Transaksi | null>(null)
+const alasan = ref('')
+const errorAlasan = ref('')
+watch(alasan, () => (errorAlasan.value = ''))
+
+function tanya(t: Transaksi) {
+  target.value = t
+  alasan.value = ''
+  errorAlasan.value = ''
+  dialog.value = true
+}
+
+async function ajukan(t: Transaksi) {
+  if (!alasan.value.trim()) {
+    errorAlasan.value = 'Tulis alasannya, supaya MO bisa memutuskan.'
+    return
+  }
+  const ok = await act(
+    'batal',
+    async () =>
+      (await pembatalan.ajukan({ jenis: t.jenis, id_transaksi: t.id, alasan: alasan.value }))
+        .message,
+    'Gagal mengajukan pembatalan.',
+  )
+  if (!ok) return
+  dialog.value = false
+  await load()
+}
 </script>
 
 <style scoped>

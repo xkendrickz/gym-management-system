@@ -25,9 +25,9 @@ class ReportService
     public function revenueYears(): array
     {
         $dates = collect()
-            ->merge(Aktivasi::distinct()->pluck('tanggal_aktivasi'))
-            ->merge(DepositReguler::distinct()->pluck('tanggal'))
-            ->merge(DepositKelas::distinct()->pluck('tanggal'));
+            ->merge(Aktivasi::whereNull('dibatalkan_pada')->distinct()->pluck('tanggal_aktivasi'))
+            ->merge(DepositReguler::whereNull('dibatalkan_pada')->distinct()->pluck('tanggal'))
+            ->merge(DepositKelas::whereNull('dibatalkan_pada')->distinct()->pluck('tanggal'));
 
         return ['data' => ['years' => $this->distinctYears($dates)]];
     }
@@ -59,7 +59,7 @@ class ReportService
 
     /**
      * Revenue per month (FR-RPT-01): aktivasi, class packages and regular
-     * top-ups (the amount paid, without the bonus).
+     * top-ups (the amount paid, without the bonus). Voided ones don't count.
      */
     public function revenue(int $tahun): array
     {
@@ -104,7 +104,8 @@ class ReportService
     {
         $months = array_fill(1, 12, 0.0);
 
-        $query->whereBetween($date, ["{$tahun}-01-01", "{$tahun}-12-31"])
+        $query->whereNull('dibatalkan_pada')
+            ->whereBetween($date, ["{$tahun}-01-01", "{$tahun}-12-31"])
             ->groupBy($date)
             ->select($date)
             ->selectRaw("SUM({$amount}) as total")

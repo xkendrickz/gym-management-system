@@ -42,12 +42,14 @@ class ExpiryController extends Controller
 
         $paket = DepositKelas::with('member', 'kelas')
             ->whereHas('member')
+            ->whereNull('dibatalkan_pada')
             ->where('jumlah_deposit_paket', '>', 0)
             ->whereBetween('berlaku_sampai', [$since, $until])
             // Not when the member bought a newer package for the class
             ->whereNotExists(fn ($q) => $q->from('deposit_paket as newer')
                 ->whereColumn('newer.id_member', 'deposit_paket.id_member')
                 ->whereColumn('newer.id_kelas', 'deposit_paket.id_kelas')
+                ->whereNull('newer.dibatalkan_pada')
                 ->whereColumn('newer.berlaku_sampai', '>', 'deposit_paket.berlaku_sampai'))
             ->orderBy('berlaku_sampai')
             ->get()

@@ -868,6 +868,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pembatalan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Requests to void a transaction, pending first, then the latest;
+         *     ?status=0 (or a list, 1,2) narrows to those states
+         */
+        get: operations["pembatalan.index"];
+        put?: never;
+        /**
+         * The kasir asks to void a transaction, with a reason. Nothing changes
+         *     until the MO approves it
+         */
+        post: operations["pembatalan.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pembatalan/{pembatalan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approve (status = 1) or reject (status = 2) a pending request.
+         *     Approval takes the money, package or membership back from the member;
+         *     it is refused when they have already used it
+         */
+        put: operations["pembatalan.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/presensiGym": {
         parameters: {
             query?: never;
@@ -1033,7 +1078,8 @@ export interface paths {
          * The transactions of a day (today unless ?tanggal=), newest first.
          *     ?saya=1 keeps those the signed-in kasir recorded, to count a shift's
          *     cash; ?search= matches the receipt number and the member. The totals in
-         *     meta cover the whole day, whatever the search or page
+         *     meta cover the whole day, whatever the search or page, without voided
+         *     transactions
          */
         get: operations["transaksi.index"];
         put?: never;
@@ -1060,6 +1106,8 @@ export interface components {
             nama_member: string;
             id_pegawai: number;
             nama_pegawai: string;
+            /** @description When the MO approved voiding it, null while it stands */
+            dibatalkan_pada: string | null;
         };
         /** BookingGymResource */
         BookingGymResource: {
@@ -1110,6 +1158,8 @@ export interface components {
             nama_member: string;
             id_pegawai: number;
             nama_pegawai: string;
+            /** @description When the MO approved voiding it, null while it stands */
+            dibatalkan_pada: string | null;
         };
         /** DepositRegulerResource */
         DepositRegulerResource: {
@@ -1127,6 +1177,8 @@ export interface components {
             nama_member: string;
             id_pegawai: number;
             nama_pegawai: string;
+            /** @description When the MO approved voiding it, null while it stands */
+            dibatalkan_pada: string | null;
         };
         /**
          * GymBookingStatus
@@ -1324,6 +1376,37 @@ export interface components {
             tanggal_lahir: string | null;
             username: string;
         };
+        /** PembatalanResource */
+        PembatalanResource: {
+            id_pembatalan: number;
+            jenis: components["schemas"]["TransactionType"];
+            /** @description The id of the activation, top-up or package, for its receipt */
+            id_transaksi: number;
+            no_struk: string;
+            /** @description The day of the transaction */
+            tanggal: string;
+            /** @description The class of a package */
+            nama_kelas: string | null;
+            /** @description What the member paid, without bonus */
+            nominal: number;
+            /** @description The bonus of a top-up, taken back with it */
+            bonus: number;
+            id_member: number;
+            member_id: string | null;
+            nama_member: string;
+            /** @description The member's regular balance now */
+            sisa_deposit_reguler: number;
+            /** @description The kasir who recorded the transaction */
+            nama_pegawai: string;
+            alasan: string;
+            /** @description 0 pending, 1 approved, 2 rejected */
+            status: components["schemas"]["VoidStatus"];
+            /** @description The kasir who asked */
+            diajukan_oleh: string;
+            diajukan_pada: string | null;
+            diputuskan_oleh: string | null;
+            diputuskan_pada: string | null;
+        };
         /** PesertaKelasResource */
         PesertaKelasResource: {
             id_booking_kelas: number;
@@ -1397,6 +1480,12 @@ export interface components {
             berlaku_sampai: string | null;
         };
         /**
+         * TransactionType
+         * @description pembatalan.jenis, and the kind of a row in the kasir's transaction list. AppServiceProvider maps each value to its model.
+         * @enum {string}
+         */
+        TransactionType: "aktivasi" | "depositReguler" | "depositKelas";
+        /**
          * TransaksiRequest
          * @description A kasir transaction for a member: activation, top-up or class package.
          *     The route decides which fields apply.
@@ -1405,6 +1494,12 @@ export interface components {
             id_member: number;
             id_pegawai?: number | null;
         };
+        /**
+         * VoidStatus
+         * @description pembatalan.status
+         * @enum {integer}
+         */
+        VoidStatus: 0 | 1 | 2;
     };
     responses: {
         /** @description Validation error */
@@ -2141,6 +2236,8 @@ export interface operations {
                             /** @description Sessions bought, for a package */
                             sesi: number | null;
                             kelas: string | null;
+                            /** @description Voided by the MO, so it no longer counts */
+                            dibatalkan: boolean;
                             /** @description Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)" */
                             harga: string;
                         }[];
@@ -3656,6 +3753,110 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "pembatalan.index": {
+        parameters: {
+            query?: {
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "OK";
+                        data: components["schemas"]["PembatalanResource"][];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pembatalan.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    jenis: components["schemas"]["TransactionType"];
+                    id_transaksi: number;
+                    alasan: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Pembatalan diajukan. Menunggu persetujuan MO.";
+                        data: components["schemas"]["PembatalanResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "pembatalan.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The pembatalan id pembatalan */
+                pembatalan: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "1" | "2";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        message: "Transaksi dibatalkan." | "Pembatalan ditolak.";
+                        data: components["schemas"]["PembatalanResource"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "presensiGym.index": {
         parameters: {
             query?: {
@@ -4012,8 +4213,7 @@ export interface operations {
                         /** @constant */
                         message: "Daftar transaksi";
                         data: {
-                            /** @description aktivasi, depositReguler or depositKelas */
-                            jenis: string;
+                            jenis: components["schemas"]["TransactionType"];
                             /** @description The id of the activation, top-up or package, for its receipt */
                             id: number;
                             no_struk: string;
@@ -4027,6 +4227,8 @@ export interface operations {
                             /** @description What the member paid, without bonus */
                             nominal: number;
                             nama_pegawai: string | null;
+                            status_pembatalan: components["schemas"]["VoidStatus"] | null;
+                            alasan_pembatalan: string | null;
                         }[];
                         meta: {
                             page: number;
@@ -4034,9 +4236,9 @@ export interface operations {
                             total: number;
                             last_page: number;
                             tanggal: string;
-                            /** @description Count and money per kind, for the whole day */
+                            /** @description Count and money per kind, for the whole day, without voided ones */
                             ringkasan: {
-                                jenis: string;
+                                jenis: components["schemas"]["TransactionType"];
                                 jumlah: number;
                                 nominal: number;
                             }[];

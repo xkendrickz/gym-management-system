@@ -1450,6 +1450,10 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "dibatalkan": {
+                                                        "type": "boolean",
+                                                        "description": "Voided by the MO, so it no longer counts"
+                                                    },
                                                     "harga": {
                                                         "type": "string",
                                                         "description": "Display text, e.g. \"Rp 3.000.000\" or \"5 sesi (Rp 500.000)\""
@@ -1462,6 +1466,7 @@
                                                     "nominal",
                                                     "sesi",
                                                     "kelas",
+                                                    "dibatalkan",
                                                     "harga"
                                                 ]
                                             }
@@ -4652,6 +4657,239 @@
                 }
             }
         },
+        "/pembatalan": {
+            "get": {
+                "operationId": "pembatalan.index",
+                "summary": "Requests to void a transaction, pending first, then the latest;\n?status=0 (or a list, 1,2) narrows to those states",
+                "tags": [
+                    "Pembatalan"
+                ],
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "pattern": "^[012](,[012])*$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PembatalanResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "per_page",
+                                                "total",
+                                                "last_page"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "pembatalan.store",
+                "summary": "The kasir asks to void a transaction, with a reason. Nothing changes\nuntil the MO approves it",
+                "tags": [
+                    "Pembatalan"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "jenis": {
+                                        "$ref": "#/components/schemas/TransactionType"
+                                    },
+                                    "id_transaksi": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "alasan": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "jenis",
+                                    "id_transaksi",
+                                    "alasan"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Pembatalan diajukan. Menunggu persetujuan MO."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PembatalanResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/pembatalan/{pembatalan}": {
+            "put": {
+                "operationId": "pembatalan.update",
+                "summary": "Approve (status = 1) or reject (status = 2) a pending request.\nApproval takes the money, package or membership back from the member;\nit is refused when they have already used it",
+                "tags": [
+                    "Pembatalan"
+                ],
+                "parameters": [
+                    {
+                        "name": "pembatalan",
+                        "in": "path",
+                        "required": true,
+                        "description": "The pembatalan id pembatalan",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "1",
+                                            "2"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "status"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "enum": [
+                                                "Transaksi dibatalkan.",
+                                                "Pembatalan ditolak."
+                                            ]
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PembatalanResource"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/presensiGym": {
             "get": {
                 "operationId": "presensiGym.index",
@@ -5377,7 +5615,7 @@
         "/transaksi": {
             "get": {
                 "operationId": "transaksi.index",
-                "summary": "The transactions of a day (today unless ?tanggal=), newest first.\n?saya=1 keeps those the signed-in kasir recorded, to count a shift's\ncash; ?search= matches the receipt number and the member. The totals in\nmeta cover the whole day, whatever the search or page",
+                "summary": "The transactions of a day (today unless ?tanggal=), newest first.\n?saya=1 keeps those the signed-in kasir recorded, to count a shift's\ncash; ?search= matches the receipt number and the member. The totals in\nmeta cover the whole day, whatever the search or page, without voided\ntransactions",
                 "tags": [
                     "Transaksi"
                 ],
@@ -5422,8 +5660,7 @@
                                                 "type": "object",
                                                 "properties": {
                                                     "jenis": {
-                                                        "type": "string",
-                                                        "description": "aktivasi, depositReguler or depositKelas"
+                                                        "$ref": "#/components/schemas/TransactionType"
                                                     },
                                                     "id": {
                                                         "type": "integer",
@@ -5464,6 +5701,23 @@
                                                             "string",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "status_pembatalan": {
+                                                        "anyOf": [
+                                                            {
+                                                                "description": "The latest request to void it: 0 pending, 1 approved (voided), 2 rejected, null without one",
+                                                                "$ref": "#/components/schemas/VoidStatus"
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "alasan_pembatalan": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
@@ -5476,7 +5730,9 @@
                                                     "nama_member",
                                                     "nama_kelas",
                                                     "nominal",
-                                                    "nama_pegawai"
+                                                    "nama_pegawai",
+                                                    "status_pembatalan",
+                                                    "alasan_pembatalan"
                                                 ]
                                             }
                                         },
@@ -5500,12 +5756,12 @@
                                                 },
                                                 "ringkasan": {
                                                     "type": "array",
-                                                    "description": "Count and money per kind, for the whole day",
+                                                    "description": "Count and money per kind, for the whole day, without voided ones",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
                                                             "jenis": {
-                                                                "type": "string"
+                                                                "$ref": "#/components/schemas/TransactionType"
                                                             },
                                                             "jumlah": {
                                                                 "type": "integer"
@@ -5595,6 +5851,13 @@
                     },
                     "nama_pegawai": {
                         "type": "string"
+                    },
+                    "dibatalkan_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the MO approved voiding it, null while it stands"
                     }
                 },
                 "required": [
@@ -5607,7 +5870,8 @@
                     "member_id",
                     "nama_member",
                     "id_pegawai",
-                    "nama_pegawai"
+                    "nama_pegawai",
+                    "dibatalkan_pada"
                 ],
                 "title": "AktivasiResource"
             },
@@ -5768,6 +6032,13 @@
                     },
                     "nama_pegawai": {
                         "type": "string"
+                    },
+                    "dibatalkan_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the MO approved voiding it, null while it stands"
                     }
                 },
                 "required": [
@@ -5784,7 +6055,8 @@
                     "member_id",
                     "nama_member",
                     "id_pegawai",
-                    "nama_pegawai"
+                    "nama_pegawai",
+                    "dibatalkan_pada"
                 ],
                 "title": "DepositKelasResource"
             },
@@ -5831,6 +6103,13 @@
                     },
                     "nama_pegawai": {
                         "type": "string"
+                    },
+                    "dibatalkan_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the MO approved voiding it, null while it stands"
                     }
                 },
                 "required": [
@@ -5845,7 +6124,8 @@
                     "member_id",
                     "nama_member",
                     "id_pegawai",
-                    "nama_pegawai"
+                    "nama_pegawai",
+                    "dibatalkan_pada"
                 ],
                 "title": "DepositRegulerResource"
             },
@@ -6492,6 +6772,114 @@
                 ],
                 "title": "PegawaiResource"
             },
+            "PembatalanResource": {
+                "type": "object",
+                "properties": {
+                    "id_pembatalan": {
+                        "type": "integer"
+                    },
+                    "jenis": {
+                        "$ref": "#/components/schemas/TransactionType"
+                    },
+                    "id_transaksi": {
+                        "type": "integer",
+                        "description": "The id of the activation, top-up or package, for its receipt"
+                    },
+                    "no_struk": {
+                        "type": "string"
+                    },
+                    "tanggal": {
+                        "type": "string",
+                        "description": "The day of the transaction"
+                    },
+                    "nama_kelas": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The class of a package"
+                    },
+                    "nominal": {
+                        "type": "number",
+                        "description": "What the member paid, without bonus"
+                    },
+                    "bonus": {
+                        "type": "number",
+                        "description": "The bonus of a top-up, taken back with it"
+                    },
+                    "id_member": {
+                        "type": "integer"
+                    },
+                    "member_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "nama_member": {
+                        "type": "string"
+                    },
+                    "sisa_deposit_reguler": {
+                        "type": "number",
+                        "description": "The member's regular balance now"
+                    },
+                    "nama_pegawai": {
+                        "type": "string",
+                        "description": "The kasir who recorded the transaction"
+                    },
+                    "alasan": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "0 pending, 1 approved, 2 rejected",
+                        "$ref": "#/components/schemas/VoidStatus"
+                    },
+                    "diajukan_oleh": {
+                        "type": "string",
+                        "description": "The kasir who asked"
+                    },
+                    "diajukan_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "diputuskan_oleh": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "diputuskan_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id_pembatalan",
+                    "jenis",
+                    "id_transaksi",
+                    "no_struk",
+                    "tanggal",
+                    "nama_kelas",
+                    "nominal",
+                    "bonus",
+                    "id_member",
+                    "member_id",
+                    "nama_member",
+                    "sisa_deposit_reguler",
+                    "nama_pegawai",
+                    "alasan",
+                    "status",
+                    "diajukan_oleh",
+                    "diajukan_pada",
+                    "diputuskan_oleh",
+                    "diputuskan_pada"
+                ],
+                "title": "PembatalanResource"
+            },
             "PesertaKelasResource": {
                 "type": "object",
                 "properties": {
@@ -6787,6 +7175,16 @@
                 ],
                 "title": "StrukKelasResource"
             },
+            "TransactionType": {
+                "type": "string",
+                "description": "pembatalan.jenis, and the kind of a row in the kasir's transaction list. AppServiceProvider maps each value to its model.\n",
+                "enum": [
+                    "aktivasi",
+                    "depositReguler",
+                    "depositKelas"
+                ],
+                "title": "TransactionType"
+            },
             "TransaksiRequest": {
                 "type": "object",
                 "description": "A kasir transaction for a member: activation, top-up or class package.\nThe route decides which fields apply.",
@@ -6805,6 +7203,16 @@
                     "id_member"
                 ],
                 "title": "TransaksiRequest"
+            },
+            "VoidStatus": {
+                "type": "integer",
+                "description": "pembatalan.status\n",
+                "enum": [
+                    0,
+                    1,
+                    2
+                ],
+                "title": "VoidStatus"
             }
         },
         "responses": {

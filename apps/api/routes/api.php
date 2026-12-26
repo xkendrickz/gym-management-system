@@ -16,6 +16,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PegawaiController;
+use App\Http\Controllers\PembatalanController;
 use App\Http\Controllers\PresensiGymController;
 use App\Http\Controllers\PresensiInstrukturController;
 use App\Http\Controllers\PresensiKelasController;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Route;
 // Ids are numbers; anything else is a 404 before it reaches the database
 Route::patterns(array_fill_keys([
     'pegawai', 'instruktur', 'kelas', 'member', 'jadwalUmum', 'jadwalHarian',
-    'izin', 'aktivasi', 'depositReguler', 'depositKela', 'id',
+    'izin', 'aktivasi', 'depositReguler', 'depositKela', 'pembatalan', 'id',
 ], '[0-9]{1,18}'));
 
 Route::name('api.')->group(function () {
@@ -73,6 +74,8 @@ Route::name('api.')->group(function () {
             Route::put('jadwalHarian/{jadwalHarian}', [JadwalHarianController::class, 'update'])->name('jadwalHarian.update');
             Route::get('izin', [IzinController::class, 'index'])->name('izin.index');
             Route::put('izin/{izin}', [IzinController::class, 'update'])->name('izin.update');
+            Route::get('pembatalan', [PembatalanController::class, 'index'])->name('pembatalan.index');
+            Route::put('pembatalan/{pembatalan}', [PembatalanController::class, 'update'])->name('pembatalan.update');
 
             Route::get('laporanKinerjaInstruktur/{bulan}/{tahun}', [LaporanController::class, 'laporanKinerjaInstruktur'])->name('laporanKinerjaInstruktur');
             Route::get('laporanAktivitasGym/{bulan}/{tahun}', [LaporanController::class, 'laporanAktivitasGym'])->name('laporanAktivitasGym');
@@ -97,6 +100,7 @@ Route::name('api.')->group(function () {
             Route::apiResource('aktivasi', AktivasiController::class)->only(['store', 'show']);
             Route::apiResource('depositReguler', DepositRegulerController::class)->only(['store', 'show']);
             Route::apiResource('depositKelas', DepositKelasController::class)->only(['store', 'show']);
+            Route::post('pembatalan', [PembatalanController::class, 'store'])->name('pembatalan.store');
             Route::get('presensiGym', [PresensiGymController::class, 'index'])->name('presensiGym.index');
             Route::get('presensiGym/{id}', [PresensiGymController::class, 'show'])->name('presensiGym.show');
             Route::put('presensiGym/{id}', [PresensiGymController::class, 'update'])->name('presensiGym.update');

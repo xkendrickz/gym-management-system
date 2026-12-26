@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TransactionType;
+use App\Enums\VoidStatus;
+use App\Models\Pembatalan;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -16,7 +19,8 @@ class TransaksiController extends Controller
      * The transactions of a day (today unless ?tanggal=), newest first.
      * ?saya=1 keeps those the signed-in kasir recorded, to count a shift's
      * cash; ?search= matches the receipt number and the member. The totals in
-     * meta cover the whole day, whatever the search or page.
+     * meta cover the whole day, whatever the search or page, without voided
+     * transactions.
      */
     public function index(Request $request)
     {
@@ -36,14 +40,20 @@ class TransaksiController extends Controller
                 ->orderByDesc('id'),
             $request,
         );
-        $totals = $day()->groupBy('jenis')
+        $totals = $day()->whereNull('dibatalkan_pada')->groupBy('jenis')
             ->selectRaw('jenis, COUNT(*) as jumlah, SUM(nominal) as nominal')
             ->get()
             ->keyBy('jenis');
 
+        // The latest request to void each row, if any
+        $pembatalan = Pembatalan::whereIn('id_transaksi', collect($page->items())->pluck('id'))
+            ->orderBy('id_pembatalan')
+            ->get()
+            ->keyBy(fn (Pembatalan $p) => "{$p->jenis->value}-{$p->id_transaksi}");
+
         return $this->ok(collect($page->items())->map(fn ($row) => [
-            /** aktivasi, depositReguler or depositKelas */
-            'jenis'        => (string) $row->jenis,
+            /** @var TransactionType */
+            'jenis'        => TransactionType::from((string) $row->jenis),
             /** The id of the activation, top-up or package, for its receipt */
             'id'           => (int) $row->id,
             'no_struk'     => (string) $row->no_struk,
@@ -57,17 +67,24 @@ class TransaksiController extends Controller
             /** What the member paid, without bonus */
             'nominal'      => (float) $row->nominal,
             'nama_pegawai' => $row->nama_pegawai === null ? null : (string) $row->nama_pegawai,
+            /**
+             * The latest request to void it: 0 pending, 1 approved (voided), 2 rejected, null without one
+             *
+             * @var VoidStatus|null
+             */
+            'status_pembatalan' => $pembatalan->get("{$row->jenis}-{$row->id}")?->status,
+            'alasan_pembatalan' => $pembatalan->get("{$row->jenis}-{$row->id}")?->alasan,
         ]), 'Daftar transaksi', 200, [
             'page'      => $page->currentPage(),
             'per_page'  => $page->perPage(),
             'total'     => $page->total(),
             'last_page' => $page->lastPage(),
             'tanggal'   => $tanggal,
-            /** Count and money per kind, for the whole day */
-            'ringkasan' => collect(['aktivasi', 'depositReguler', 'depositKelas'])->map(fn (string $jenis) => [
+            /** Count and money per kind, for the whole day, without voided ones */
+            'ringkasan' => collect(TransactionType::cases())->map(fn (TransactionType $jenis) => [
                 'jenis'   => $jenis,
-                'jumlah'  => (int) ($totals[$jenis]->jumlah ?? 0),
-                'nominal' => (float) ($totals[$jenis]->nominal ?? 0),
+                'jumlah'  => (int) ($totals[$jenis->value]->jumlah ?? 0),
+                'nominal' => (float) ($totals[$jenis->value]->nominal ?? 0),
             ]),
             'nominal'   => (float) $totals->sum('nominal'),
         ]);
@@ -88,6 +105,7 @@ class TransaksiController extends Controller
                 "{$table}.{$key} as id",
                 "{$table}.no_struk",
                 "{$table}.created_at",
+                "{$table}.dibatalkan_pada",
                 "{$table}.{$amount} as nominal",
                 'member.id_member',
                 'member.member_id',

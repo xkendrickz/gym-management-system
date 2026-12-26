@@ -46,8 +46,11 @@
             <p class="app-card-meta">{{ tanggal(t.tanggal) }} · {{ t.no_struk }}</p>
           </div>
           <div class="text-right">
-            <p class="app-card-title num">{{ rupiah(t.nominal) }}</p>
-            <p v-if="t.sesi" class="app-card-meta">{{ t.sesi }} sesi</p>
+            <p class="app-card-title num">
+              <component :is="t.dibatalkan ? 's' : 'span'">{{ rupiah(t.nominal) }}</component>
+            </p>
+            <p v-if="t.dibatalkan" class="app-chip danger">Dibatalkan</p>
+            <p v-else-if="t.sesi" class="app-card-meta">{{ t.sesi }} sesi</p>
           </div>
         </div>
       </div>

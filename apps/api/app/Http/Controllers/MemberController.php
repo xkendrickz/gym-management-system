@@ -105,7 +105,7 @@ class MemberController extends Controller
     public function destroy(Member $member, BookingService $bookings)
     {
         DB::transaction(function () use ($member, $bookings) {
-            $bookings->cancelUpcoming($member->id_member);
+            $bookings->cancelUpcoming(Member::lockForUpdate()->findOrFail($member->id_member));
             $member->tokens()->delete();
             $member->delete();
         }, 3);

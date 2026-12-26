@@ -52,18 +52,45 @@
       <p v-else class="home-empty">Tidak ada izin yang perlu dikonfirmasi.</p>
     </div>
   </section>
+
+  <section
+    v-if="pembatalan.data.value.length"
+    class="home-section"
+    aria-labelledby="pembatalan-menunggu"
+  >
+    <div class="home-head">
+      <h2 id="pembatalan-menunggu">Pembatalan menunggu keputusan</h2>
+      <router-link :to="{ name: 'mo.pembatalan' }" class="home-link">Buka pembatalan</router-link>
+    </div>
+    <ul class="home-panel row-list">
+      <li v-for="p in pembatalan.data.value" :key="p.id_pembatalan">
+        <span class="row-main">
+          <span class="row-title">
+            {{ TRANSACTION_LABEL[p.jenis] }} {{ rupiah(p.nominal) }} · {{ p.nama_member }}
+          </span>
+          <span class="row-meta">{{ p.alasan }}</span>
+        </span>
+        <router-link :to="{ name: 'mo.pembatalan' }" class="home-link">Tinjau</router-link>
+      </li>
+    </ul>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { izin as izinApi, presensiInstruktur } from '@/api'
-import type { Izin, SesiInstruktur } from '@/api/types'
+import { izin as izinApi, pembatalan as pembatalanApi, presensiInstruktur } from '@/api'
+import type { Izin, Pembatalan, SesiInstruktur } from '@/api/types'
 import { useResource } from '@/composables/useResource'
-import { hariTanggal, jam } from '@/lib/format'
+import { hariTanggal, jam, rupiah } from '@/lib/format'
+import { TRANSACTION_LABEL } from '@/lib/status'
 import { jamSekarang, tanggalPanjang } from '@/lib/today'
 
 const sesi = useResource<SesiInstruktur[]>(presensiInstruktur.list, [])
 const izin = useResource<Izin[]>(
   async () => (await izinApi.list({ konfirmasi: '0', per_page: 20 })).items,
+  [],
+)
+const pembatalan = useResource<Pembatalan[]>(
+  async () => (await pembatalanApi.list({ status: '0', per_page: 20 })).items,
   [],
 )
 

@@ -30,6 +30,8 @@ class DepositRegulerResource extends JsonResource
             'nama_member'           => $this->member->nama_member,
             'id_pegawai'            => $this->id_pegawai,
             'nama_pegawai'          => $this->pegawai?->nama_pegawai,
+            /** When the MO approved voiding it, null while it stands */
+            'dibatalkan_pada' => $this->dibatalkan_pada?->toDateTimeString(),
         ];
     }
 }

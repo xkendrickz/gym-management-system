@@ -43,6 +43,18 @@ class MembershipService
     }
 
     /**
+     * Set when a membership ends, or null for a member who has none, after
+     * an activation was voided. Call inside a transaction.
+     */
+    public function setMasaAktif(Member $member, ?CarbonInterface $masaAktif): void
+    {
+        $member->update([
+            'masa_aktif' => $masaAktif,
+            'status'     => $masaAktif?->gte(Carbon::today()) ? MemberStatus::Active : MemberStatus::Inactive,
+        ]);
+    }
+
+    /**
      * Deactivate members whose membership ended before today (FR-EXP-01).
      * A member stays active through the last day of masa_aktif.
      *

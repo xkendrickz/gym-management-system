@@ -22,6 +22,8 @@ return [
     'FR-DEP-01' => 'Kasir records a regular top-up (BR-05 to BR-07) and prints a receipt with balance before, amount, bonus and new balance.',
     'FR-DEP-02' => 'Kasir sells a class package (BR-08 to BR-10) and prints a receipt with class, sessions, price and expiry.',
     'FR-DEP-03' => 'A member sees their transaction history: activations, top-ups and packages.',
+    'FR-DEP-04' => 'Kasir asks to void a transaction, with a reason, and sees whether the MO approved it (BR-28).',
+    'FR-DEP-05' => 'MO approves or rejects a request to void a transaction. Approval undoes it and takes it out of the revenue (BR-28).',
     'FR-SCH-01' => 'MO manages the weekly schedule: class, instructor, weekday and time.',
     'FR-SCH-02' => 'MO generates the daily schedule for the coming week (BR-24).',
     'FR-SCH-03' => 'MO marks a session Libur or assigns a substitute (BR-19, BR-21).',

@@ -206,6 +206,12 @@ const routes = [
         component: () => import('@/views/manajerOperasional/Izin/indexPage.vue'),
       },
       {
+        path: 'pembatalan',
+        name: 'mo.pembatalan',
+        meta: { title: 'Pembatalan transaksi' },
+        component: () => import('@/views/manajerOperasional/Pembatalan/indexPage.vue'),
+      },
+      {
         path: 'presensiInstruktur',
         name: 'mo.presensiInstruktur',
         meta: { title: 'Presensi instruktur' },

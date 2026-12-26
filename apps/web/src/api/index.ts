@@ -78,6 +78,15 @@ export const transaksi = {
   getDepositKelas: (id: Id) => get<Data<'depositKelas.show'>>(`/depositKelas/${id}`),
 }
 
+/** Voiding a transaction: the kasir asks, the MO decides */
+export const pembatalan = {
+  list: (params?: Query) => page<Row<'pembatalan.index'>>('/pembatalan', params),
+  ajukan: (body: FormOf<Input<'pembatalan.store'>>) =>
+    send<Data<'pembatalan.store'>>('post', '/pembatalan', body),
+  putuskan: (id: Id, body: FormOf<Input<'pembatalan.update'>>) =>
+    send<Data<'pembatalan.update'>>('put', `/pembatalan/${id}`, body),
+}
+
 export const presensiGym = {
   list: (params?: Query) => page<Row<'presensiGym.index'>>('/presensiGym', params),
   get: (id: Id) => get<Data<'presensiGym.show'>>(`/presensiGym/${id}`),

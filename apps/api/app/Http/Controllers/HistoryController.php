@@ -18,18 +18,18 @@ class HistoryController extends Controller
 
         $aktivasi = DB::table('aktivasi')
             ->select(DB::raw("'Aktivasi' as nama_aktivitas"), 'no_struk', 'tanggal_aktivasi as tanggal',
-                'harga as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'))
+                'harga as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'), 'dibatalkan_pada')
             ->where('id_member', $id);
 
         $depositKelas = DB::table('deposit_paket')
             ->join('kelas', 'deposit_paket.id_kelas', '=', 'kelas.id_kelas')
             ->select(DB::raw("'Deposit Paket' as nama_aktivitas"), 'deposit_paket.no_struk', 'deposit_paket.tanggal',
-                'deposit_paket.harga as nominal', 'deposit_paket.deposit as sesi', 'kelas.nama_kelas as kelas')
+                'deposit_paket.harga as nominal', 'deposit_paket.deposit as sesi', 'kelas.nama_kelas as kelas', 'deposit_paket.dibatalkan_pada')
             ->where('deposit_paket.id_member', $id);
 
         $depositReguler = DB::table('deposit_reguler')
             ->select(DB::raw("'Deposit Reguler' as nama_aktivitas"), 'no_struk', 'tanggal',
-                'deposit as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'))
+                'deposit as nominal', DB::raw('NULL as sesi'), DB::raw('NULL as kelas'), 'dibatalkan_pada')
             ->where('id_member', $id);
 
         // UNION ALL: two top-ups of the same amount on one day are two rows
@@ -54,6 +54,8 @@ class HistoryController extends Controller
                 /** Sessions bought, for a package */
                 'sesi'           => $sesi,
                 'kelas'          => $row->kelas === null ? null : (string) $row->kelas,
+                /** Voided by the MO, so it no longer counts */
+                'dibatalkan'     => $row->dibatalkan_pada !== null,
                 /** Display text, e.g. "Rp 3.000.000" or "5 sesi (Rp 500.000)" */
                 'harga'          => $sesi === null ? Rupiah::format($nominal) : "{$sesi} sesi (" . Rupiah::format($nominal) . ')',
             ];

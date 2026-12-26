@@ -135,6 +135,8 @@ describe('kasir desk', () => {
             nama_kelas: 'Yoga',
             nominal: 500000,
             nama_pegawai: 'Kasir',
+            status_pembatalan: null,
+            alasan_pembatalan: null,
           },
         ],
         meta: {
@@ -167,6 +169,42 @@ describe('kasir desk', () => {
     await button(wrapper, 'Cetak struk')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/print/struk/depositKelas/9')
+  })
+
+  it('FR-DEP-04 asks the MO to void a sale, with a reason, and shows where it stands', async () => {
+    const row = {
+      jenis: 'depositReguler',
+      id: 4,
+      no_struk: '26.12.4',
+      jam: '09:30',
+      nama_member: 'Budi',
+      nama_kelas: null,
+      nominal: 10000000,
+      nama_pegawai: 'Kasir',
+      status_pembatalan: null as number | null,
+      alasan_pembatalan: null as string | null,
+    }
+    const dayMeta = { ...meta, tanggal: hariIni(), nominal: 0, ringkasan: [] }
+    answers({ '/transaksi': { data: [row], meta: dayMeta } })
+    vi.mocked(api.post).mockResolvedValue({ data: { message: 'Diajukan', data: {} } })
+    const { wrapper } = await open(daftarPage, '/kasir/transaksi')
+
+    await button(wrapper, 'Batalkan')!.trigger('click')
+    await button(wrapper, 'Ajukan ke MO')!.trigger('click')
+    expect(api.post).not.toHaveBeenCalled()
+    expect(text(wrapper)).toContain('Tulis alasannya')
+
+    answers({ '/transaksi': { data: [{ ...row, status_pembatalan: 0 }], meta: dayMeta } })
+    await wrapper.find('#f-alasan').setValue('Salah ketik jumlah')
+    await button(wrapper, 'Ajukan ke MO')!.trigger('click')
+    await flushPromises()
+    expect(api.post).toHaveBeenCalledWith('/pembatalan', {
+      jenis: 'depositReguler',
+      id_transaksi: 4,
+      alasan: 'Salah ketik jumlah',
+    })
+    expect(text(wrapper)).toContain('Pembatalan menunggu MO')
+    expect(button(wrapper, 'Batalkan')).toBeUndefined()
   })
 
   describe('FR-ATT-01 gym check-in', () => {

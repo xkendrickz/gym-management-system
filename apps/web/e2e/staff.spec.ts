@@ -112,6 +112,33 @@ test('FR-MEM-04 a new member is registered, activated and seen in the day list',
   await expect(page.locator('.print-sheet')).toContainText(nama)
 })
 
+test('FR-DEP-05 a mistyped top-up is voided once the MO approves', async ({ page }) => {
+  const alasan = `Salah ketik ${Date.now() % 100_000}`
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/depositReguler')
+  await page.locator('.v-autocomplete').click()
+  await page.keyboard.type(MEMBER.name.split(' ')[0]!)
+  await page.locator('.v-overlay--active .v-list-item', { hasText: MEMBER.name }).click()
+  await page.locator('.v-text-field input:not([readonly])').last().fill('123000')
+  await page.click('button[type=submit]')
+  await page.getByRole('button', { name: 'Ya, proses' }).click()
+  await expect(page.locator('.print-sheet')).toContainText('STRUK DEPOSIT REGULER')
+
+  await page.goto('/kasir/transaksi')
+  const row = page.getByRole('row', { name: /123\.000/ }).first()
+  await row.getByRole('button', { name: /^Batalkan/ }).click()
+  await page.getByLabel('Alasan pembatalan').fill(alasan)
+  await page.getByRole('button', { name: 'Ajukan ke MO' }).click()
+  await expect(row).toContainText('Pembatalan menunggu MO')
+
+  await login(page, 'mo', 'mo123')
+  const pending = page.getByRole('listitem').filter({ hasText: alasan })
+  await pending.getByRole('link', { name: 'Tinjau' }).click()
+  await pending.getByRole('button', { name: 'Setujui' }).click()
+  await page.getByRole('button', { name: 'Ya, batalkan transaksi' }).click()
+  await expect(page.getByRole('row', { name: new RegExp(alasan) })).toContainText('Dibatalkan')
+})
+
 test('the Back button works right after signing in', async ({ page }) => {
   await login(page, 'admin', 'admin123')
   await expect(page).toHaveURL(/\/admin$/)

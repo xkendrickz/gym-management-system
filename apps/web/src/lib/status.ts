@@ -1,6 +1,13 @@
 // The API's status enums by name (app/Enums). `satisfies` fails the type
 // check if the contract's values change.
-import type { ClassBookingStatus, GymBookingStatus, LeaveStatus, SessionStatus } from '@/api/types'
+import type {
+  ClassBookingStatus,
+  GymBookingStatus,
+  LeaveStatus,
+  SessionStatus,
+  TransactionType,
+  VoidStatus,
+} from '@/api/types'
 
 export const SESSION = { Normal: 0, Libur: 1, Digantikan: 2 } as const satisfies Record<
   string,
@@ -23,6 +30,17 @@ export const LEAVE = { Pending: 0, Approved: 1, Rejected: 2 } as const satisfies
   string,
   LeaveStatus
 >
+
+export const VOID = { Pending: 0, Approved: 1, Rejected: 2 } as const satisfies Record<
+  string,
+  VoidStatus
+>
+
+export const TRANSACTION_LABEL: Record<TransactionType, string> = {
+  aktivasi: 'Aktivasi',
+  depositReguler: 'Deposit reguler',
+  depositKelas: 'Deposit kelas',
+}
 
 export const CLASS_BOOKING_LABEL: Record<ClassBookingStatus, string> = {
   0: 'Terdaftar',

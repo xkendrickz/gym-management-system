@@ -23,6 +23,7 @@ class Aktivasi extends Model
         'tanggal_aktivasi',
         'harga',
         'masa_aktif',
+        'dibatalkan_pada',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class Aktivasi extends Model
         return [
             'harga'      => 'float',
             'masa_aktif' => DateOnly::class,
+            'dibatalkan_pada' => 'datetime',
         ];
     }
 

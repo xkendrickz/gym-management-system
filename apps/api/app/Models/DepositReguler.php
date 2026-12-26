@@ -23,6 +23,7 @@ class DepositReguler extends Model
         'deposit',
         'bonus',
         'total_deposit_reguler',
+        'dibatalkan_pada',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class DepositReguler extends Model
             'deposit'               => 'float',
             'bonus'                 => 'float',
             'total_deposit_reguler' => 'float',
+            'dibatalkan_pada'       => 'datetime',
         ];
     }
 
