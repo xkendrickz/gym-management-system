@@ -130,8 +130,6 @@ const todayClasses = computed(() =>
 
 onMounted(() => {
   document.title = 'Masuk · Gym Management System'
-  window.history.pushState(null, '', window.location.href)
-  window.onpopstate = () => window.history.pushState(null, '', window.location.href)
 })
 
 async function login() {
@@ -148,7 +146,8 @@ async function login() {
     }
     auth.login(accountOf(user), token, role)
     toast.success(`Selamat datang, ${accountOf(user).name}.`, { timeout: 2000 })
-    router.push({ name: `${role}.beranda` })
+    // Back from the dashboard leaves the app instead of returning here
+    router.replace({ name: `${role}.beranda` })
   } catch (error) {
     const body = apiError(error)
     if (body?.errors) {

@@ -47,6 +47,49 @@ test('FR-DEP-01 the kasir tops up a balance and gets the receipt', async ({ page
   await expect(sheet).toContainText(/Bonus Deposit\s*Rp\s?300\.000/)
 })
 
+test('FR-DEP-02 the kasir sells a class package and gets the receipt', async ({ page }) => {
+  // A new class, so the member has no usable package for it yet
+  const nama = `Paket ${Date.now() % 100_000}`
+  await login(page, 'admin', 'admin123')
+  await page.goto('/admin/kelas/create')
+  await page.locator('.v-text-field input').nth(0).fill(nama)
+  await page.locator('.v-text-field input').nth(1).fill('100000')
+  await page.click('button[type=submit]')
+  await expect(page).toHaveURL(/\/admin\/kelas$/)
+
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/depositKelas')
+  await page.locator('.v-autocomplete').click()
+  await page.keyboard.type(MEMBER.name.split(' ')[0]!)
+  await page.locator('.v-overlay--active .v-list-item', { hasText: MEMBER.name }).click()
+  await page.locator('.v-select:not(.v-autocomplete)').nth(0).click()
+  await page.locator('.v-overlay--active .v-list-item', { hasText: nama }).click()
+  await page.locator('.v-select:not(.v-autocomplete)').nth(1).click()
+  await page.locator('.v-overlay--active .v-list-item', { hasText: '6 sesi' }).click()
+  await expect(page.locator('.total')).toContainText(/Rp\s?500\.000/)
+  await page.click('button[type=submit]')
+
+  await expect(page).toHaveURL(/\/print\/struk\/depositKelas\/\d+/)
+  const sheet = page.locator('.print-sheet')
+  await expect(sheet).toContainText('STRUK DEPOSIT KELAS')
+  await expect(sheet).toContainText(nama)
+  await expect(sheet).toContainText('6 sesi')
+})
+
+test('the Back button works right after signing in', async ({ page }) => {
+  await login(page, 'admin', 'admin123')
+  await expect(page).toHaveURL(/\/admin$/)
+  const menu = page.getByRole('navigation', { name: /Menu/ })
+  await menu.getByRole('link', { name: 'Kelas' }).click()
+  await expect(page).toHaveURL(/\/admin\/kelas$/)
+  await menu.getByRole('link', { name: 'Instruktur' }).click()
+  await expect(page).toHaveURL(/\/admin\/instruktur$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/admin\/kelas$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/admin$/)
+})
+
 test('FR-MEM-03 the kasir prints a member card from the member list', async ({ page }) => {
   await login(page, 'kasir', 'kasir123')
   await page.goto('/kasir/member')

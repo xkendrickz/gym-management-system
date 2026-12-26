@@ -1,7 +1,7 @@
 <template>
   <div class="page-header">
     <h1 class="page-title">Ubah data member</h1>
-    <p class="page-subtitle">Perbarui data diri dan kontak member.</p>
+    <p class="page-subtitle">Perbarui data diri, kontak dan password member.</p>
   </div>
 
   <v-card class="form-card">
@@ -72,6 +72,22 @@
               :error-messages="errors.tanggal_lahir"
             />
           </div>
+
+          <div>
+            <label class="field-label" for="f-password-baru">Password baru</label>
+            <v-text-field
+              id="f-password-baru"
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="Kosongkan jika tidak diubah"
+              variant="outlined"
+              density="comfortable"
+              :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+              @click:append-inner="showPassword = !showPassword"
+              :error-messages="errors.password"
+            />
+          </div>
         </div>
 
         <v-divider class="my-6" />
@@ -97,12 +113,14 @@
 
 <script setup lang="ts">
 import { member } from '@/api'
+import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
 
 const router = useRouter()
 const route = useRoute()
 const id = route.params.id
+const showPassword = ref(false)
 
 const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   nama_member: '',
@@ -110,6 +128,7 @@ const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   telepon: '',
   alamat: '',
   tanggal_lahir: '',
+  password: '',
 })
 
 fetchData(
