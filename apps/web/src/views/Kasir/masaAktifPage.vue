@@ -41,7 +41,14 @@
                 <td colspan="3" class="empty-row">Tidak ada data.</td>
               </tr>
               <tr v-for="item in member" :key="item.id_member">
-                <td>{{ item.member_id }} / {{ item.nama_member }}</td>
+                <td>
+                  <router-link
+                    :to="{ name: 'kasir.member.detail', params: { id: item.id_member } }"
+                    class="name-link"
+                  >
+                    {{ item.member_id }} / {{ item.nama_member }}
+                  </router-link>
+                </td>
                 <td>{{ item.telepon }}</td>
                 <td>
                   <span :class="item.sudah_berakhir ? 'expired-badge' : 'soon-badge'">
@@ -77,7 +84,14 @@
                 <td colspan="4" class="empty-row">Tidak ada data.</td>
               </tr>
               <tr v-for="item in paket" :key="item.id_deposit_paket">
-                <td>{{ item.member_id }} / {{ item.nama_member }}</td>
+                <td>
+                  <router-link
+                    :to="{ name: 'kasir.member.detail', params: { id: item.id_member } }"
+                    class="name-link"
+                  >
+                    {{ item.member_id }} / {{ item.nama_member }}
+                  </router-link>
+                </td>
                 <td>{{ item.nama_kelas }}</td>
                 <td>{{ item.jumlah_deposit_paket }}</td>
                 <td>

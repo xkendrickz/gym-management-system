@@ -16,17 +16,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { member } from '@/api'
 import type { Member } from '@/api/types'
 
 // The member list is paginated, so pick a member by searching the API
-defineProps<{ errorMessages?: string | string[] }>()
+const props = defineProps<{
+  errorMessages?: string | string[]
+  /** The member the form already has, who may not be among those loaded */
+  terpilih?: Member | null
+}>()
 const model = defineModel<number | string | null>()
 
 const items = ref<(Member & { label: string })[]>([])
 const loading = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
+
+const denganLabel = (m: Member) => ({ ...m, label: `${m.member_id} · ${m.nama_member}` })
 
 async function load(search = '') {
   loading.value = true
@@ -34,7 +40,7 @@ async function load(search = '') {
     const { items: found } = await member.list({ search: search || undefined, per_page: 20 })
     // Keep the picked member in the list, or the field shows their id instead of their name
     const picked = items.value.find((m) => m.id_member === model.value)
-    items.value = found.map((m) => ({ ...m, label: `${m.member_id} · ${m.nama_member}` }))
+    items.value = found.map(denganLabel)
     if (picked && !found.some((m) => m.id_member === picked.id_member)) items.value.push(picked)
   } catch {
     items.value = []
@@ -49,6 +55,14 @@ function onSearch(search: string) {
   if (items.value.some((m) => m.label === search)) return
   timer = setTimeout(() => load(search), 300)
 }
+
+watch(
+  () => props.terpilih,
+  (m) => {
+    if (m && !items.value.some((i) => i.id_member === m.id_member)) items.value.push(denganLabel(m))
+  },
+  { immediate: true },
+)
 
 onMounted(() => load())
 </script>

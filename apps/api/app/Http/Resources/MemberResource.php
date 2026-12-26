@@ -29,6 +29,8 @@ class MemberResource extends JsonResource
             'sisa_deposit_reguler' => $this->sisa_deposit_reguler,
             /** Active through this date */
             'masa_aktif'           => $this->masa_aktif?->toDateString(),
+            /** Usable class packages, on a single member */
+            'paket'                => PaketResource::collection($this->whenLoaded('pakets')),
         ];
     }
 }

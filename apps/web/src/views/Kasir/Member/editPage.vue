@@ -93,14 +93,7 @@
         <v-divider class="my-6" />
 
         <div class="form-actions">
-          <v-btn
-            variant="outlined"
-            color="muted"
-            rounded="lg"
-            @click="kembaliKe(router, 'kasir.member.index')"
-          >
-            Batal
-          </v-btn>
+          <v-btn variant="outlined" color="muted" rounded="lg" @click="kembali"> Batal </v-btn>
           <v-btn type="submit" :loading="loading" rounded="lg" class="save-btn">
             <v-icon start>mdi-content-save</v-icon>
             Simpan
@@ -122,6 +115,7 @@ const router = useRouter()
 const route = useRoute()
 const id = route.params.id
 const showPassword = ref(false)
+const kembali = () => kembaliKe(router, 'kasir.member.index', 'kasir.member.detail')
 
 const { form, errors, loading, fetchLoading, fetchData, submit } = useForm({
   nama_member: '',
@@ -144,5 +138,5 @@ fetchData(
 )
 
 const update = () =>
-  submit(() => member.update(String(id), form), 'Data member diperbarui.', 'kasir.member.index')
+  submit(() => member.update(String(id), form), 'Data member diperbarui.', kembali)
 </script>

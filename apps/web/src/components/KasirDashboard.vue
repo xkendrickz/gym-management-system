@@ -37,6 +37,12 @@ const navGroups = [
         icon: 'mdi-cash-multiple',
         route: 'kasir.depositkelas',
       },
+      {
+        name: 'kasir.transaksi',
+        label: 'Daftar transaksi',
+        icon: 'mdi-receipt-text-outline',
+        route: 'kasir.transaksi',
+      },
     ],
   },
   {

@@ -80,7 +80,10 @@
               <span class="row-title">{{ e.nama }}</span>
               <span class="row-meta">{{ e.keterangan }}</span>
             </span>
-            <router-link :to="{ name: e.aksi.route }" class="home-link">
+            <router-link
+              :to="{ name: e.aksi.route, query: { member: e.id_member } }"
+              class="home-link"
+            >
               {{ e.aksi.label }}
             </router-link>
           </li>
@@ -139,6 +142,7 @@ const berakhir = computed(() =>
   [
     ...expiring.data.value.member.map((m) => ({
       key: `m${m.id_member}`,
+      id_member: m.id_member,
       nama: m.nama_member,
       sampai: m.masa_aktif,
       keterangan: `${m.member_id} · masa aktif ${m.sudah_berakhir ? 'habis' : 'sampai'} ${tanggal(m.masa_aktif)}`,
@@ -146,6 +150,7 @@ const berakhir = computed(() =>
     })),
     ...expiring.data.value.paket.map((p) => ({
       key: `p${p.id_deposit_paket}`,
+      id_member: p.id_member,
       nama: p.nama_member,
       sampai: p.berlaku_sampai,
       keterangan: `Paket ${p.nama_kelas} · ${p.jumlah_deposit_paket} sesi · sampai ${tanggal(p.berlaku_sampai)}`,

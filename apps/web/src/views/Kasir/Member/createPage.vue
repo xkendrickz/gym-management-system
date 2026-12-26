@@ -140,5 +140,14 @@ const { form, errors, loading, submit } = useForm({
   password: '',
 })
 
-const store = () => submit(() => member.create(form), 'Member terdaftar.', 'kasir.member.index')
+// On to the new member's page, where activation is one tap away
+let id = 0
+const store = () =>
+  submit(
+    async () => {
+      id = (await member.create(form)).data.id_member
+    },
+    'Member terdaftar.',
+    () => router.replace({ name: 'kasir.member.detail', params: { id } }),
+  )
 </script>

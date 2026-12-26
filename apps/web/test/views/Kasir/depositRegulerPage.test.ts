@@ -61,7 +61,7 @@ describe('depositRegulerPage', () => {
       .trigger('click')
     await flushPromises()
     expect(api.post).toHaveBeenCalledTimes(1)
-    expect(printStruk).toHaveBeenCalledWith('depositReguler', 5)
+    expect(printStruk).toHaveBeenCalledWith('depositReguler', 5, false)
   })
 
   it('FR-DEP-01 shows no bonus when the balance is under Rp 500.000', async () => {
@@ -71,7 +71,7 @@ describe('depositRegulerPage', () => {
 
   it('asks for an amount above zero', async () => {
     const wrapper = await fill(0, '0')
-    expect(api.get).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Isi jumlah deposit.')
+    expect(wrapper.text()).not.toContain('Ya, proses')
   })
 })

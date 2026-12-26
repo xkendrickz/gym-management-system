@@ -7,9 +7,9 @@ import type { Data, Envelope, Meta, PageMeta } from './types'
 export type Query = Record<string, string | number | null | undefined>
 
 /** One page of a paginated list (NFR-PRF-01). */
-export interface Page<T> {
+export interface Page<T, M extends PageMeta = PageMeta> {
   items: T[]
-  meta: PageMeta
+  meta: M
 }
 
 /** The answer to a change: the API's message and the saved record. */
@@ -35,12 +35,16 @@ export async function get<T>(url: string, params?: Query): Promise<T> {
   return (await api.get<Envelope<T>>(url, { params })).data.data
 }
 
-export async function page<T>(url: string, params?: Query): Promise<Page<T>> {
-  const body = (await api.get<Envelope<T[], PageMeta>>(url, { params })).data
+export async function page<T, M extends PageMeta = PageMeta>(
+  url: string,
+  params?: Query,
+): Promise<Page<T, M>> {
+  const body = (await api.get<Envelope<T[], M>>(url, { params })).data
   const items = body.data
   return {
     items,
-    meta: body.meta ?? { page: 1, per_page: items.length, total: items.length, last_page: 1 },
+    meta:
+      body.meta ?? ({ page: 1, per_page: items.length, total: items.length, last_page: 1 } as M),
   }
 }
 

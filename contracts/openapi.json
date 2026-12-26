@@ -1084,6 +1084,9 @@
                                                             "id_deposit_paket": {
                                                                 "type": "integer"
                                                             },
+                                                            "id_member": {
+                                                                "type": "integer"
+                                                            },
                                                             "member_id": {
                                                                 "type": [
                                                                     "string",
@@ -1114,6 +1117,7 @@
                                                         },
                                                         "required": [
                                                             "id_deposit_paket",
+                                                            "id_member",
                                                             "member_id",
                                                             "nama_member",
                                                             "telepon",
@@ -3930,6 +3934,7 @@
         "/member/{member}": {
             "get": {
                 "operationId": "member.show",
+                "summary": "A member with their usable class packages",
                 "tags": [
                     "Member"
                 ],
@@ -5279,6 +5284,186 @@
                     }
                 }
             }
+        },
+        "/transaksi": {
+            "get": {
+                "operationId": "transaksi.index",
+                "summary": "The transactions of a day (today unless ?tanggal=), newest first.\n?saya=1 keeps those the signed-in kasir recorded, to count a shift's\ncash; ?search= matches the receipt number and the member. The totals in\nmeta cover the whole day, whatever the search or page",
+                "tags": [
+                    "Transaksi"
+                ],
+                "parameters": [
+                    {
+                        "name": "tanggal",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "saya",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Daftar transaksi"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "jenis": {
+                                                        "type": "string",
+                                                        "description": "aktivasi, depositReguler or depositKelas"
+                                                    },
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "description": "The id of the activation, top-up or package, for its receipt"
+                                                    },
+                                                    "no_struk": {
+                                                        "type": "string"
+                                                    },
+                                                    "jam": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "H:i, null for rows without a recorded time"
+                                                    },
+                                                    "id_member": {
+                                                        "type": "integer"
+                                                    },
+                                                    "member_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama_member": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama_kelas": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The class of a package"
+                                                    },
+                                                    "nominal": {
+                                                        "type": "number",
+                                                        "description": "What the member paid, without bonus"
+                                                    },
+                                                    "nama_pegawai": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "jenis",
+                                                    "id",
+                                                    "no_struk",
+                                                    "jam",
+                                                    "id_member",
+                                                    "member_id",
+                                                    "nama_member",
+                                                    "nama_kelas",
+                                                    "nominal",
+                                                    "nama_pegawai"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "tanggal": {
+                                                    "type": "string"
+                                                },
+                                                "ringkasan": {
+                                                    "type": "array",
+                                                    "description": "Count and money per kind, for the whole day",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "jenis": {
+                                                                "type": "string"
+                                                            },
+                                                            "jumlah": {
+                                                                "type": "integer"
+                                                            },
+                                                            "nominal": {
+                                                                "type": "number"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "jenis",
+                                                            "jumlah",
+                                                            "nominal"
+                                                        ]
+                                                    }
+                                                },
+                                                "nominal": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "per_page",
+                                                "total",
+                                                "last_page",
+                                                "tanggal",
+                                                "ringkasan",
+                                                "nominal"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -5463,7 +5648,7 @@
                     },
                     "jumlah_deposit_paket": {
                         "type": "integer",
-                        "description": "Sessions given, bonus included"
+                        "description": "Sessions given, bonus included: those left plus those booked since, so a reprint shows what was sold"
                     },
                     "berlaku_sampai": {
                         "type": [
@@ -6071,6 +6256,13 @@
                             "null"
                         ],
                         "description": "Active through this date"
+                    },
+                    "paket": {
+                        "type": "array",
+                        "description": "Usable class packages, on a single member",
+                        "items": {
+                            "$ref": "#/components/schemas/PaketResource"
+                        }
                     }
                 },
                 "required": [

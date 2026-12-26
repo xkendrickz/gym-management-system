@@ -767,6 +767,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** A member with their usable class packages */
         get: operations["member.show"];
         put: operations["member.update"];
         post?: never;
@@ -1000,6 +1001,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transaksi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The transactions of a day (today unless ?tanggal=), newest first.
+         *     ?saya=1 keeps those the signed-in kasir recorded, to count a shift's
+         *     cash; ?search= matches the receipt number and the member. The totals in
+         *     meta cover the whole day, whatever the search or page
+         */
+        get: operations["transaksi.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1056,7 +1079,7 @@ export interface components {
             /** @description Sessions paid for */
             deposit: number;
             harga: number;
-            /** @description Sessions given, bonus included */
+            /** @description Sessions given, bonus included: those left plus those booked since, so a reprint shows what was sold */
             jumlah_deposit_paket: number;
             berlaku_sampai: string | null;
             id_kelas: number;
@@ -1232,6 +1255,8 @@ export interface components {
             sisa_deposit_reguler: number;
             /** @description Active through this date */
             masa_aktif: string | null;
+            /** @description Usable class packages, on a single member */
+            paket?: components["schemas"]["PaketResource"][];
         };
         /**
          * MemberStatus
@@ -1946,6 +1971,7 @@ export interface operations {
                             }[];
                             paket: {
                                 id_deposit_paket: number;
+                                id_member: number;
                                 member_id: string | null;
                                 nama_member: string;
                                 telepon: string | null;
@@ -3904,6 +3930,64 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "transaksi.index": {
+        parameters: {
+            query?: {
+                tanggal?: string | null;
+                saya?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Daftar transaksi";
+                        data: {
+                            /** @description aktivasi, depositReguler or depositKelas */
+                            jenis: string;
+                            /** @description The id of the activation, top-up or package, for its receipt */
+                            id: number;
+                            no_struk: string;
+                            /** @description H:i, null for rows without a recorded time */
+                            jam: string | null;
+                            id_member: number;
+                            member_id: string;
+                            nama_member: string;
+                            /** @description The class of a package */
+                            nama_kelas: string | null;
+                            /** @description What the member paid, without bonus */
+                            nominal: number;
+                            nama_pegawai: string | null;
+                        }[];
+                        meta: {
+                            page: number;
+                            per_page: number;
+                            total: number;
+                            last_page: number;
+                            tanggal: string;
+                            /** @description Count and money per kind, for the whole day */
+                            ringkasan: {
+                                jenis: string;
+                                jumlah: number;
+                                nominal: number;
+                            }[];
+                            nominal: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
 }

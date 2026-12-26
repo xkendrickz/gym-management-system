@@ -8,8 +8,9 @@ import type { ReceiptType, ReportPeriod, ReportType } from '@/lib/print'
 export function usePrint() {
   const router = useRouter()
 
-  function printStruk(type: ReceiptType, id: number | string) {
-    return router.push({ name: 'print.struk', params: { type, id: String(id) } })
+  /** With `replace`, Kembali skips the page that asked, e.g. a form that is done */
+  function printStruk(type: ReceiptType, id: number | string, replace = false) {
+    return router.push({ name: 'print.struk', params: { type, id: String(id) }, replace })
   }
 
   function printLaporan(jenis: ReportType, { bulan, tahun }: ReportPeriod) {

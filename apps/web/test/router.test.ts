@@ -23,6 +23,8 @@ describe('router', () => {
     'admin.pegawai.index',
     'kasir.depositreguler',
     'kasir.masaAktif',
+    'kasir.member.detail',
+    'kasir.transaksi',
     'mo.presensiInstruktur',
     'jadwal',
     'member.beranda',

@@ -15,6 +15,7 @@
             <MemberPicker
               id="f-member"
               v-model="form.id_member"
+              :terpilih="terpilih"
               :error-messages="errors.id_member"
             />
           </div>
@@ -57,6 +58,7 @@
             />
           </div>
         </div>
+        <MemberSaldo v-if="terpilih" :member="terpilih" class="mt-4" />
         <p v-if="total !== null" class="total">
           Total bayar <strong class="num">{{ rupiah(total) }}</strong>
         </p>
@@ -105,6 +107,8 @@ import { rupiah } from '@/lib/format'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
 import MemberPicker from '@/components/MemberPicker.vue'
+import MemberSaldo from '@/components/MemberSaldo.vue'
+import { useMemberTerpilih } from '@/composables/useMemberTerpilih'
 
 // FR-DEP-02, BR-08: sessions paid, as in config/gym.php of the API
 const PAKET = [
@@ -122,6 +126,7 @@ const form = reactive<{
   id_kelas: number | null
   deposit: number | null
 }>({ id_member: null, id_kelas: null, deposit: null })
+const { terpilih, dariUrl } = useMemberTerpilih(form)
 const errors = ref<Record<string, string[]>>({})
 
 const dialog = ref(false)
@@ -164,11 +169,12 @@ async function store() {
   try {
     const res = await transaksi.depositKelas(form)
     toast.success('Deposit kelas tercatat.', { timeout: 2000 })
+    // Opened for one member: Kembali then returns to their page
+    printStruk('depositKelas', res.data.id_deposit_paket, dariUrl())
     dialog.value = false
     form.id_member = null
     form.id_kelas = null
     form.deposit = null
-    printStruk('depositKelas', res.data.id_deposit_paket)
   } catch (e) {
     dialog.value = false
     const body = apiError(e)
