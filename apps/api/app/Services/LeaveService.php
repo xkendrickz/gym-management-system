@@ -6,6 +6,7 @@ use App\Enums\LeaveStatus;
 use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Izin;
+use App\Models\JadwalHarian;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class LeaveService
 {
-    public function __construct(private ScheduleService $schedule) {}
+    public function __construct(private ScheduleService $schedule, private NotificationService $notifications) {}
 
     /**
      * An instructor asks leave for a session they teach, at least one day
@@ -73,9 +74,9 @@ class LeaveService
                     throw new BusinessRuleException('Instruktur yang izin tidak bisa menjadi penggantinya sendiri.');
                 }
                 if ($idPengganti !== null) {
-                    $this->schedule->setPengganti((int) $izin->id_jadwal_harian, $idPengganti);
+                    $this->schedule->setPengganti((int) $izin->id_jadwal_harian, $idPengganti, (int) $izin->id_instruktur);
                 } elseif ($this->schedule->lock((int) $izin->id_jadwal_harian)->status !== SessionStatus::Libur) {
-                    $this->schedule->setLibur((int) $izin->id_jadwal_harian);
+                    $this->schedule->setLibur((int) $izin->id_jadwal_harian, (int) $izin->id_instruktur);
                 }
             }
 
@@ -84,6 +85,11 @@ class LeaveService
                 'decided_by' => $idPegawai,
                 'decided_at' => Carbon::now(),
             ]);
+            $this->notifications->leaveDecided(
+                (int) $izin->id_instruktur,
+                JadwalHarian::withDetails()->findOrFail($izin->id_jadwal_harian),
+                $konfirmasi === LeaveStatus::Approved,
+            );
 
             return $izin;
         });

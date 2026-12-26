@@ -138,6 +138,7 @@
         :error-messages="errorPengganti"
       />
     </div>
+    <p class="dialog-subtitle pt-4">Instruktur dan member yang booking diberi tahu di aplikasi.</p>
   </ConfirmDialog>
 </template>
 

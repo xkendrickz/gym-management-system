@@ -224,6 +224,12 @@ test('FR-LEV-02 the MO approves an instructor leave request', async ({ page }) =
   await item.getByRole('button', { name: 'Liburkan kelas' }).click()
   await page.getByRole('button', { name: 'Ya, liburkan' }).click()
   await expect(toast(page, /Izin dikonfirmasi/)).toBeVisible()
+
+  // FR-NOT-01: the instructor reads the decision in the app
+  await login(page, INSTRUKTUR.username, INSTRUKTUR.password)
+  await page.getByRole('link', { name: /Pemberitahuan, \d+ belum dibaca/ }).click()
+  await expect(page.getByRole('heading', { name: 'Izin disetujui' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Pemberitahuan', exact: true })).toBeVisible()
 })
 
 test('FR-RPT-01 the MO reads the yearly revenue report and prints it', async ({ page }) => {

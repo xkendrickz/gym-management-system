@@ -4391,6 +4391,141 @@
                 }
             }
         },
+        "/me/notifikasi": {
+            "get": {
+                "operationId": "me.notifikasi",
+                "summary": "The notices, newest first; meta.belum_dibaca counts the unread ones",
+                "tags": [
+                    "Notifikasi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Pemberitahuan"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "judul": {
+                                                        "type": "string"
+                                                    },
+                                                    "isi": {
+                                                        "type": "string"
+                                                    },
+                                                    "dibaca": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "tanggal": {
+                                                        "type": "string",
+                                                        "description": "When the change was made"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "judul",
+                                                    "isi",
+                                                    "dibaca",
+                                                    "tanggal"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "belum_dibaca": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "page",
+                                                "per_page",
+                                                "total",
+                                                "last_page",
+                                                "belum_dibaca"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/notifikasi/baca": {
+            "put": {
+                "operationId": "me.notifikasi.baca",
+                "summary": "Mark every notice read",
+                "tags": [
+                    "Notifikasi"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Pemberitahuan sudah dibaca."
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/profilePegawai/{pegawai}": {
             "get": {
                 "operationId": "profilePegawai",

@@ -56,6 +56,12 @@ const routes = [
         meta: { title: 'Profil' },
         component: () => import('@/views/Member/ProfilPage.vue'),
       },
+      {
+        path: 'notifikasi',
+        name: 'member.notifikasi',
+        meta: { title: 'Pemberitahuan' },
+        component: () => import('@/components/NotifikasiPage.vue'),
+      },
     ],
   },
   {
@@ -86,6 +92,12 @@ const routes = [
         name: 'instruktur.profil',
         meta: { title: 'Profil' },
         component: () => import('@/views/Instruktur/ProfilPage.vue'),
+      },
+      {
+        path: 'notifikasi',
+        name: 'instruktur.notifikasi',
+        meta: { title: 'Pemberitahuan' },
+        component: () => import('@/components/NotifikasiPage.vue'),
       },
     ],
   },

@@ -22,7 +22,11 @@ use Illuminate\Support\Facades\DB;
  */
 class VoidService
 {
-    public function __construct(private MembershipService $membership, private BookingService $bookings) {}
+    public function __construct(
+        private MembershipService $membership,
+        private BookingService $bookings,
+        private NotificationService $notifications,
+    ) {}
 
     public function request(TransactionType $jenis, int $idTransaksi, string $alasan, int $idPegawai): Pembatalan
     {
@@ -75,6 +79,7 @@ class VoidService
                     $transaksi instanceof Aktivasi       => $this->undoActivation($transaksi, $member),
                 };
                 $transaksi->update(['dibatalkan_pada' => Carbon::now()]);
+                $this->notifications->transactionVoided($transaksi, $member->refresh());
             }
 
             $pembatalan->update([

@@ -15,6 +15,7 @@ use App\Http\Controllers\JadwalUmumController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PembatalanController;
 use App\Http\Controllers\PresensiGymController;
@@ -127,8 +128,14 @@ Route::name('api.')->group(function () {
             Route::post('member/expire', [ExpiryController::class, 'expireNow'])->name('member.expire');
         });
 
-        // ── Instruktur ──
+        // ── Member and instruktur ──
         // me/... routes read the account from the token, never from the URL
+        Route::middleware('role:member,instruktur')->group(function () {
+            Route::get('me/notifikasi', [NotifikasiController::class, 'index'])->name('me.notifikasi');
+            Route::put('me/notifikasi/baca', [NotifikasiController::class, 'baca'])->name('me.notifikasi.baca');
+        });
+
+        // ── Instruktur ──
         Route::middleware('role:instruktur')->group(function () {
             Route::get('me/instruktur', [InstrukturController::class, 'profileInstruktur'])->name('me.instruktur');
             Route::get('me/jadwal', [JadwalHarianController::class, 'mine'])->name('me.jadwal');

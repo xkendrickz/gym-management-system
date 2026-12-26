@@ -43,6 +43,7 @@ return [
     'FR-LEV-01' => 'An instructor requests leave for one of their own sessions with a reason (BR-20).',
     'FR-LEV-02' => 'MO approves or rejects a pending request.',
     'FR-LEV-03' => 'Approval either cancels the session and refunds its bookings, or assigns a substitute (BR-19, BR-21).',
+    'FR-NOT-01' => 'Members and instructors read in the app what the MO changed for them: a class made Libur, another instructor, a leave decision, a voided transaction (BR-31).',
     'FR-EXP-01' => 'Every day at 00:05 WIB the system deactivates members whose masa aktif has passed and closes expired packages (BR-04, BR-10).',
     'FR-EXP-02' => 'Kasir sees which memberships and packages have expired or expire within 7 days, so they can offer renewal.',
     'FR-RPT-01' => 'Revenue for a year, by month: activations, deposits (regular top-ups without bonus, plus packages) and the total.',

@@ -1,7 +1,10 @@
 <template>
   <div class="page-header">
     <h1 class="page-title">Ubah jadwal harian</h1>
-    <p class="page-subtitle">Liburkan kelas atau ganti instrukturnya.</p>
+    <p class="page-subtitle">
+      Liburkan kelas atau ganti instrukturnya. Instruktur dan member yang booking diberi tahu di
+      aplikasi.
+    </p>
   </div>
 
   <v-card class="form-card">

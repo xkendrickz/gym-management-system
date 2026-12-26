@@ -6,7 +6,35 @@
           <p class="greeting">Halo, {{ firstName }}</p>
           <h1 class="screen-title cond">{{ title }}</h1>
         </div>
-        <v-btn icon="mdi-logout" variant="text" color="muted" aria-label="Keluar" @click="logout" />
+        <div class="app-bar-actions">
+          <v-btn
+            icon
+            variant="text"
+            :color="route.name === notifikasi ? 'primary' : 'muted'"
+            :to="{ name: notifikasi }"
+            :active="false"
+            :aria-label="
+              belumDibaca ? `Pemberitahuan, ${belumDibaca} belum dibaca` : 'Pemberitahuan'
+            "
+          >
+            <v-badge
+              :model-value="belumDibaca > 0"
+              :content="belumDibaca"
+              :max="9"
+              color="primary"
+              aria-hidden="true"
+            >
+              <v-icon size="24">mdi-bell-outline</v-icon>
+            </v-badge>
+          </v-btn>
+          <v-btn
+            icon="mdi-logout"
+            variant="text"
+            color="muted"
+            aria-label="Keluar"
+            @click="logout"
+          />
+        </div>
       </div>
     </header>
 
@@ -31,11 +59,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/auth'
 import { auth as authApi } from '@/api'
+import { useNotifikasi } from '@/composables/useNotifikasi'
 
 export interface AppTab {
   route: string
@@ -43,7 +72,12 @@ export interface AppTab {
   icon: string
 }
 
-const props = defineProps<{ tabs: AppTab[]; roleLabel: string }>()
+const props = defineProps<{
+  tabs: AppTab[]
+  roleLabel: string
+  /** The route of the notices page */
+  notifikasi: string
+}>()
 
 const route = useRoute()
 const router = useRouter()
@@ -53,7 +87,16 @@ const toast = useToast()
 const firstName = computed(() => auth.user?.name?.split(' ')[0] ?? props.roleLabel)
 
 const title = computed(
-  () => props.tabs.find((t) => t.route === route.name)?.label ?? props.roleLabel,
+  () =>
+    props.tabs.find((t) => t.route === route.name)?.label ?? route.meta.title ?? props.roleLabel,
+)
+
+// The notices page marks them read itself, so don't count while going there
+const { belumDibaca, hitung } = useNotifikasi()
+watch(
+  () => route.name,
+  (name) => name !== props.notifikasi && hitung(),
+  { immediate: true },
 )
 
 async function logout() {
@@ -94,6 +137,10 @@ async function logout() {
   align-items: center;
   justify-content: space-between;
   padding: 20px 12px 4px 16px;
+}
+
+.app-bar-actions {
+  display: flex;
 }
 
 .greeting {

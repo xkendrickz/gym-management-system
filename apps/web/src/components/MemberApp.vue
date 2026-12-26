@@ -1,5 +1,5 @@
 <template>
-  <AppLayout :tabs="tabs" role-label="Member" />
+  <AppLayout :tabs="tabs" role-label="Member" notifikasi="member.notifikasi" />
 </template>
 
 <script setup lang="ts">

@@ -27,7 +27,7 @@ class ScheduleService
         'sunday'    => Carbon::SUNDAY,
     ];
 
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings, private NotificationService $notifications) {}
 
     /**
      * SQL for the id of the instructor who teaches a session, for report
@@ -88,30 +88,37 @@ class ScheduleService
     }
 
     /**
-     * Mark a session Libur and cancel and refund its bookings (DPPL 4.4).
+     * Mark a session Libur, cancel and refund its bookings (DPPL 4.4) and
+     * tell everyone it concerns. $idIzin is the instructor whose approved
+     * leave causes it, null when the MO decides by themselves.
      */
-    public function setLibur(int $idJadwalHarian): void
+    public function setLibur(int $idJadwalHarian, ?int $idIzin = null): void
     {
-        DB::transaction(function () use ($idJadwalHarian) {
+        DB::transaction(function () use ($idJadwalHarian, $idIzin) {
             $session = $this->lockChangeable($idJadwalHarian);
+            $idTeacher = $session->teacherId();
 
             $session->update(['status' => SessionStatus::Libur, 'id_instruktur_pengganti' => null]);
 
-            $bookings = $session->bookings()->where('status', ClassBookingStatus::Booked)->lockForUpdate()->get();
+            $bookings = $session->bookings()->with('member')->where('status', ClassBookingStatus::Booked)->lockForUpdate()->get();
             foreach ($bookings as $booking) {
                 $this->bookings->refundKelas($booking, $session, ClassBookingStatus::Libur);
             }
+
+            $this->notifications->sessionCancelled($session, $idTeacher, $bookings, $idIzin);
         });
     }
 
     /**
      * Name a substitute for a session, or pass null to go back to the
-     * scheduled instructor.
+     * scheduled instructor. Those it concerns are told when the teacher
+     * changes; $idIzin is as in setLibur().
      */
-    public function setPengganti(int $idJadwalHarian, ?int $idPengganti): void
+    public function setPengganti(int $idJadwalHarian, ?int $idPengganti, ?int $idIzin = null): void
     {
-        DB::transaction(function () use ($idJadwalHarian, $idPengganti) {
+        DB::transaction(function () use ($idJadwalHarian, $idPengganti, $idIzin) {
             $session = $this->lockChangeable($idJadwalHarian);
+            $idBefore = $session->teacherId();
 
             if ($idPengganti !== null) {
                 if ($idPengganti === (int) $session->id_instruktur) {
@@ -130,6 +137,11 @@ class ScheduleService
                 ->where('id_instruktur', $session->teacherId())
                 ->where('konfirmasi', LeaveStatus::Approved)
                 ->update(['konfirmasi' => LeaveStatus::Rejected]);
+
+            if ($session->teacherId() !== $idBefore) {
+                $members = $session->bookings()->with('member')->where('status', ClassBookingStatus::Booked)->get()->pluck('member')->filter();
+                $this->notifications->teacherChanged($session, $idBefore, $members, $idIzin);
+            }
         });
     }
 

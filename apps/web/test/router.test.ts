@@ -31,10 +31,12 @@ describe('router', () => {
     'member.gym',
     'member.riwayat',
     'member.profil',
+    'member.notifikasi',
     'instruktur.beranda',
     'instruktur.jadwal',
     'instruktur.riwayat',
     'instruktur.profil',
+    'instruktur.notifikasi',
   ])('defines %s', (name) => {
     expect(router.hasRoute(name)).toBe(true)
   })

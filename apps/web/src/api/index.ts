@@ -177,6 +177,13 @@ export const me = {
   riwayat: (params?: Query) => page<Row<'me.riwayat'>>('/me/riwayat', params),
 }
 
+/** Notices for the signed-in member or instructor (FR-NOT-01) */
+export const notifikasi = {
+  list: (params?: Query) =>
+    page<Row<'me.notifikasi'>, Meta<'me.notifikasi'>>('/me/notifikasi', params),
+  baca: () => send<null>('put', '/me/notifikasi/baca'),
+}
+
 export const booking = {
   gymSlots: (tanggal: string) => get<Data<'bookingGym.slots'>>('/bookingGym/slots', { tanggal }),
   bookGym: (body: FormOf<Input<'bookingGym.store'>>) =>
