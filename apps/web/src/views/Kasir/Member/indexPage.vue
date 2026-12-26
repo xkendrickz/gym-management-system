@@ -2,7 +2,9 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Member</h1>
-      <p class="page-subtitle">Semua member yang terdaftar.</p>
+      <p class="page-subtitle">
+        Semua member yang terdaftar. Buka namanya untuk aktivasi atau deposit.
+      </p>
     </div>
     <v-btn
       :to="{ name: 'kasir.member.create' }"
@@ -43,21 +45,27 @@
               <th>Nama</th>
               <th>Status</th>
               <th>Telepon</th>
-              <th>Email</th>
-              <th>Tanggal lahir</th>
-              <th>Tanggal daftar</th>
+              <th>Masa aktif</th>
+              <th>Deposit reguler</th>
               <th>Aksi</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="items.length === 0">
-              <td colspan="8" class="empty-row">Tidak ada data member.</td>
+              <td colspan="7" class="empty-row">Tidak ada data member.</td>
             </tr>
             <tr v-for="item in items" :key="item.id_member">
               <td>
                 <span class="member-id">{{ item.member_id }}</span>
               </td>
-              <td class="font-weight-medium">{{ item.nama_member }}</td>
+              <td class="font-weight-medium">
+                <router-link
+                  :to="{ name: 'kasir.member.detail', params: { id: item.id_member } }"
+                  class="name-link"
+                >
+                  {{ item.nama_member }}
+                </router-link>
+              </td>
               <td>
                 <span
                   :class="[
@@ -69,9 +77,8 @@
                 </span>
               </td>
               <td>{{ item.telepon ?? '—' }}</td>
-              <td>{{ item.email ?? '—' }}</td>
-              <td>{{ tanggal(item.tanggal_lahir) }}</td>
-              <td>{{ tanggal(item.tanggal_daftar) }}</td>
+              <td>{{ tanggal(item.masa_aktif) }}</td>
+              <td>{{ rupiah(item.sisa_deposit_reguler) }}</td>
               <td>
                 <div class="action-btns">
                   <v-btn
@@ -152,7 +159,7 @@
 
 <script setup lang="ts">
 import type { Member } from '@/api/types'
-import { tanggal } from '@/lib/format'
+import { rupiah, tanggal } from '@/lib/format'
 import { usePrint } from '@/composables/usePrint'
 import { member } from '@/api'
 import { useDelete, useList } from '@/composables/useList'

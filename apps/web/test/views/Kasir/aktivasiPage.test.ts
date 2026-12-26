@@ -53,7 +53,7 @@ describe('aktivasiPage', () => {
       .trigger('click')
     await flushPromises()
     expect(api.post).toHaveBeenCalledTimes(1)
-    expect(printStruk).toHaveBeenCalledWith('aktivasi', 3)
+    expect(printStruk).toHaveBeenCalledWith('aktivasi', 3, false)
   })
 
   it('FR-MEM-04 warns when the member is still active', async () => {

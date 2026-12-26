@@ -272,6 +272,18 @@ button,
   }
 }
 
+/* A name in a table that opens its page */
+.name-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--v-border-color), 0.35);
+  text-underline-offset: 3px;
+}
+
+.name-link:hover {
+  color: rgb(var(--v-theme-primary));
+}
+
 /* ── Badges ── */
 .status-badge,
 .jenis-badge {

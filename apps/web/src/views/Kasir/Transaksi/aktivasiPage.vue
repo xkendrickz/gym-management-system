@@ -13,6 +13,7 @@
             <MemberPicker
               id="f-member"
               v-model="form.id_member"
+              :terpilih="terpilih"
               :error-messages="errors.id_member"
             />
           </div>
@@ -29,6 +30,7 @@
             />
           </div>
         </div>
+        <MemberSaldo v-if="terpilih" :member="terpilih" class="mt-4" />
         <v-divider class="my-6" />
         <div class="form-actions">
           <v-btn
@@ -79,12 +81,15 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
 import { hariIni, tanggal } from '@/lib/format'
 import MemberPicker from '@/components/MemberPicker.vue'
+import MemberSaldo from '@/components/MemberSaldo.vue'
+import { useMemberTerpilih } from '@/composables/useMemberTerpilih'
 
 const toast = useToast()
 const auth = useAuthStore()
 const { printStruk } = usePrint()
 const loading = ref(false)
 const form = reactive<{ id_member: number | null }>({ id_member: null })
+const { terpilih, dariUrl } = useMemberTerpilih(form)
 const errors = ref<Record<string, string[]>>({})
 
 const dialog = ref(false)
@@ -115,8 +120,9 @@ async function store() {
   try {
     const res = await transaksi.aktivasi(form)
     toast.success('Member diaktivasi.', { timeout: 2000 })
+    // Opened for one member: Kembali then returns to their page
+    printStruk('aktivasi', res.data.id_aktivasi, dariUrl())
     form.id_member = null
-    printStruk('aktivasi', res.data.id_aktivasi)
   } catch (e) {
     dialog.value = false
     const body = apiError(e)

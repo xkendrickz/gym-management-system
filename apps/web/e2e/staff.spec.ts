@@ -78,6 +78,40 @@ test('FR-DEP-02 the kasir sells a class package and gets the receipt', async ({ 
   await expect(sheet).toContainText('6 sesi')
 })
 
+test('FR-MEM-04 a new member is registered, activated and seen in the day list', async ({
+  page,
+}) => {
+  const kode = Date.now() % 1_000_000
+  const nama = `Baru ${kode}`
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/member/create')
+  await page.getByLabel('Nama').fill(nama)
+  await page.getByLabel('Alamat').fill('Jl. Melati 1')
+  await page.getByLabel('Tanggal lahir').fill('1999-01-01')
+  await page.getByLabel('Telepon').fill('081234567890')
+  await page.getByLabel('Email').fill(`baru${kode}@example.com`)
+  await page.getByLabel('Username').fill(`baru${kode}`)
+  await page.getByLabel('Password', { exact: true }).fill('rahasia123')
+  await page.click('button[type=submit]')
+
+  // Straight to the member's page, and the sale already knows who it is for
+  await expect(page).toHaveURL(/\/kasir\/member\/\d+$/)
+  const detail = page.url()
+  await page.getByRole('link', { name: 'Aktivasi', exact: true }).last().click()
+  await expect(page.locator('.v-autocomplete')).toContainText(nama)
+  await page.click('button[type=submit]')
+  await page.getByRole('button', { name: 'Ya, aktivasi' }).click()
+  await expect(page.locator('.print-sheet')).toContainText('STRUK AKTIVASI')
+  await page.getByRole('button', { name: 'Kembali' }).click()
+  await expect(page).toHaveURL(detail)
+  await expect(page.getByText(/^Sampai /)).toBeVisible()
+
+  await page.goto('/kasir/transaksi')
+  await page.getByPlaceholder('Cari no struk').fill(nama)
+  await page.getByRole('row', { name: nama }).getByRole('button', { name: 'Cetak struk' }).click()
+  await expect(page.locator('.print-sheet')).toContainText(nama)
+})
+
 test('the Back button works right after signing in', async ({ page }) => {
   await login(page, 'admin', 'admin123')
   await expect(page).toHaveURL(/\/admin$/)

@@ -269,6 +269,18 @@ const routes = [
         component: () => import('@/views/Kasir/Member/editPage.vue'),
       },
       {
+        path: 'member/:id(\\d+)',
+        name: 'kasir.member.detail',
+        meta: { title: 'Detail member' },
+        component: () => import('@/views/Kasir/Member/detailPage.vue'),
+      },
+      {
+        path: 'transaksi',
+        name: 'kasir.transaksi',
+        meta: { title: 'Daftar transaksi' },
+        component: () => import('@/views/Kasir/Transaksi/daftarPage.vue'),
+      },
+      {
         path: 'aktivasi',
         name: 'kasir.aktivasi',
         meta: { title: 'Aktivasi member' },

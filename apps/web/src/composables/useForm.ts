@@ -34,18 +34,22 @@ export function useForm<T extends object>(initialForm: T) {
     }
   }
 
-  /** Save with an API call, e.g. () => pegawai.create(form), then go to a page */
+  /**
+   * Save with an API call, e.g. () => pegawai.create(form), then go to a page
+   * by name, or run a function that goes there
+   */
   async function submit(
     save: () => Promise<unknown>,
     successMessage: string,
-    redirectName?: string,
+    redirect?: string | (() => unknown),
   ) {
     loading.value = true
     clearErrors()
     try {
       await save()
       toast.success(successMessage, { timeout: 2000 })
-      if (redirectName) kembaliKe(router, redirectName)
+      if (typeof redirect === 'function') redirect()
+      else if (redirect) kembaliKe(router, redirect)
       else resetForm()
     } catch (e) {
       const body = apiError(e)

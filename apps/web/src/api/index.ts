@@ -2,7 +2,7 @@
 // function's types come from the contract (src/api/schema.d.ts).
 import { get, page, report, send, type FormOf, type Input, type Query } from './client'
 import type { operations } from './schema'
-import type { Data, Row } from './types'
+import type { Data, Meta, Row } from './types'
 
 type Id = number | string
 
@@ -64,6 +64,9 @@ export const member = {
 }
 
 export const transaksi = {
+  /** A day's transactions, with the day's totals in meta */
+  list: (params?: Query) =>
+    page<Row<'transaksi.index'>, Meta<'transaksi.index'>>('/transaksi', params),
   aktivasi: (body: FormOf<Input<'aktivasi.store'>>) =>
     send<Data<'aktivasi.store'>>('post', '/aktivasi', body),
   depositReguler: (body: FormOf<Input<'depositReguler.store'>>) =>
