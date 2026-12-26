@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * instructor and time, so editing the slot later does not move it.
  *
  * @property-read int|null $jumlah_booking members booked, where the query counts them
+ * @property-read int|null $terisi places taken, where the query counts them
  */
 class JadwalHarian extends Model
 {

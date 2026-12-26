@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ClassBookingStatus;
 use App\Enums\LeaveStatus;
 use App\Enums\SessionStatus;
 use App\Http\Resources\JadwalHarianResource;
+use App\Models\Instruktur;
 use App\Models\JadwalHarian;
 use App\Services\ScheduleService;
 use Carbon\Carbon;
@@ -17,15 +19,27 @@ class JadwalHarianController extends Controller
     public function __construct(private ScheduleService $schedule) {}
 
     /**
-     * Sessions with their class, teacher and the approved leave reason.
+     * Sessions with their class, teacher, places taken, the approved leave
+     * and, for an instructor, their own leave requests, newest first.
      *
      * @return Builder<JadwalHarian>
      */
     private function sessions(): Builder
     {
-        return JadwalHarian::withDetails()->with([
-            'izin' => fn ($q) => $q->where('konfirmasi', LeaveStatus::Approved)->orderByDesc('id_izin'),
-        ]);
+        $user = request()->user();
+        $idInstruktur = $user instanceof Instruktur ? $user->id_instruktur : null;
+
+        return JadwalHarian::withDetails()
+            ->with([
+                'izin' => fn ($q) => $q
+                    ->where(fn ($q) => $q
+                        ->where('konfirmasi', LeaveStatus::Approved)
+                        ->when($idInstruktur, fn ($q) => $q->orWhere('id_instruktur', $idInstruktur)))
+                    ->orderByDesc('id_izin'),
+            ])
+            ->withCount([
+                'bookings as terisi' => fn ($q) => $q->whereIn('status', ClassBookingStatus::holdingPlace()),
+            ]);
     }
 
     /**
@@ -51,6 +65,27 @@ class JadwalHarianController extends Controller
             ->get();
 
         // Bounded by its 7-day window, so it is not paginated
+        return $this->ok(JadwalHarianResource::collection($data), 'Jadwal Harian');
+    }
+
+    /**
+     * The signed-in instructor's sessions of the next 7 days: those they
+     * teach, and those they asked leave for, also when a substitute has
+     * taken over.
+     */
+    public function mine(Request $request)
+    {
+        $idInstruktur = $this->instrukturId($request);
+
+        $data = $this->sessions()
+            ->whereBetween('hari', [Carbon::today()->toDateString(), Carbon::today()->addDays(7)->toDateString()])
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $q) => $q->taughtBy($idInstruktur))
+                ->orWhereHas('izin', fn ($q) => $q->where('id_instruktur', $idInstruktur)))
+            ->orderBy('hari')
+            ->orderBy('jam')
+            ->get();
+
         return $this->ok(JadwalHarianResource::collection($data), 'Jadwal Harian');
     }
 

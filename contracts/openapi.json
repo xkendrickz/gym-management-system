@@ -2453,6 +2453,50 @@
                 }
             }
         },
+        "/me/jadwal": {
+            "get": {
+                "operationId": "me.jadwal",
+                "summary": "The signed-in instructor's sessions of the next 7 days: those they\nteach, and those they asked leave for, also when a substitute has\ntaken over",
+                "tags": [
+                    "JadwalHarian"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Jadwal Harian"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JadwalHarianResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jadwalUmum/publik": {
             "get": {
                 "operationId": "jadwalUmum.publik",
@@ -5757,6 +5801,21 @@
                             "null"
                         ],
                         "description": "The approved leave reason, for staff and the instructor who asked"
+                    },
+                    "status_izin": {
+                        "anyOf": [
+                            {
+                                "description": "The signed-in instructor's latest leave request: 0 pending, 1 approved, 2 rejected, null without one",
+                                "$ref": "#/components/schemas/LeaveStatus"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "sisa_tempat": {
+                        "type": "integer",
+                        "description": "Places left"
                     }
                 },
                 "required": [
@@ -5773,7 +5832,9 @@
                     "nama_instruktur_pengganti",
                     "status_jadwal",
                     "label_status",
-                    "keterangan"
+                    "keterangan",
+                    "status_izin",
+                    "sisa_tempat"
                 ],
                 "title": "JadwalHarianResource"
             },

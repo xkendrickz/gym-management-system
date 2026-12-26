@@ -147,6 +147,8 @@ export const me = {
   presensi: (params?: Query) => page<Row<'me.presensi'>>('/me/presensi', params),
   transaksi: (params?: Query) => page<Row<'me.transaksi'>>('/me/transaksi', params),
   instruktur: () => get<Data<'me.instruktur'>>('/me/instruktur'),
+  /** The sessions they teach or asked leave for, this week */
+  jadwal: () => get<Data<'me.jadwal'>>('/me/jadwal'),
   peserta: () => get<Data<'me.peserta'>>('/me/peserta'),
   riwayat: (params?: Query) => page<Row<'me.riwayat'>>('/me/riwayat', params),
 }
