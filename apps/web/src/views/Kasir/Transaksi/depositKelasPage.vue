@@ -8,7 +8,7 @@
 
   <v-card class="form-card">
     <v-card-text class="pa-6">
-      <form @submit.prevent="store">
+      <form @submit.prevent="ask">
         <div class="form-grid">
           <div>
             <label class="field-label" for="f-member">Member</label>
@@ -75,17 +75,35 @@
       </form>
     </v-card-text>
   </v-card>
+
+  <!-- A sale can't be undone, so confirm it first -->
+  <ConfirmDialog
+    v-if="target"
+    v-model="dialog"
+    :title="`Jual paket ${kelasDipilih?.nama_kelas}?`"
+    confirm-label="Ya, proses"
+    :loading="loading"
+    @confirm="store"
+  >
+    <InfoRow label="Member" :value="`${target.member_id} · ${target.nama_member}`" />
+    <InfoRow label="Kelas" :value="kelasDipilih?.nama_kelas ?? '—'" />
+    <InfoRow label="Paket" :value="PAKET.find((p) => p.value === form.deposit)?.title ?? '—'" />
+    <InfoRow label="Total bayar" :value="rupiah(total)" />
+    <p class="dialog-subtitle pt-4">Transaksi yang sudah diproses tidak bisa dibatalkan.</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
-import type { Kelas } from '@/api/types'
+import type { Kelas, Member } from '@/api/types'
 import { computed, ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { usePrint } from '@/composables/usePrint'
 import { useAuthStore } from '@/stores/auth'
-import { kelas, transaksi } from '@/api'
+import { kelas, member, transaksi } from '@/api'
 import { apiError } from '@/lib/apiError'
 import { rupiah } from '@/lib/format'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import InfoRow from '@/components/InfoRow.vue'
 import MemberPicker from '@/components/MemberPicker.vue'
 
 // FR-DEP-02, BR-08: sessions paid, as in config/gym.php of the API
@@ -100,14 +118,17 @@ const { printStruk } = usePrint()
 const loading = ref(false)
 const kelass = ref<Kelas[]>([])
 const form = reactive<{
-  id_member: number | ''
+  id_member: number | null
   id_kelas: number | null
   deposit: number | null
-}>({ id_member: '', id_kelas: null, deposit: null })
+}>({ id_member: null, id_kelas: null, deposit: null })
 const errors = ref<Record<string, string[]>>({})
 
+const dialog = ref(false)
+const target = ref<Member | null>(null)
+const kelasDipilih = computed(() => kelass.value.find((k) => k.id_kelas === form.id_kelas))
 const total = computed(() => {
-  const k = kelass.value.find((row) => row.id_kelas === form.id_kelas)
+  const k = kelasDipilih.value
   return k && form.deposit ? k.tarif * form.deposit : null
 })
 
@@ -119,17 +140,37 @@ onMounted(async () => {
   }
 })
 
+/** Show who buys what, and what they pay */
+async function ask() {
+  errors.value = {}
+  if (!form.id_member) errors.value.id_member = ['Pilih member terlebih dahulu.']
+  if (!form.id_kelas) errors.value.id_kelas = ['Pilih kelas terlebih dahulu.']
+  if (!form.deposit) errors.value.deposit = ['Pilih paket terlebih dahulu.']
+  if (!form.id_member || !form.id_kelas || !form.deposit) return
+  loading.value = true
+  try {
+    target.value = await member.get(form.id_member)
+    dialog.value = true
+  } catch (e) {
+    toast.error(apiError(e)?.message ?? 'Gagal memuat data member.', { timeout: 3000 })
+  } finally {
+    loading.value = false
+  }
+}
+
 async function store() {
   loading.value = true
   errors.value = {}
   try {
     const res = await transaksi.depositKelas(form)
     toast.success('Deposit kelas tercatat.', { timeout: 2000 })
-    form.id_member = ''
+    dialog.value = false
+    form.id_member = null
     form.id_kelas = null
     form.deposit = null
     printStruk('depositKelas', res.data.id_deposit_paket)
   } catch (e) {
+    dialog.value = false
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors
     else toast.error(body?.message ?? 'Gagal memproses deposit.', { timeout: 2000 })

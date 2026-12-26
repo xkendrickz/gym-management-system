@@ -22,6 +22,8 @@ class IzinResource extends JsonResource
             'id_jadwal_harian' => $this->id_jadwal_harian,
             'nama_kelas'       => $this->whenLoaded('jadwalHarian', fn () => $this->jadwalHarian->kelas->nama_kelas),
             'jam'              => $this->whenLoaded('jadwalHarian', fn () => $this->jadwalHarian->jam),
+            /** Members booked on the session, refunded when it becomes Libur */
+            'jumlah_booking'   => $this->whenLoaded('jadwalHarian', fn () => (int) $this->jadwalHarian->jumlah_booking),
             'detail_izin'      => $this->detail_izin,
             /** The session date */
             'tanggal_izin'     => $this->tanggal_izin,

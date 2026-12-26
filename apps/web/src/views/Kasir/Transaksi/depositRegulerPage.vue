@@ -9,7 +9,7 @@
 
   <v-card class="form-card">
     <v-card-text class="pa-6">
-      <form @submit.prevent="store">
+      <form @submit.prevent="ask">
         <div class="form-grid">
           <div>
             <label class="field-label" for="f-member">Member</label>
@@ -41,6 +41,8 @@
               placeholder="Contoh: 3000000"
               variant="outlined"
               density="comfortable"
+              :hint="Number(form.deposit) > 0 ? rupiah(form.deposit) : ''"
+              persistent-hint
               :error-messages="errors.deposit"
             />
           </div>
@@ -60,15 +62,39 @@
       </form>
     </v-card-text>
   </v-card>
+
+  <!-- A top-up can't be undone, so confirm it first -->
+  <ConfirmDialog
+    v-if="target"
+    v-model="dialog"
+    :title="`Top up ${rupiah(jumlah)}?`"
+    confirm-label="Ya, proses"
+    :loading="loading"
+    @confirm="store"
+  >
+    <InfoRow label="Member" :value="`${target.member_id} · ${target.nama_member}`" />
+    <InfoRow label="Jumlah deposit" :value="rupiah(jumlah)" />
+    <InfoRow label="Bonus" :value="rupiah(bonus)" />
+    <InfoRow label="Sisa deposit sekarang" :value="rupiah(target.sisa_deposit_reguler)" />
+    <InfoRow
+      label="Sisa deposit sesudahnya"
+      :value="rupiah(target.sisa_deposit_reguler + jumlah + bonus)"
+    />
+    <p class="dialog-subtitle pt-4">Transaksi yang sudah diproses tidak bisa dibatalkan.</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { computed, ref, reactive } from 'vue'
 import { useToast } from 'vue-toastification'
 import { usePrint } from '@/composables/usePrint'
 import { useAuthStore } from '@/stores/auth'
-import { transaksi } from '@/api'
+import { member, transaksi } from '@/api'
+import type { Member } from '@/api/types'
 import { apiError } from '@/lib/apiError'
+import { rupiah } from '@/lib/format'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import InfoRow from '@/components/InfoRow.vue'
 import MemberPicker from '@/components/MemberPicker.vue'
 
 const toast = useToast()
@@ -76,11 +102,39 @@ const auth = useAuthStore()
 const { printStruk } = usePrint()
 const loading = ref(false)
 
-const form = reactive<{ id_member: number | ''; deposit: number | '' }>({
-  id_member: '',
+const form = reactive<{ id_member: number | null; deposit: number | '' }>({
+  id_member: null,
   deposit: '',
 })
 const errors = ref<Record<string, string[]>>({})
+
+const dialog = ref(false)
+const target = ref<Member | null>(null)
+const jumlah = computed(() => Number(form.deposit) || 0)
+
+// BR-06, as in config/gym.php of the API, which works out the real bonus
+const bonus = computed(() =>
+  (target.value?.sisa_deposit_reguler ?? 0) >= 500_000
+    ? Math.floor(jumlah.value / 3_000_000) * 300_000
+    : 0,
+)
+
+/** Show who gets the money and the balance it leads to */
+async function ask() {
+  errors.value = {}
+  if (!form.id_member) errors.value.id_member = ['Pilih member terlebih dahulu.']
+  if (jumlah.value <= 0) errors.value.deposit = ['Isi jumlah deposit.']
+  if (!form.id_member || jumlah.value <= 0) return
+  loading.value = true
+  try {
+    target.value = await member.get(form.id_member)
+    dialog.value = true
+  } catch (e) {
+    toast.error(apiError(e)?.message ?? 'Gagal memuat data member.', { timeout: 3000 })
+  } finally {
+    loading.value = false
+  }
+}
 
 async function store() {
   loading.value = true
@@ -88,10 +142,12 @@ async function store() {
   try {
     const res = await transaksi.depositReguler(form)
     toast.success('Deposit reguler tercatat.', { timeout: 2000 })
-    form.id_member = ''
+    dialog.value = false
+    form.id_member = null
     form.deposit = ''
     printStruk('depositReguler', res.data.id_deposit_reguler)
   } catch (e) {
+    dialog.value = false
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors
     else toast.error(body?.message ?? 'Gagal memproses deposit.', { timeout: 2000 })

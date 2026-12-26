@@ -104,7 +104,7 @@ For local development only, `SEED_DEMO=true php artisan db:seed` creates demo `a
 | Command | When (WIB) | What it does |
 |---|---|---|
 | `members:expire` | Every day at 00:05 | Deactivates members whose `masa_aktif` ended before today |
-| `jadwal:generate` | Every Sunday at 00:10 | Creates the coming week's sessions from the weekly schedule; existing ones are kept |
+| `jadwal:generate` | Every day at 00:10 | Creates the missing sessions of the next seven days from the weekly schedule; existing ones are kept |
 
 On Railway, add a cron service with the schedule `* * * * *` that runs `php artisan schedule:run`.
 

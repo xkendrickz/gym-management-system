@@ -32,7 +32,10 @@ async function load(search = '') {
   loading.value = true
   try {
     const { items: found } = await member.list({ search: search || undefined, per_page: 20 })
+    // Keep the picked member in the list, or the field shows their id instead of their name
+    const picked = items.value.find((m) => m.id_member === model.value)
     items.value = found.map((m) => ({ ...m, label: `${m.member_id} · ${m.nama_member}` }))
+    if (picked && !found.some((m) => m.id_member === picked.id_member)) items.value.push(picked)
   } catch {
     items.value = []
   } finally {
@@ -42,6 +45,8 @@ async function load(search = '') {
 
 function onSearch(search: string) {
   clearTimeout(timer)
+  // Picking a member puts their label in the field; searching for it finds nobody
+  if (items.value.some((m) => m.label === search)) return
   timer = setTimeout(() => load(search), 300)
 }
 

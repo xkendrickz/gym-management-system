@@ -2,7 +2,7 @@
   <div class="page-header">
     <h1 class="page-title">Presensi gym</h1>
     <p class="page-subtitle">
-      Booking gym hari ini. Presensi hanya bisa dicatat pada tanggal booking.
+      Booking gym {{ hariTanggal(hariIni()) }}. Presensi hanya bisa dicatat pada tanggal booking.
     </p>
   </div>
 
@@ -12,11 +12,10 @@
         <v-progress-circular indeterminate color="primary" />
       </div>
       <div v-else class="table-wrapper">
-        <table class="data-table">
+        <table class="data-table stack-table">
           <thead>
             <tr>
               <th>Nama member</th>
-              <th>Tanggal</th>
               <th>Slot waktu</th>
               <th>Status</th>
               <th>Aksi</th>
@@ -24,13 +23,12 @@
           </thead>
           <tbody>
             <tr v-if="bookings.length === 0">
-              <td colspan="5" class="empty-row">Tidak ada booking gym hari ini.</td>
+              <td colspan="4" class="empty-row">Tidak ada booking gym hari ini.</td>
             </tr>
             <tr v-for="item in bookings" :key="item.id_booking_gym">
-              <td>{{ item.nama_member }}</td>
-              <td>{{ tanggal(item.tanggal) }}</td>
-              <td>{{ jam(item.slot_waktu) }}</td>
-              <td>
+              <td data-label="Nama member">{{ item.nama_member }}</td>
+              <td data-label="Slot waktu">{{ jam(item.slot_waktu) }}</td>
+              <td data-label="Status">
                 <span
                   :class="['status-badge', item.status == 1 ? 'status-active' : 'status-inactive']"
                 >
@@ -73,7 +71,7 @@
 import { presensiGym } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
 import { usePrint } from '@/composables/usePrint'
-import { jam, tanggal } from '@/lib/format'
+import { hariIni, hariTanggal, jam } from '@/lib/format'
 import type { PresensiGym as PresensiGymRow } from '@/api/types'
 
 const { data: bookings, loading } = useResource(

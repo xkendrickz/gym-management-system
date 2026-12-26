@@ -99,6 +99,6 @@ th {
 
 .total-row td {
   font-weight: 700;
-  background: #fff7ed;
+  background: #fdf6dc;
 }
 </style>

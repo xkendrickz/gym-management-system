@@ -2,6 +2,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { apiError } from '@/lib/apiError'
+import { kembaliKe } from '@/lib/kembali'
 
 /** A create or edit form: its fields, field errors from a 422, and saving. */
 export function useForm<T extends object>(initialForm: T) {
@@ -44,7 +45,7 @@ export function useForm<T extends object>(initialForm: T) {
     try {
       await save()
       toast.success(successMessage, { timeout: 2000 })
-      if (redirectName) router.push({ name: redirectName })
+      if (redirectName) kembaliKe(router, redirectName)
       else resetForm()
     } catch (e) {
       const body = apiError(e)

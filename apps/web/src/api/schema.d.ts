@@ -1096,6 +1096,8 @@ export interface components {
             id_jadwal_harian: number;
             nama_kelas?: string;
             jam?: string | null;
+            /** @description Members booked on the session, refunded when it becomes Libur */
+            jumlah_booking?: number;
             detail_izin: string | null;
             /** @description The session date */
             tanggal_izin: string;

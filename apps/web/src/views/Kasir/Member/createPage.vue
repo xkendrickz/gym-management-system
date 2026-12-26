@@ -106,7 +106,7 @@
             variant="outlined"
             color="muted"
             rounded="lg"
-            @click="router.push({ name: 'kasir.member.index' })"
+            @click="kembaliKe(router, 'kasir.member.index')"
           >
             Batal
           </v-btn>
@@ -125,6 +125,7 @@ import { member } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import { kembaliKe } from '@/lib/kembali'
 
 const router = useRouter()
 const showPassword = ref(false)

@@ -21,7 +21,12 @@ const router = createRouter({
 })
 
 async function open() {
-  const wrapper = mount(depositKelasPage, { global: { plugins: [router] } })
+  const wrapper = mount(depositKelasPage, {
+    global: {
+      plugins: [router],
+      stubs: { 'v-dialog': { template: '<div><slot /></div>' } },
+    },
+  })
   await flushPromises()
   const [kelas, paket] = wrapper.findAllComponents(VSelect)
   return { wrapper, member: wrapper.findComponent(MemberPicker), kelas: kelas!, paket: paket! }
@@ -34,7 +39,12 @@ describe('Deposit kelas', () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => ({
       data: {
         message: 'ok',
-        data: url === '/kelas' ? [{ id_kelas: 4, nama_kelas: 'Yoga', tarif: 150000 }] : [],
+        data:
+          url === '/kelas'
+            ? [{ id_kelas: 4, nama_kelas: 'Yoga', tarif: 150000 }]
+            : url === '/member/7'
+              ? { id_member: 7, member_id: '26.12.7', nama_member: 'Budi' }
+              : [],
         meta: { page: 1, per_page: 20, total: 0, last_page: 1 },
       },
     }))
@@ -59,17 +69,26 @@ describe('Deposit kelas', () => {
 
     await wrapper.find('form').trigger('submit')
     await flushPromises()
+    expect(api.post).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Jual paket Yoga?')
+    expect(wrapper.text()).toContain('26.12.7 · Budi')
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Ya, proses')!
+      .trigger('click')
+    await flushPromises()
     expect(sent).toEqual(['/depositKelas', { id_member: 7, id_kelas: 4, deposit: 5 }])
     expect(router.currentRoute.value.fullPath).toBe('/print/struk/depositKelas/9')
   })
 
   it('FR-DEP-02 shows what is missing', async () => {
-    vi.mocked(api.post).mockRejectedValue({
-      response: { data: { errors: { id_kelas: ['Kelas wajib dipilih.'] } } },
-    })
     const { wrapper } = await open()
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(wrapper.text()).toContain('Kelas wajib dipilih.')
+    expect(api.post).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Pilih member terlebih dahulu.')
+    expect(wrapper.text()).toContain('Pilih kelas terlebih dahulu.')
+    expect(wrapper.text()).toContain('Pilih paket terlebih dahulu.')
   })
 })

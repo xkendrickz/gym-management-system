@@ -80,23 +80,69 @@
             v-else
             class="presensi-btn"
             :loading="busy === `book-${s.id_jadwal_harian}`"
-            @click="book(s)"
+            @click="tanya(s)"
           >
             Booking
           </v-btn>
         </div>
       </div>
     </template>
+
+    <!-- Booking takes the money at once, so show the price first -->
+    <ConfirmDialog
+      v-if="target"
+      v-model="dialog"
+      :title="`Booking ${target.nama_kelas}?`"
+      :confirm-label="halangan ? undefined : 'Ya, booking'"
+      :loading="busy === `book-${target.id_jadwal_harian}`"
+      @confirm="book(target)"
+    >
+      <InfoRow label="Waktu" :value="`${hariTanggal(target.hari)} ${jam(target.jam)}`" />
+      <InfoRow label="Instruktur" :value="target.nama_instruktur ?? '—'" />
+      <v-alert v-if="halangan" type="warning" variant="tonal" density="compact" class="mt-4">
+        {{ halangan }}
+      </v-alert>
+      <template v-else>
+        <template v-if="paket">
+          <InfoRow label="Bayar dengan" :value="`1 sesi paket ${paket.nama_kelas}`" />
+          <InfoRow
+            label="Sisa paket sesudahnya"
+            :value="`${paket.jumlah_deposit_paket - 1} sesi`"
+          />
+        </template>
+        <template v-else-if="profile">
+          <InfoRow label="Bayar dengan" :value="`Deposit ${rupiah(target.tarif)}`" />
+          <InfoRow
+            label="Sisa deposit sesudahnya"
+            :value="rupiah(profile.sisa_deposit_reguler - target.tarif)"
+          />
+        </template>
+        <v-alert
+          v-if="target.hari <= today"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mt-4"
+        >
+          Kelas ini hari ini, jadi booking tidak bisa dibatalkan lagi.
+        </v-alert>
+        <p v-else class="dialog-subtitle pt-4">
+          Booking bisa dibatalkan paling lambat sehari sebelum kelas.
+        </p>
+      </template>
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { booking, jadwalHarian, me } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
 import { jamSekarang } from '@/lib/today'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import InfoRow from '@/components/InfoRow.vue'
 import type { BookingKelas, JadwalHarian, ProfileMember } from '@/api/types'
 
 // FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
@@ -135,6 +181,39 @@ const days = computed(() => {
 /** Whether a session has started, so it can no longer be booked */
 const sudahMulai = (s: JadwalHarian) => `${s.hari} ${jam(s.jam)}` <= `${today} ${jamSekarang()}`
 
+const dialog = ref(false)
+const target = ref<JadwalHarian | null>(null)
+
+// What pays for the class, chosen as the API does: a package for the class
+// that is still valid that day, the one that ends first, or else the deposit
+const paket = computed(() => {
+  const s = target.value
+  if (!s) return undefined
+  return profile.value?.paket.find(
+    (p) =>
+      p.id_kelas === s.id_kelas && p.jumlah_deposit_paket > 0 && (p.berlaku_sampai ?? '') >= s.hari,
+  )
+})
+
+/** Why the member can't book this class, if so */
+const halangan = computed(() => {
+  const s = target.value
+  const p = profile.value
+  if (!s || !p) return ''
+  if (p.status !== 1 || (p.masa_aktif ?? '') < s.hari)
+    return 'Membership Anda tidak aktif pada tanggal kelas ini. Aktifkan atau perpanjang di kasir.'
+  if (!paket.value && p.sisa_deposit_reguler < s.tarif)
+    return `Deposit Anda ${rupiah(p.sisa_deposit_reguler)}, sedangkan kelas ini ${rupiah(s.tarif)}. Tambah deposit di kasir.`
+  return ''
+})
+
+async function tanya(s: JadwalHarian) {
+  // The kasir may have topped up or activated since this screen opened
+  await loadProfile()
+  target.value = s
+  dialog.value = true
+}
+
 async function book(s: JadwalHarian) {
   const ok = await act(
     `book-${s.id_jadwal_harian}`,
@@ -143,6 +222,7 @@ async function book(s: JadwalHarian) {
     },
     'Gagal booking kelas.',
   )
+  dialog.value = false
   if (ok) await Promise.all([loadBookings(), loadProfile()])
 }
 

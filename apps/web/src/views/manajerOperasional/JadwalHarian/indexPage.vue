@@ -3,8 +3,8 @@
     <div>
       <h1 class="page-title">Jadwal harian</h1>
       <p class="page-subtitle">
-        Jadwal kelas 7 hari ke depan, dibuat dari jadwal umum. Membuatnya lagi tidak menambah jadwal
-        ganda.
+        Jadwal kelas 7 hari ke depan, dilengkapi otomatis tiap malam dari jadwal umum. Setelah
+        menambah jadwal umum, tekan tombol di samping agar kelasnya langsung muncul.
       </p>
     </div>
     <div class="header-tools">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ClassBookingStatus;
 use App\Enums\LeaveStatus;
 use App\Http\Resources\IzinResource;
 use App\Models\Instruktur;
@@ -15,7 +16,21 @@ class IzinController extends Controller
 {
     public function __construct(private LeaveService $leave) {}
 
-    private const DETAILS = ['instruktur', 'jadwalHarian.kelas', 'decidedBy'];
+    /**
+     * What a leave answer shows, with how many members booked the session.
+     *
+     * @return array<int|string, mixed>
+     */
+    private function details(): array
+    {
+        return [
+            'instruktur',
+            'jadwalHarian' => fn ($q) => $q->with('kelas')->withCount([
+                'bookings as jumlah_booking' => fn ($q) => $q->where('status', ClassBookingStatus::Booked),
+            ]),
+            'decidedBy',
+        ];
+    }
 
     /**
      * Leave requests, pending first; ?konfirmasi=0 (or a list, 1,2) narrows
@@ -25,7 +40,7 @@ class IzinController extends Controller
     {
         $request->validate(['konfirmasi' => ['nullable', 'regex:/^[012](,[012])*$/']]);
 
-        $izin = Izin::with(self::DETAILS)
+        $izin = Izin::with($this->details())
             ->when($request->filled('konfirmasi'), fn ($q) => $q->whereIn('konfirmasi', array_map('intval', explode(',', $request->konfirmasi))))
             ->orderBy('konfirmasi')
             ->orderByDesc('tanggal_izin')
@@ -54,7 +69,7 @@ class IzinController extends Controller
 
         $izin = $this->leave->request($user->id_instruktur, (int) $request->id_jadwal_harian, $request->detail_izin);
 
-        $izin->load(self::DETAILS);
+        $izin->load($this->details());
 
         return $this->ok(new IzinResource($izin), 'Izin berhasil diajukan.', 201);
     }
@@ -82,7 +97,7 @@ class IzinController extends Controller
             $request->filled('id_instruktur_pengganti') ? (int) $request->id_instruktur_pengganti : null
         );
 
-        $izin->load(self::DETAILS);
+        $izin->load($this->details());
 
         return $this->ok(
             new IzinResource($izin),

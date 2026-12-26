@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Instruktur;
+use App\Models\JadwalHarian;
+use App\Models\JadwalUmum;
 use App\Models\Kelas;
 use App\Models\Member;
 use App\Models\Pegawai;
+use App\Services\ScheduleService;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,15 +95,56 @@ class ScheduleLeaveTest extends TestCase
     }
 
     #[Group('FR-SCH-02')]
-    public function test_generation_is_scheduled_on_sunday()
+    public function test_generation_is_scheduled_every_night()
     {
         $event = collect(app(Schedule::class)->events())
             ->first(fn ($e) => str_contains($e->command, 'jadwal:generate'));
 
-        $this->assertSame('10 0 * * 0', $event->expression);
+        $this->assertSame('10 0 * * *', $event->expression);
+    }
+
+    #[Group('FR-SCH-02')]
+    #[Group('FR-SCH-04')]
+    public function test_nightly_generation_keeps_seven_days_open_for_booking()
+    {
+        $from = Carbon::today()->next(Carbon::SUNDAY);
+        foreach (['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as $hari) {
+            JadwalUmum::firstOrCreate(['hari' => $hari], [
+                'id_kelas' => $this->kelas->id_kelas, 'id_instruktur' => $this->instruktur->id_instruktur, 'jam' => '08:00:00',
+            ]);
+        }
+
+        // A full week on Sunday, then one more day each night
+        $schedule = app(ScheduleService::class);
+        $this->assertSame(7, $schedule->generateWeek($from));
+        for ($night = 1; $night <= 6; $night++) {
+            $today = $from->copy()->addDays($night);
+            $this->assertSame(1, $schedule->generateWeek($today));
+            $this->assertSame(7, JadwalHarian::whereBetween('hari', [
+                $today->copy()->addDay()->toDateString(), $today->copy()->addDays(7)->toDateString(),
+            ])->count());
+        }
     }
 
     // ── Leave requests ──
+
+    #[Group('FR-LEV-02')]
+    public function test_a_leave_request_shows_how_many_members_booked_the_session()
+    {
+        $session = $this->sessionOn(Carbon::today()->addDays(3));
+        Sanctum::actingAs($this->instruktur);
+        $this->postJson('/api/izin', ['id_jadwal_harian' => $session, 'detail_izin' => 'Sakit'])
+            ->assertCreated()->assertJsonPath('data.jumlah_booking', 0);
+
+        foreach (range(1, 2) as $i) {
+            $this->book(Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::today()->addYear(), 'sisa_deposit_reguler' => 100000]), $session);
+        }
+        $cancelled = $this->book(Member::factory()->create(['status' => 1, 'masa_aktif' => Carbon::today()->addYear(), 'sisa_deposit_reguler' => 100000]), $session);
+        $this->deleteJson("/api/bookingKelas/{$cancelled}")->assertOk();
+
+        Sanctum::actingAs($this->mo());
+        $this->getJson('/api/izin?konfirmasi=0')->assertJsonPath('data.0.jumlah_booking', 2);
+    }
 
     #[Group('FR-LEV-01')]
     #[Group('NFR-SEC-03')]

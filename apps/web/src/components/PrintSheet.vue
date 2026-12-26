@@ -75,7 +75,7 @@ watch(
   max-width: 650px;
   margin: 0 auto 16px;
   display: flex;
-  justify-content: space-between;
+  gap: 12px;
   color: #111;
 }
 
@@ -105,7 +105,7 @@ watch(
 .gym-name {
   font-size: 20px;
   font-weight: 800;
-  color: #f97316;
+  color: #15171a;
   margin: 0 0 2px;
 }
 

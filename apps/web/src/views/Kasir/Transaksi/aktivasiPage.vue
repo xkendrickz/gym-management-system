@@ -46,30 +46,25 @@
   </v-card>
 
   <!-- An activation can't be undone, so confirm it first -->
-  <v-dialog v-model="dialog" max-width="440">
-    <v-card v-if="target" class="dialog-card">
-      <v-card-text class="pa-6">
-        <h2 class="dialog-title mb-4">Aktivasi {{ target.nama_member }}?</h2>
-        <InfoRow label="Nomor member" :value="target.member_id ?? '—'" />
-        <InfoRow label="Biaya" value="Rp 3.000.000" />
-        <InfoRow
-          label="Masa aktif sekarang"
-          :value="masihAktif ? `sampai ${tanggal(target.masa_aktif)}` : 'Tidak aktif'"
-        />
-        <v-alert v-if="masihAktif" type="warning" variant="tonal" density="compact" class="mt-4">
-          Member ini masih aktif. Masa aktifnya akan ditambah satu tahun lagi.
-        </v-alert>
-        <p class="dialog-subtitle pt-4">Transaksi yang sudah diproses tidak bisa dibatalkan.</p>
-      </v-card-text>
-      <v-card-actions class="px-6 pb-6 pt-0">
-        <v-spacer />
-        <v-btn variant="outlined" color="muted" rounded="lg" @click="dialog = false">Batal</v-btn>
-        <v-btn class="save-btn" variant="flat" rounded="lg" :loading="loading" @click="store">
-          Ya, aktivasi
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <ConfirmDialog
+    v-if="target"
+    v-model="dialog"
+    :title="`Aktivasi ${target.nama_member}?`"
+    confirm-label="Ya, aktivasi"
+    :loading="loading"
+    @confirm="store"
+  >
+    <InfoRow label="Nomor member" :value="target.member_id ?? '—'" />
+    <InfoRow label="Biaya" value="Rp 3.000.000" />
+    <InfoRow
+      label="Masa aktif sekarang"
+      :value="masihAktif ? `sampai ${tanggal(target.masa_aktif)}` : 'Tidak aktif'"
+    />
+    <v-alert v-if="masihAktif" type="warning" variant="tonal" density="compact" class="mt-4">
+      Member ini masih aktif. Masa aktifnya akan ditambah satu tahun lagi.
+    </v-alert>
+    <p class="dialog-subtitle pt-4">Transaksi yang sudah diproses tidak bisa dibatalkan.</p>
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">
@@ -80,6 +75,7 @@ import { useAuthStore } from '@/stores/auth'
 import { member, transaksi } from '@/api'
 import type { Member } from '@/api/types'
 import { apiError } from '@/lib/apiError'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
 import { hariIni, tanggal } from '@/lib/format'
 import MemberPicker from '@/components/MemberPicker.vue'
@@ -88,7 +84,7 @@ const toast = useToast()
 const auth = useAuthStore()
 const { printStruk } = usePrint()
 const loading = ref(false)
-const form = reactive({ id_member: '' })
+const form = reactive<{ id_member: number | null }>({ id_member: null })
 const errors = ref<Record<string, string[]>>({})
 
 const dialog = ref(false)
@@ -119,7 +115,7 @@ async function store() {
   try {
     const res = await transaksi.aktivasi(form)
     toast.success('Member diaktivasi.', { timeout: 2000 })
-    form.id_member = ''
+    form.id_member = null
     printStruk('aktivasi', res.data.id_aktivasi)
   } catch (e) {
     dialog.value = false

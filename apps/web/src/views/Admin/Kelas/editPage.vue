@@ -42,7 +42,7 @@
             variant="outlined"
             color="muted"
             rounded="lg"
-            @click="router.push({ name: 'admin.kelas.index' })"
+            @click="kembaliKe(router, 'admin.kelas.index')"
             >Batal</v-btn
           >
           <v-btn type="submit" :loading="loading" rounded="lg" class="save-btn">
@@ -58,6 +58,7 @@
 import { kelas } from '@/api'
 import { useRouter, useRoute } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import { kembaliKe } from '@/lib/kembali'
 
 const router = useRouter()
 const route = useRoute()

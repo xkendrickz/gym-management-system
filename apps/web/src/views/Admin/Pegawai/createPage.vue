@@ -75,7 +75,7 @@
             variant="outlined"
             color="muted"
             rounded="lg"
-            @click="router.push({ name: 'admin.pegawai.index' })"
+            @click="kembaliKe(router, 'admin.pegawai.index')"
             >Batal</v-btn
           >
           <v-btn type="submit" :loading="loading" rounded="lg" class="save-btn">
@@ -92,6 +92,7 @@ import { pegawai } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import { kembaliKe } from '@/lib/kembali'
 
 const router = useRouter()
 const showPassword = ref(false)

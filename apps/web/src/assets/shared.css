@@ -235,6 +235,43 @@ button,
   }
 }
 
+/* On a phone each row becomes a card, with the column name before each value */
+@media (max-width: 768px) {
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tbody tr {
+    display: grid;
+    gap: 10px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(var(--v-border-color), 0.1);
+  }
+  .stack-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .data-table.stack-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0;
+    border-bottom: none;
+    white-space: normal;
+  }
+  .stack-table td:not([data-label]) {
+    justify-content: flex-end;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.8125rem;
+    color: rgb(var(--v-theme-muted));
+  }
+  .data-table.stack-table td.empty-row {
+    display: block;
+    padding: 24px 0;
+  }
+}
+
 /* ── Badges ── */
 .status-badge,
 .jenis-badge {
@@ -493,6 +530,18 @@ button,
   margin: 8px 0 0;
 }
 
+.tile-meta.text-error {
+  color: rgb(var(--v-theme-error-lighten-1));
+}
+
+.tile-meta.text-warning {
+  color: rgb(var(--v-theme-warning));
+}
+
+.tile-meta.text-success {
+  color: rgb(var(--v-theme-success-lighten-1));
+}
+
 .tile.past {
   background: rgb(var(--v-theme-rail));
   color: rgb(var(--v-theme-subtle));
@@ -579,6 +628,12 @@ a.stat:hover {
 }
 
 /* ── Toasts ── */
+@media print {
+  .Vue-Toastification__container {
+    display: none;
+  }
+}
+
 .Vue-Toastification__toast {
   font-family: var(--v-font-body);
   background: rgb(var(--v-theme-surface-variant));

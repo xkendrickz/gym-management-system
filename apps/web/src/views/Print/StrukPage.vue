@@ -53,8 +53,8 @@ onMounted(async () => {
 
 .badge {
   display: inline-block;
-  background: #f97316;
-  color: #fff;
+  background: #f2c230;
+  color: #15171a;
   font-size: 10px;
   padding: 2px 10px;
   border-radius: 99px;
