@@ -959,17 +959,54 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Today's sessions that take place, with the instructor who teaches
-         *     them and whether their attendance is recorded
+         * The sessions of a day that take place (today unless ?tanggal=), with
+         *     the instructor who teaches them and their attendance. ?terlewat=1
+         *     gives those of the previous days instead that can still be recorded
+         *     and are missing the instructor's times, or have bookings but nobody
+         *     present
          */
         get: operations["presensiInstruktur.index"];
         put?: never;
         /**
-         * The MO records when a session started and ended, once, on the session
-         *     date. Lateness is stored on the row and credited to the instructor who
-         *     taught: the substitute when the session is Digantikan (BR-22)
+         * The MO types when a session started and ended, once, up to two days
+         *     after it. Lateness is stored on the row and credited to the instructor
+         *     who taught: the substitute when the session is Digantikan (BR-22)
          */
         post: operations["presensiInstruktur.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/presensiInstruktur/{jadwalHarian}/mulai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The class starts now, by the server's clock */
+        post: operations["presensiInstruktur.mulai"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/presensiInstruktur/{jadwalHarian}/selesai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The running class ends now, by the server's clock */
+        post: operations["presensiInstruktur.selesai"];
         delete?: never;
         options?: never;
         head?: never;
@@ -984,8 +1021,31 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Correct the recorded times of a session, on the session date only */
+        /**
+         * Correct the times of a session, on its date or the day they were
+         *     recorded. selesai_kelas may be left out while the class is running
+         */
         put: operations["presensiInstruktur.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/presensiKelas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The instructor marks a member present in today's session they teach;
+         *     the MO also up to two days after the class
+         */
+        put: operations["presensiKelas.update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1043,23 +1103,6 @@ export interface paths {
         /** Today's participants of the sessions an instructor teaches */
         get: operations["me.peserta"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/presensiKelas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** The instructor marks a member present in today's session they teach */
-        put: operations["presensiKelas.update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1439,6 +1482,9 @@ export interface components {
             selesai_kelas: string | null;
             id_instruktur: number | null;
             terlambat_menit: number;
+            id_pegawai: number | null;
+            /** Format: date-time */
+            dicatat_pada: string | null;
         };
         /** PresensiKelasResource */
         PresensiKelasResource: {
@@ -2688,6 +2734,8 @@ export interface operations {
                             telepon: string | null;
                             /** @description 0 booked, 1 present, 3 cancelled because the session became Libur */
                             status: components["schemas"]["ClassBookingStatus"];
+                            /** @description The MO who marked them present, null when the instructor did */
+                            dicatat_oleh: string | null;
                         }[];
                         meta: null;
                     };
@@ -3968,7 +4016,10 @@ export interface operations {
     };
     "presensiInstruktur.index": {
         parameters: {
-            query?: never;
+            query?: {
+                tanggal?: string | null;
+                terlewat?: boolean | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3989,16 +4040,30 @@ export interface operations {
                             id_kelas: number | null;
                             nama_kelas: string;
                             id_jadwal_harian: number;
+                            hari: string;
                             jam: string | null;
                             mulai_kelas: string | null;
+                            /** @description null while the class is running */
                             selesai_kelas: string | null;
                             terlambat_menit: number | null;
+                            /** @description The staff member who recorded or last corrected the times */
+                            dicatat_oleh: string | null;
+                            dicatat_pada: string | null;
+                            /** @description From and until when (H:i) the class can be started with one tap, on its date */
+                            mulai_dari: string;
+                            mulai_sampai: string;
+                            /** @description Whether the times can be typed or changed now */
+                            bisa_diisi: boolean;
+                            /** @description Members booked, and those marked present */
+                            jumlah_peserta: number;
+                            jumlah_hadir: number;
                         }[];
                         meta: null;
                     };
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "presensiInstruktur.store": {
@@ -4035,6 +4100,64 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "presensiInstruktur.mulai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jadwal harian id jadwal harian */
+                jadwalHarian: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kelas dimulai.";
+                        data: components["schemas"]["PresensiInstruktur"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "presensiInstruktur.selesai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jadwal harian id jadwal harian */
+                jadwalHarian: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Kelas selesai.";
+                        data: components["schemas"]["PresensiInstruktur"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "presensiInstruktur.update": {
         parameters: {
             query?: never;
@@ -4049,7 +4172,7 @@ export interface operations {
             content: {
                 "application/json": {
                     mulai_kelas: string;
-                    selesai_kelas: string;
+                    selesai_kelas?: string | null;
                 };
             };
         };
@@ -4070,6 +4193,33 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "presensiKelas.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Presensi Kelas berhasil dicatat.";
+                        data: null;
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "presensiKelas.index": {
@@ -4158,33 +4308,6 @@ export interface operations {
                         /** @constant */
                         message: "Data Presensi Kelas Berhasil Ditampilkan!";
                         data: components["schemas"]["PesertaKelasResource"][];
-                        meta: null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-        };
-    };
-    "presensiKelas.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Presensi Kelas berhasil dicatat.";
-                        data: null;
                         meta: null;
                     };
                 };

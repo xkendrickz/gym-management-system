@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * When a session started and ended, and who taught it.
+ * When a session started and ended, and who taught it. selesai_kelas is null
+ * while the class is running.
  */
 class PresensiInstruktur extends Model
 {
@@ -26,12 +27,15 @@ class PresensiInstruktur extends Model
         'selesai_kelas',
         'id_instruktur',
         'terlambat_menit',
+        'id_pegawai',
+        'dicatat_pada',
     ];
 
     protected function casts(): array
     {
         return [
             'terlambat_menit' => 'integer',
+            'dicatat_pada'    => 'datetime',
         ];
     }
 
@@ -45,5 +49,11 @@ class PresensiInstruktur extends Model
     public function instruktur(): BelongsTo
     {
         return $this->belongsTo(Instruktur::class, 'id_instruktur')->withTrashed();
+    }
+
+    /** @return BelongsTo<Pegawai, $this> the staff member who recorded it */
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
     }
 }

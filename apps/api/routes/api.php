@@ -60,6 +60,10 @@ Route::name('api.')->group(function () {
         Route::get('jadwalHarian/{jadwalHarian}/peserta', [JadwalHarianController::class, 'peserta'])
             ->middleware('role:mo,kasir')->name('jadwalHarian.peserta');
 
+        // The instructor marks members present, and the MO those they missed
+        Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])
+            ->middleware('role:instruktur,mo')->name('presensiKelas.update');
+
         // ── Admin ──
         Route::middleware('role:admin')->group(function () {
             Route::apiResource('pegawai', PegawaiController::class);
@@ -90,6 +94,8 @@ Route::name('api.')->group(function () {
         Route::middleware('role:mo,admin')->group(function () {
             Route::get('presensiInstruktur', [PresensiInstrukturController::class, 'index'])->name('presensiInstruktur.index');
             Route::post('presensiInstruktur', [PresensiInstrukturController::class, 'store'])->name('presensiInstruktur.store');
+            Route::post('presensiInstruktur/{jadwalHarian}/mulai', [PresensiInstrukturController::class, 'mulai'])->name('presensiInstruktur.mulai');
+            Route::post('presensiInstruktur/{jadwalHarian}/selesai', [PresensiInstrukturController::class, 'selesai'])->name('presensiInstruktur.selesai');
             Route::put('presensiInstruktur/{jadwalHarian}', [PresensiInstrukturController::class, 'update'])->name('presensiInstruktur.update');
         });
 
@@ -118,7 +124,6 @@ Route::name('api.')->group(function () {
             Route::get('me/jadwal', [JadwalHarianController::class, 'mine'])->name('me.jadwal');
             Route::get('me/peserta', [PresensiKelasController::class, 'peserta'])->name('me.peserta');
             Route::get('me/riwayat', [HistoryController::class, 'historyInstruktur'])->name('me.riwayat');
-            Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])->name('presensiKelas.update');
             Route::post('izin', [IzinController::class, 'store'])->name('izin.store');
         });
 

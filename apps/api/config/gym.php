@@ -72,6 +72,14 @@ return [
         'days_ahead' => 7,
     ],
 
+    'presensi' => [
+        // The MO can record attendance that was missed up to this many days
+        // after the class
+        'susulan_hari' => 2,
+        // "Mulai sekarang" opens this many minutes before the class
+        'mulai_awal_menit' => 30,
+    ],
+
     'expiring' => [
         // The kasir's list shows memberships and packages that end within
         // this many days, and those that ended in the last lookback_days

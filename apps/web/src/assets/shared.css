@@ -258,6 +258,9 @@ button,
     border-bottom: none;
     white-space: normal;
   }
+  .stack-table td[data-label] {
+    text-align: right;
+  }
   .stack-table td:not([data-label]) {
     justify-content: flex-end;
   }

@@ -4,6 +4,9 @@ import api from '@/lib/axios'
 import PesertaDialog from '@/components/PesertaDialog.vue'
 
 vi.mock('@/lib/axios')
+vi.mock('vue-toastification', () => ({
+  useToast: () => ({ error: vi.fn(), success: vi.fn() }),
+}))
 
 const sesi = { id_jadwal_harian: 31, nama_kelas: 'Yoga', hari: '2026-12-27', jam: '08:00:00' }
 const budi = {
@@ -14,10 +17,10 @@ const budi = {
   status: 0,
 }
 
-async function open(data: object[]) {
+async function open(data: object[], catat = false) {
   vi.mocked(api.get).mockResolvedValue({ data: { message: 'ok', data } })
   const wrapper = mount(PesertaDialog, {
-    props: { sesi },
+    props: { sesi, catat },
     global: { stubs: { 'v-dialog': { template: '<div><slot /></div>' } } },
   })
   await flushPromises()
@@ -38,6 +41,16 @@ describe('PesertaDialog', () => {
   it('FR-SCH-04 says that a Libur class cancelled these bookings', async () => {
     const wrapper = await open([{ ...budi, status: 3 }])
     expect(wrapper.text()).toContain('Kelas diliburkan')
+  })
+
+  it('FR-ATT-07 lets the MO mark a member the instructor missed', async () => {
+    vi.mocked(api.put).mockResolvedValue({ data: { message: 'ok', data: null } })
+    const wrapper = await open([budi], true)
+    await wrapper.find('button[aria-label="Catat Budi hadir"]').trigger('click')
+    await flushPromises()
+    expect(api.put).toHaveBeenCalledWith('/presensiKelas/1', {})
+    expect(wrapper.find('.app-chip').text()).toBe('Hadir')
+    expect(wrapper.emitted('tercatat')).toHaveLength(1)
   })
 
   it('says so when nobody booked, and when loading fails', async () => {

@@ -2425,6 +2425,13 @@
                                                     "status": {
                                                         "description": "0 booked, 1 present, 3 cancelled because the session became Libur",
                                                         "$ref": "#/components/schemas/ClassBookingStatus"
+                                                    },
+                                                    "dicatat_oleh": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The MO who marked them present, null when the instructor did"
                                                     }
                                                 },
                                                 "required": [
@@ -2432,7 +2439,8 @@
                                                     "member_id",
                                                     "nama_member",
                                                     "telepon",
-                                                    "status"
+                                                    "status",
+                                                    "dicatat_oleh"
                                                 ]
                                             }
                                         },
@@ -5136,9 +5144,32 @@
         "/presensiInstruktur": {
             "get": {
                 "operationId": "presensiInstruktur.index",
-                "summary": "Today's sessions that take place, with the instructor who teaches\nthem and whether their attendance is recorded",
+                "summary": "The sessions of a day that take place (today unless ?tanggal=), with\nthe instructor who teaches them and their attendance. ?terlewat=1\ngives those of the previous days instead that can still be recorded\nand are missing the instructor's times, or have bookings but nobody\npresent",
                 "tags": [
                     "PresensiInstruktur"
+                ],
+                "parameters": [
+                    {
+                        "name": "tanggal",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "terlewat",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
                 ],
                 "responses": {
                     "200": {
@@ -5178,6 +5209,9 @@
                                                     "id_jadwal_harian": {
                                                         "type": "integer"
                                                     },
+                                                    "hari": {
+                                                        "type": "string"
+                                                    },
                                                     "jam": {
                                                         "type": [
                                                             "string",
@@ -5194,13 +5228,45 @@
                                                         "type": [
                                                             "string",
                                                             "null"
-                                                        ]
+                                                        ],
+                                                        "description": "null while the class is running"
                                                     },
                                                     "terlambat_menit": {
                                                         "type": [
                                                             "integer",
                                                             "null"
                                                         ]
+                                                    },
+                                                    "dicatat_oleh": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "The staff member who recorded or last corrected the times"
+                                                    },
+                                                    "dicatat_pada": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "mulai_dari": {
+                                                        "type": "string",
+                                                        "description": "From and until when (H:i) the class can be started with one tap, on its date"
+                                                    },
+                                                    "mulai_sampai": {
+                                                        "type": "string"
+                                                    },
+                                                    "bisa_diisi": {
+                                                        "type": "boolean",
+                                                        "description": "Whether the times can be typed or changed now"
+                                                    },
+                                                    "jumlah_peserta": {
+                                                        "type": "integer",
+                                                        "description": "Members booked, and those marked present"
+                                                    },
+                                                    "jumlah_hadir": {
+                                                        "type": "integer"
                                                     }
                                                 },
                                                 "required": [
@@ -5209,10 +5275,18 @@
                                                     "id_kelas",
                                                     "nama_kelas",
                                                     "id_jadwal_harian",
+                                                    "hari",
                                                     "jam",
                                                     "mulai_kelas",
                                                     "selesai_kelas",
-                                                    "terlambat_menit"
+                                                    "terlambat_menit",
+                                                    "dicatat_oleh",
+                                                    "dicatat_pada",
+                                                    "mulai_dari",
+                                                    "mulai_sampai",
+                                                    "bisa_diisi",
+                                                    "jumlah_peserta",
+                                                    "jumlah_hadir"
                                                 ]
                                             }
                                         },
@@ -5229,6 +5303,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -5236,7 +5313,7 @@
             },
             "post": {
                 "operationId": "presensiInstruktur.store",
-                "summary": "The MO records when a session started and ended, once, on the session\ndate. Lateness is stored on the row and credited to the instructor who\ntaught: the substitute when the session is Digantikan (BR-22)",
+                "summary": "The MO types when a session started and ended, once, up to two days\nafter it. Lateness is stored on the row and credited to the instructor\nwho taught: the substitute when the session is Digantikan (BR-22)",
                 "tags": [
                     "PresensiInstruktur"
                 ],
@@ -5303,10 +5380,120 @@
                 }
             }
         },
+        "/presensiInstruktur/{jadwalHarian}/mulai": {
+            "post": {
+                "operationId": "presensiInstruktur.mulai",
+                "summary": "The class starts now, by the server's clock",
+                "tags": [
+                    "PresensiInstruktur"
+                ],
+                "parameters": [
+                    {
+                        "name": "jadwalHarian",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jadwal harian id jadwal harian",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kelas dimulai."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PresensiInstruktur"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/presensiInstruktur/{jadwalHarian}/selesai": {
+            "post": {
+                "operationId": "presensiInstruktur.selesai",
+                "summary": "The running class ends now, by the server's clock",
+                "tags": [
+                    "PresensiInstruktur"
+                ],
+                "parameters": [
+                    {
+                        "name": "jadwalHarian",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jadwal harian id jadwal harian",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Kelas selesai."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PresensiInstruktur"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/presensiInstruktur/{jadwalHarian}": {
             "put": {
                 "operationId": "presensiInstruktur.update",
-                "summary": "Correct the recorded times of a session, on the session date only",
+                "summary": "Correct the times of a session, on its date or the day they were\nrecorded. selesai_kelas may be left out while the class is running",
                 "tags": [
                     "PresensiInstruktur"
                 ],
@@ -5332,12 +5519,14 @@
                                         "type": "string"
                                     },
                                     "selesai_kelas": {
-                                        "type": "string"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
-                                    "mulai_kelas",
-                                    "selesai_kelas"
+                                    "mulai_kelas"
                                 ]
                             }
                         }
@@ -5376,6 +5565,57 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/presensiKelas/{id}": {
+            "put": {
+                "operationId": "presensiKelas.update",
+                "summary": "The instructor marks a member present in today's session they teach;\nthe MO also up to two days after the class",
+                "tags": [
+                    "PresensiKelas"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Presensi Kelas berhasil dicatat."
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -5541,57 +5781,6 @@
                                             "items": {
                                                 "$ref": "#/components/schemas/PesertaKelasResource"
                                             }
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/presensiKelas/{id}": {
-            "put": {
-                "operationId": "presensiKelas.update",
-                "summary": "The instructor marks a member present in today's session they teach",
-                "tags": [
-                    "PresensiKelas"
-                ],
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Presensi Kelas berhasil dicatat."
-                                        },
-                                        "data": {
-                                            "type": "null"
                                         },
                                         "meta": {
                                             "type": "null"
@@ -7013,6 +7202,19 @@
                     },
                     "terlambat_menit": {
                         "type": "integer"
+                    },
+                    "id_pegawai": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "dicatat_pada": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
                     }
                 },
                 "required": [
@@ -7021,7 +7223,9 @@
                     "mulai_kelas",
                     "selesai_kelas",
                     "id_instruktur",
-                    "terlambat_menit"
+                    "terlambat_menit",
+                    "id_pegawai",
+                    "dicatat_pada"
                 ],
                 "title": "PresensiInstruktur"
             },

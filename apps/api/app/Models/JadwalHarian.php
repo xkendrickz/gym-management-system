@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read int|null $jumlah_booking members booked, where the query counts them
  * @property-read int|null $terisi places taken, where the query counts them
  * @property-read int|null $jumlah_peserta participants to list, where the query counts them
+ * @property-read int|null $jumlah_hadir members marked present, where the query counts them
  */
 class JadwalHarian extends Model
 {
@@ -117,6 +118,33 @@ class JadwalHarian extends Model
     public function isToday(): bool
     {
         return $this->hari->isSameDay(Carbon::today());
+    }
+
+    /**
+     * When it should be over.
+     */
+    public function endsAt(): Carbon
+    {
+        return $this->startsAt()->addMinutes((int) config('gym.kelas.duration'));
+    }
+
+    /**
+     * When the instructor can start it with one tap.
+     */
+    public function startOpensAt(): Carbon
+    {
+        return $this->startsAt()->subMinutes((int) config('gym.presensi.mulai_awal_menit'));
+    }
+
+    /**
+     * Whether the MO may still record its attendance: from the class day to
+     * gym.presensi.susulan_hari days after it (BR-29).
+     */
+    public function attendanceOpen(): bool
+    {
+        $today = Carbon::today();
+
+        return $this->hari->between($today->copy()->subDays((int) config('gym.presensi.susulan_hari')), $today);
     }
 
     /**

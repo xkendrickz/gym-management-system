@@ -8,6 +8,7 @@ use App\Http\Resources\PresensiKelasResource;
 use App\Http\Resources\StrukKelasResource;
 use App\Models\BookingKelas;
 use App\Models\Instruktur;
+use App\Models\Pegawai;
 use App\Models\PresensiKelas;
 use App\Services\AttendanceService;
 use Carbon\Carbon;
@@ -61,12 +62,14 @@ class PresensiKelasController extends Controller
     }
 
     /**
-     * The instructor marks a member present in today's session they teach.
+     * The instructor marks a member present in today's session they teach;
+     * the MO also up to two days after the class.
      */
     public function update(Request $request, $id, AttendanceService $attendance)
     {
+        /** @var Instruktur|Pegawai $user */
         $user = $request->user();
-        $attendance->markKelas((int) $id, $user instanceof Instruktur ? $user->id_instruktur : null);
+        $attendance->markKelas((int) $id, $user);
 
         return $this->ok(null, 'Presensi Kelas berhasil dicatat.');
     }

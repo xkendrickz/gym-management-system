@@ -124,7 +124,7 @@ class JadwalHarianController extends Controller
     public function peserta(JadwalHarian $jadwalHarian)
     {
         $bookings = $jadwalHarian->bookings()
-            ->with('member')
+            ->with('member', 'presensi.pegawai')
             ->whereIn('status', ClassBookingStatus::participants())
             ->get()
             ->sortBy(fn (BookingKelas $b) => mb_strtolower($b->member->nama_member))
@@ -137,6 +137,8 @@ class JadwalHarianController extends Controller
             'telepon'          => $b->member->telepon,
             /** 0 booked, 1 present, 3 cancelled because the session became Libur */
             'status'           => $b->status,
+            /** The MO who marked them present, null when the instructor did */
+            'dicatat_oleh'     => $b->presensi?->pegawai?->nama_pegawai,
         ]), 'Peserta kelas');
     }
 

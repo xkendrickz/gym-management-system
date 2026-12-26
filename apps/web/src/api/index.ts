@@ -97,7 +97,7 @@ export const presensiGym = {
 export const presensiKelas = {
   list: (params?: Query) => page<Row<'presensiKelas.index'>>('/presensiKelas', params),
   struk: (id: Id) => get<Data<'presensiKelas.struk'>>(`/presensiKelas/${id}/struk`),
-  /** The instructor marks a booking present */
+  /** The instructor, or the MO for one they missed, marks a booking present */
   mark: (idBooking: Id) => send<null>('put', `/presensiKelas/${idBooking}`),
 }
 
@@ -131,10 +131,18 @@ export const izin = {
 }
 
 export const presensiInstruktur = {
-  list: () => get<Data<'presensiInstruktur.index'>>('/presensiInstruktur'),
+  /** The classes of a day (?tanggal=), or with ?terlewat=1 the last days' that miss attendance */
+  list: (params?: Query) => get<Data<'presensiInstruktur.index'>>('/presensiInstruktur', params),
+  mulai: (idJadwalHarian: Id) =>
+    send<Data<'presensiInstruktur.mulai'>>('post', `/presensiInstruktur/${idJadwalHarian}/mulai`),
+  selesai: (idJadwalHarian: Id) =>
+    send<Data<'presensiInstruktur.selesai'>>(
+      'post',
+      `/presensiInstruktur/${idJadwalHarian}/selesai`,
+    ),
   catat: (body: FormOf<Input<'presensiInstruktur.store'>>) =>
     send<Data<'presensiInstruktur.store'>>('post', '/presensiInstruktur', body),
-  /** Correct today's recorded times */
+  /** Correct the recorded times, on the class day or the day they were recorded */
   koreksi: (idJadwalHarian: Id, body: FormOf<Input<'presensiInstruktur.update'>>) =>
     send<Data<'presensiInstruktur.update'>>('put', `/presensiInstruktur/${idJadwalHarian}`, body),
 }

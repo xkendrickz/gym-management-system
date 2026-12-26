@@ -13,7 +13,21 @@
           <span class="row-title">{{ p.nama_member }}</span>
           <span class="row-meta">{{ p.member_id }}</span>
         </span>
-        <a v-if="p.telepon" :href="`tel:${p.telepon}`" class="home-link">{{ p.telepon }}</a>
+        <span v-if="p.status === CLASS_BOOKING.Attended" class="text-right">
+          <span class="app-chip success">Hadir</span>
+          <span v-if="p.dicatat_oleh" class="row-meta d-block">oleh {{ p.dicatat_oleh }}</span>
+        </span>
+        <v-btn
+          v-else-if="catat && p.status === CLASS_BOOKING.Booked"
+          size="small"
+          class="presensi-btn"
+          :loading="busy === p.id_booking_kelas"
+          :aria-label="`Catat ${p.nama_member} hadir`"
+          @click="hadir(p)"
+        >
+          Catat hadir
+        </v-btn>
+        <a v-else-if="p.telepon" :href="`tel:${p.telepon}`" class="home-link">{{ p.telepon }}</a>
         <span v-else class="row-meta">Tanpa telepon</span>
       </li>
     </ul>
@@ -22,9 +36,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { jadwalHarian } from '@/api'
+import { jadwalHarian, presensiKelas } from '@/api'
 import type { Row } from '@/api/types'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { useAction } from '@/composables/useResource'
 import { hariTanggal, jam } from '@/lib/format'
 import { CLASS_BOOKING } from '@/lib/status'
 
@@ -35,8 +50,11 @@ export interface Sesi {
   jam?: string | null
 }
 
-// Who booked a class and how to reach them, for when it changes. Staff
-// call members themselves: the app sends nothing. Opens when `sesi` is set.
+// Who booked a class and how to reach them, for when it changes. With
+// `catat` the MO marks those present that the instructor missed (FR-ATT-07).
+// Opens when `sesi` is set.
+defineProps<{ catat?: boolean }>()
+const emit = defineEmits<{ tercatat: [] }>()
 const sesi = defineModel<Sesi | null>('sesi', { required: true })
 const terbuka = computed({
   get: () => sesi.value !== null,
@@ -68,6 +86,18 @@ watch(
   },
   { immediate: true },
 )
+
+const { busy, act } = useAction()
+async function hadir(p: Row<'jadwalHarian.peserta'>) {
+  const ok = await act(
+    p.id_booking_kelas,
+    async () => (await presensiKelas.mark(p.id_booking_kelas)).message,
+    'Gagal mencatat presensi.',
+  )
+  if (!ok) return
+  p.status = CLASS_BOOKING.Attended
+  emit('tercatat')
+}
 </script>
 
 <style scoped>

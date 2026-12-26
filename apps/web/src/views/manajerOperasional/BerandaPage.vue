@@ -31,6 +31,28 @@
     <p v-else class="home-panel home-empty">Tidak ada kelas hari ini.</p>
   </section>
 
+  <section v-if="terlewat.data.value.length" class="home-section" aria-labelledby="terlewat">
+    <div class="home-head">
+      <h2 id="terlewat">Presensi belum lengkap</h2>
+    </div>
+    <ul class="home-panel row-list">
+      <li v-for="s in terlewat.data.value" :key="s.id_jadwal_harian">
+        <span class="row-main">
+          <span class="row-title">
+            {{ s.nama_kelas }} · {{ hariTanggal(s.hari) }} {{ jam(s.jam) }}
+          </span>
+          <span class="row-meta">{{ kurang(s) }}</span>
+        </span>
+        <router-link
+          :to="{ name: 'mo.presensiInstruktur', query: { tgl: s.hari } }"
+          class="home-link"
+        >
+          Lengkapi
+        </router-link>
+      </li>
+    </ul>
+  </section>
+
   <section class="home-section" aria-labelledby="izin-menunggu">
     <div class="home-head">
       <h2 id="izin-menunggu">Izin menunggu konfirmasi</h2>
@@ -84,7 +106,9 @@ import { hariTanggal, jam, rupiah } from '@/lib/format'
 import { TRANSACTION_LABEL } from '@/lib/status'
 import { jamSekarang, tanggalPanjang } from '@/lib/today'
 
-const sesi = useResource<SesiInstruktur[]>(presensiInstruktur.list, [])
+const sesi = useResource<SesiInstruktur[]>(() => presensiInstruktur.list(), [])
+// FR-ATT-07: the last two days' classes that miss attendance
+const terlewat = useResource<SesiInstruktur[]>(() => presensiInstruktur.list({ terlewat: 1 }), [])
 const izin = useResource<Izin[]>(
   async () => (await izinApi.list({ konfirmasi: '0', per_page: 20 })).items,
   [],
@@ -93,6 +117,18 @@ const pembatalan = useResource<Pembatalan[]>(
   async () => (await pembatalanApi.list({ status: '0', per_page: 20 })).items,
   [],
 )
+
+const kurang = (s: SesiInstruktur) =>
+  [
+    !s.mulai_kelas
+      ? `Jam ${s.nama_instruktur ?? 'instruktur'} belum dicatat`
+      : !s.selesai_kelas && 'Jam selesai belum dicatat',
+    s.jumlah_peserta > 0 &&
+      s.jumlah_hadir === 0 &&
+      `${s.jumlah_peserta} peserta belum ada yang hadir`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 // Where each of today's classes stands with its instructor
 function kehadiran(s: SesiInstruktur): { teks: string; kelas: string } {

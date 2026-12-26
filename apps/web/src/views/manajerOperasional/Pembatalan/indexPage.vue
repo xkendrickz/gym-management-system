@@ -68,8 +68,12 @@
               </tr>
               <tr v-for="p in diputuskan" :key="p.id_pembatalan">
                 <td data-label="Transaksi">
-                  {{ namaTransaksi(p) }}
-                  <span class="row-meta d-block">{{ p.no_struk }} · {{ tanggal(p.tanggal) }}</span>
+                  <span>
+                    {{ namaTransaksi(p) }}
+                    <span class="row-meta d-block"
+                      >{{ p.no_struk }} · {{ tanggal(p.tanggal) }}</span
+                    ></span
+                  >
                 </td>
                 <td data-label="Member">{{ p.nama_member }}</td>
                 <td data-label="Jumlah">{{ rupiah(p.nominal) }}</td>

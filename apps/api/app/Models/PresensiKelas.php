@@ -29,6 +29,7 @@ class PresensiKelas extends Model
         'sisa_deposit_reguler',
         'sisa_paket',
         'berlaku_sampai',
+        'id_pegawai',
     ];
 
     protected function casts(): array
@@ -45,5 +46,11 @@ class PresensiKelas extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(BookingKelas::class, 'id_booking_kelas');
+    }
+
+    /** @return BelongsTo<Pegawai, $this> the MO who recorded it, null when the instructor did */
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
     }
 }

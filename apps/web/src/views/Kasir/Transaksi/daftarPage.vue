@@ -71,14 +71,16 @@
               <td data-label="Jam">{{ t.jam ?? '—' }}</td>
               <td data-label="No. struk">{{ t.no_struk }}</td>
               <td data-label="Jenis">
-                {{ TRANSACTION_LABEL[t.jenis] }}{{ t.nama_kelas ? ` · ${t.nama_kelas}` : '' }}
-                <span
-                  v-if="t.status_pembatalan !== null"
-                  class="d-block"
-                  :class="PEMBATALAN[t.status_pembatalan].kelas"
-                  :title="t.alasan_pembatalan ?? undefined"
-                  >{{ PEMBATALAN[t.status_pembatalan].teks }}</span
-                >
+                <span>
+                  {{ TRANSACTION_LABEL[t.jenis] }}{{ t.nama_kelas ? ` · ${t.nama_kelas}` : '' }}
+                  <span
+                    v-if="t.status_pembatalan !== null"
+                    class="d-block"
+                    :class="PEMBATALAN[t.status_pembatalan].kelas"
+                    :title="t.alasan_pembatalan ?? undefined"
+                    >{{ PEMBATALAN[t.status_pembatalan].teks }}</span
+                  >
+                </span>
               </td>
               <td data-label="Member">{{ t.nama_member }}</td>
               <td data-label="Jumlah">
