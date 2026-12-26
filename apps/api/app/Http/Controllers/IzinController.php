@@ -43,7 +43,7 @@ class IzinController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
+            'id_jadwal_harian' => 'bail|required|integer|exists:jadwal_harian,id_jadwal_harian',
             'detail_izin'      => 'required|string|max:500',
         ]);
 
@@ -69,7 +69,7 @@ class IzinController extends Controller
     {
         $request->validate([
             'konfirmasi'              => 'nullable|in:1,2',
-            'id_instruktur_pengganti' => ['nullable', Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
+            'id_instruktur_pengganti' => ['bail', 'nullable', 'integer', Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
         ]);
 
         $konfirmasi = LeaveStatus::from((int) $request->input('konfirmasi', LeaveStatus::Approved->value));

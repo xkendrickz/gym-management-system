@@ -33,7 +33,7 @@ return [
     'FR-ATT-01' => 'Kasir checks a member in for a gym booking on the booking\'s date, once, and prints a receipt with number, member, date and slot.',
     'FR-ATT-02' => 'An instructor sees today\'s participants of their own sessions and marks each one present once.',
     'FR-ATT-03' => 'Kasir prints a class attendance receipt with class, instructor, what paid for it, and the balance right after that class.',
-    'FR-ATT-04' => 'MO records the start and end time of each of today\'s sessions once.',
+    'FR-ATT-04' => 'MO records the start and end time of each of today\'s sessions once, and can correct them the same day.',
     'FR-ATT-05' => 'A member sees their attendance history, gym and class, present or absent.',
     'FR-ATT-06' => 'An instructor sees their history: sessions taught with times, and leave taken.',
     'FR-LEV-01' => 'An instructor requests leave for one of their own sessions with a reason (BR-20).',

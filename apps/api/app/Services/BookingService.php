@@ -94,9 +94,14 @@ class BookingService
     private function assertWithinHorizon(Carbon $date): void
     {
         $days = (int) config('gym.booking.days_ahead');
-        if ($date->copy()->startOfDay()->gt(Carbon::today()->addDays($days))) {
+        if (!$this->withinHorizon($date)) {
             throw new BusinessRuleException("Booking hanya bisa dilakukan paling lama {$days} hari sebelumnya.");
         }
+    }
+
+    private function withinHorizon(Carbon $date): bool
+    {
+        return $date->copy()->startOfDay()->lte(Carbon::today()->addDays((int) config('gym.booking.days_ahead')));
     }
 
     /**
@@ -114,6 +119,7 @@ class BookingService
             ->toBase()
             ->pluck('terisi', 'slot_waktu');
         $capacity = (int) config('gym.gym.capacity');
+        $open = $this->withinHorizon(Carbon::parse($date));
 
         $slots = [];
         foreach (config('gym.gym.slots') as $slot) {
@@ -124,7 +130,7 @@ class BookingService
                 'slot_waktu' => (string) $slot,
                 'terisi'     => $terisi,
                 'kapasitas'  => $capacity,
-                'tersedia'   => !$started && $terisi < $capacity,
+                'tersedia'   => $open && !$started && $terisi < $capacity,
             ];
         }
 
@@ -179,6 +185,17 @@ class BookingService
 
             if ($active()->where('id_member', $idMember)->exists()) {
                 throw new BusinessRuleException('Member sudah booking kelas ini.', 409);
+            }
+            $clash = JadwalHarian::with('kelas')
+                ->onDate($session->hari)
+                ->overlapping($session->jam)
+                ->whereHas('bookings', fn ($q) => $q
+                    ->where('id_member', $idMember)
+                    ->whereIn('status', ClassBookingStatus::holdingPlace()))
+                ->first();
+            if ($clash) {
+                $jam = substr($clash->jam, 0, 5);
+                throw new BusinessRuleException("Member sudah booking {$clash->kelas->nama_kelas} pukul {$jam} yang waktunya bentrok.", 409);
             }
             if ($active()->count() >= config('gym.kelas.capacity')) {
                 throw new BusinessRuleException('Kuota kelas sudah penuh.');

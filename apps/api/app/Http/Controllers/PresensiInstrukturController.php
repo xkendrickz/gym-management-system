@@ -44,7 +44,7 @@ class PresensiInstrukturController extends Controller
     public function store(Request $request, AttendanceService $attendance)
     {
         $validated = $request->validate([
-            'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
+            'id_jadwal_harian' => 'bail|required|integer|exists:jadwal_harian,id_jadwal_harian',
             'mulai_kelas'      => 'required|date_format:H:i',
             'selesai_kelas'    => 'required|date_format:H:i|after:mulai_kelas',
         ]);
@@ -56,5 +56,24 @@ class PresensiInstrukturController extends Controller
         );
 
         return $this->ok($presensi, 'Presensi Instruktur berhasil dicatat.', 201);
+    }
+
+    /**
+     * Correct the recorded times of a session, on the session date only.
+     */
+    public function update(Request $request, JadwalHarian $jadwalHarian, AttendanceService $attendance)
+    {
+        $validated = $request->validate([
+            'mulai_kelas'   => 'required|date_format:H:i',
+            'selesai_kelas' => 'required|date_format:H:i|after:mulai_kelas',
+        ]);
+
+        $presensi = $attendance->correctInstruktur(
+            $jadwalHarian->id_jadwal_harian,
+            $validated['mulai_kelas'],
+            $validated['selesai_kelas']
+        );
+
+        return $this->ok($presensi, 'Presensi Instruktur berhasil dikoreksi.');
     }
 }

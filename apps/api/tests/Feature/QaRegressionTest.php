@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Group;
@@ -347,5 +348,412 @@ class QaRegressionTest extends TestCase
         // With a second admin either one may go
         $this->pegawai(1);
         $this->putJson("/api/pegawai/{$admin->id_pegawai}", $edit(3))->assertOk();
+    }
+
+    private function slot(string $hari, string $jam, ?Instruktur $by = null, ?Kelas $kelas = null): int
+    {
+        return DB::table('jadwal_umum')->insertGetId([
+            'id_instruktur' => ($by ?? $this->ani)->id_instruktur, 'id_kelas' => ($kelas ?? $this->yoga)->id_kelas,
+            'hari' => $hari, 'jam' => $jam,
+        ], 'id_jadwal_umum');
+    }
+
+    private function izin(int $session, int $konfirmasi = 0): int
+    {
+        return DB::table('izin')->insertGetId([
+            'id_instruktur' => $this->ani->id_instruktur, 'id_jadwal_harian' => $session, 'detail_izin' => 'Sakit',
+            'tanggal_izin' => DB::table('jadwal_harian')->where('id_jadwal_harian', $session)->value('hari'),
+            'konfirmasi' => $konfirmasi,
+        ], 'id_izin');
+    }
+
+    #[Group('FR-MEM-01')]
+    public function test_qa_30_a_member_number_comes_from_the_members_own_id()
+    {
+        Sanctum::actingAs($this->pegawai(3));
+        $member = $this->postJson('/api/member', [
+            'nama_member' => 'Budi', 'alamat' => 'Jl. A', 'tanggal_lahir' => '2000-01-01',
+            'telepon' => '081234567', 'email' => 'budi@x.id', 'username' => 'budi', 'password' => 'password123',
+        ])->assertStatus(201)->json('data');
+
+        $this->assertSame("26.12.{$member['id_member']}", $member['member_id']);
+    }
+
+    #[Group('FR-ADM-03')]
+    #[Group('FR-ADM-04')]
+    public function test_qa_32_a_class_with_usable_packages_cannot_be_deleted()
+    {
+        $spin = Kelas::create(['nama_kelas' => 'Spin', 'tarif' => 100000]);
+        $paket = DB::table('deposit_paket')->insertGetId([
+            'id_member' => $this->member()->id_member, 'id_pegawai' => $this->pegawai(3)->id_pegawai, 'id_kelas' => $spin->id_kelas,
+            'no_struk' => '26.12.1', 'harga' => 500000, 'tanggal' => '2026-12-12', 'deposit' => 5,
+            'jumlah_deposit_paket' => 6, 'berlaku_sampai' => '2027-01-13',
+        ], 'id_deposit_paket');
+
+        Sanctum::actingAs($this->pegawai(1));
+        $this->deleteJson("/api/kelas/{$spin->id_kelas}")->assertStatus(409);
+
+        DB::table('deposit_paket')->where('id_deposit_paket', $paket)->update(['jumlah_deposit_paket' => 0]);
+        $this->deleteJson("/api/kelas/{$spin->id_kelas}")->assertOk();
+    }
+
+    #[Group('FR-ADM-02')]
+    #[Group('FR-ADM-04')]
+    public function test_qa_33_an_instructor_who_still_substitutes_cannot_be_deleted()
+    {
+        $cici = Instruktur::factory()->create(['nama_instruktur' => 'Cici']);
+        $session = $this->sessionOn(Carbon::tomorrow());
+        $set = fn (array $values) => DB::table('jadwal_harian')->where('id_jadwal_harian', $session)->update($values);
+        $set(['status' => 2, 'id_instruktur_pengganti' => $cici->id_instruktur]);
+
+        Sanctum::actingAs($this->pegawai(1));
+        $this->deleteJson("/api/instruktur/{$cici->id_instruktur}")->assertStatus(409);
+
+        $set(['status' => 1, 'id_instruktur_pengganti' => null]);
+        $this->deleteJson("/api/instruktur/{$cici->id_instruktur}")->assertOk();
+    }
+
+    #[Group('FR-SCH-03')]
+    #[Group('FR-ATT-04')]
+    public function test_qa_34_a_session_with_attendance_cannot_be_changed()
+    {
+        $session = $this->sessionOn(Carbon::today(), $this->slot('saturday', '08:00:00'));
+        $cici = Instruktur::factory()->create();
+        Sanctum::actingAs($this->pegawai(2));
+        $this->postJson('/api/presensiInstruktur', [
+            'id_jadwal_harian' => $session, 'mulai_kelas' => '08:00', 'selesai_kelas' => '09:00',
+        ])->assertStatus(201);
+
+        $this->putJson("/api/jadwalHarian/{$session}", ['status' => 'Libur'])->assertStatus(409);
+        $this->putJson("/api/jadwalHarian/{$session}", [
+            'status' => 'Digantikan', 'id_instruktur_pengganti' => $cici->id_instruktur,
+        ])->assertStatus(409);
+        $this->assertDatabaseHas('jadwal_harian', ['id_jadwal_harian' => $session, 'status' => 0]);
+    }
+
+    #[Group('FR-ATT-04')]
+    public function test_qa_35_instructor_attendance_refuses_times_that_have_not_happened()
+    {
+        $session = $this->sessionOn(Carbon::today(), $this->slot('saturday', '13:00:00'));
+        Sanctum::actingAs($this->pegawai(2));
+        $body = fn (string $selesai) => ['id_jadwal_harian' => $session, 'mulai_kelas' => '13:00', 'selesai_kelas' => $selesai];
+
+        $this->postJson('/api/presensiInstruktur', $body('14:00'))->assertStatus(400); // it is 13:45
+        $this->assertSame(0, DB::table('presensi_instruktur')->count());
+        $this->postJson('/api/presensiInstruktur', $body('13:45'))->assertStatus(201);
+    }
+
+    #[Group('FR-ATT-04')]
+    public function test_qa_35_instructor_attendance_can_be_corrected_the_same_day()
+    {
+        $session = $this->sessionOn(Carbon::today(), $this->slot('saturday', '08:00:00'));
+        $times = fn (string $mulai, string $selesai = '09:00') => ['mulai_kelas' => $mulai, 'selesai_kelas' => $selesai];
+        Sanctum::actingAs($this->pegawai(2));
+        $url = "/api/presensiInstruktur/{$session}";
+
+        $this->putJson($url, $times('08:00'))->assertNotFound();
+        $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $session] + $times('08:50'))
+            ->assertStatus(201)->assertJsonPath('data.terlambat_menit', 50);
+
+        $this->putJson($url, $times('08:05'))->assertOk()->assertJsonPath('data.terlambat_menit', 5);
+        $this->putJson($url, $times('08:05', '14:00'))->assertStatus(400);
+        $this->assertSame(1, DB::table('presensi_instruktur')->count());
+
+        Carbon::setTestNow('2026-12-13 08:00:00');
+        $this->putJson($url, $times('08:00'))->assertStatus(400);
+        $this->assertDatabaseHas('presensi_instruktur', ['id_jadwal_harian' => $session, 'terlambat_menit' => 5]);
+    }
+
+    #[Group('FR-ADM-01')]
+    #[Group('FR-ADM-02')]
+    #[Group('FR-MEM-02')]
+    public function test_qa_36_a_new_password_signs_the_account_out_everywhere_else()
+    {
+        $admin = $this->pegawai(1);
+        $member = $this->member();
+        foreach ([$this->ani, $member, $admin] as $account) {
+            $account->createToken('old');
+        }
+        $own = $admin->createToken('web');
+        $asAdmin = fn () => $this->withToken($own->plainTextToken);
+
+        $asAdmin()->putJson("/api/instruktur/{$this->ani->id_instruktur}", [
+            'nama_instruktur' => 'Ani', 'tanggal_lahir' => '1990-01-01', 'username' => 'ani',
+        ])->assertOk();
+        $this->assertSame(1, $this->ani->tokens()->count());
+
+        $asAdmin()->putJson("/api/instruktur/{$this->ani->id_instruktur}", [
+            'nama_instruktur' => 'Ani', 'tanggal_lahir' => '1990-01-01', 'username' => 'ani', 'password' => 'password456',
+        ])->assertOk();
+        $this->assertSame(0, $this->ani->tokens()->count());
+
+        // The admin who changes their own password stays signed in here
+        $asAdmin()->putJson("/api/pegawai/{$admin->id_pegawai}", [
+            'nama_pegawai' => 'Staff', 'username' => $admin->username, 'id_role' => 1, 'password' => 'password456',
+        ])->assertOk();
+        $this->assertSame([$own->accessToken->getKey()], $admin->tokens()->pluck('id')->all());
+
+        Sanctum::actingAs($this->pegawai(3));
+        $this->putJson("/api/member/{$member->id_member}", [
+            'nama_member' => 'Budi', 'alamat' => 'Jl. A', 'tanggal_lahir' => '2000-01-01',
+            'telepon' => '081234567', 'email' => 'budi@x.id', 'password' => 'password456',
+        ])->assertOk();
+        $this->assertSame(0, $member->tokens()->count());
+    }
+
+    #[Group('FR-BKG-03')]
+    public function test_qa_37_a_member_cannot_book_two_classes_that_overlap()
+    {
+        $dewi = Instruktur::factory()->create();
+        $zumba = Kelas::create(['nama_kelas' => 'Zumba', 'tarif' => 100000]);
+        $at = fn (string $jam) => $this->sessionOn(Carbon::tomorrow(), $this->slot('sunday', $jam, $dewi, $zumba));
+        $member = $this->member();
+        $first = $this->book($member, $this->sessionOn(Carbon::tomorrow())); // Yoga 08:00
+
+        $clash = $at('08:30:00');
+        $this->postJson('/api/bookingKelas', ['id_jadwal_harian' => $clash])->assertStatus(409)
+            ->assertJsonPath('message', 'Member sudah booking Yoga pukul 08:00 yang waktunya bentrok.');
+        $this->assertEquals(750000, $member->fresh()->sisa_deposit_reguler);
+
+        // A class right after is fine, and so is 08:30 once the first is cancelled
+        $this->book($member, $at('09:30:00'));
+        $this->deleteJson("/api/bookingKelas/{$first}")->assertOk();
+        $this->book($member, $clash);
+    }
+
+    #[Group('FR-SCH-04')]
+    #[Group('NFR-SEC-03')]
+    public function test_qa_38_members_do_not_see_why_an_instructor_is_on_leave()
+    {
+        $session = $this->sessionOn(Carbon::tomorrow());
+        DB::table('jadwal_harian')->where('id_jadwal_harian', $session)->update(['status' => 1]);
+        $this->izin($session, 1);
+        $reason = fn ($user) => Sanctum::actingAs($user)
+            ? $this->getJson("/api/jadwalHarian/{$session}")->assertOk()->json('data.keterangan') : null;
+
+        $this->assertNull($reason($this->member()));
+        $this->assertNull($reason(Instruktur::factory()->create()));
+        $this->assertSame('Sakit', $reason($this->ani));
+        $this->assertSame('Sakit', $reason($this->pegawai(2)));
+    }
+
+    #[Group('FR-RPT-04')]
+    #[Group('FR-LEV-03')]
+    public function test_qa_39_leave_no_longer_counts_once_the_instructor_teaches_after_all()
+    {
+        $cici = Instruktur::factory()->create(['nama_instruktur' => 'Cici']);
+        $session = $this->sessionOn(Carbon::tomorrow());
+        $izin = $this->izin($session);
+        $mo = $this->pegawai(2);
+        Sanctum::actingAs($mo);
+        $this->putJson("/api/izin/{$izin}", ['konfirmasi' => 1, 'id_instruktur_pengganti' => $cici->id_instruktur])->assertOk();
+        $libur = fn () => collect($this->getJson('/api/laporanKinerjaInstruktur/12/2026')->assertOk()->json('data'))
+            ->firstWhere('nama_instruktur', 'Ani')['jumlah_libur'];
+        $this->assertSame(1, $libur());
+
+        $this->putJson("/api/jadwalHarian/{$session}", ['status' => 'Normal'])->assertOk()
+            ->assertJsonPath('data.keterangan', null);
+        $this->assertSame(0, $libur());
+        $this->assertDatabaseHas('izin', ['id_izin' => $izin, 'konfirmasi' => 2]);
+
+        // And they may ask again
+        Sanctum::actingAs($this->ani);
+        $this->postJson('/api/izin', ['id_jadwal_harian' => $session, 'detail_izin' => 'Sakit lagi'])->assertStatus(201);
+    }
+
+    #[Group('NFR-USE-01')]
+    public function test_qa_40_validation_messages_are_indonesian()
+    {
+        Sanctum::actingAs($this->pegawai(3));
+        $this->postJson('/api/member', [])->assertStatus(422)
+            ->assertJsonPath('errors.nama_member.0', 'Nama member wajib diisi.')
+            ->assertJsonPath('errors.telepon.0', 'Nomor telepon wajib diisi.');
+
+        $bad = [
+            ['member', ['nama_member' => ['x'], 'alamat' => 1, 'tanggal_lahir' => 'x', 'telepon' => '1', 'email' => 'x', 'username' => str_repeat('a', 300), 'password' => 'x']],
+            ['member', ['tanggal_lahir' => '1800-01-01']],
+            ['member', ['tanggal_lahir' => '2090-01-01']],
+            ['aktivasi', ['id_member' => 'abc']],
+            ['aktivasi', ['id_member' => 999]],
+            ['depositReguler', ['deposit' => 1.5]],
+            ['depositReguler', ['deposit' => 'x']],
+            ['depositReguler', ['deposit' => 0]],
+            ['depositReguler', ['deposit' => 1e14]],
+            ['depositKelas', ['deposit' => 7]],
+        ];
+        foreach ($bad as [$url, $body]) {
+            $this->assertIndonesian($this->postJson("/api/{$url}", $body)->assertStatus(422)->json('errors'));
+        }
+
+        Sanctum::actingAs($this->pegawai(1));
+        $this->assertIndonesian($this->postJson('/api/pegawai', ['id_role' => 9])->assertStatus(422)->json('errors'));
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->assertIndonesian($this->postJson('/api/presensiInstruktur', ['mulai_kelas' => '9', 'selesai_kelas' => '08:00'])->json('errors'));
+        $this->assertIndonesian($this->postJson('/api/presensiInstruktur', ['mulai_kelas' => '09:00', 'selesai_kelas' => '08:00'])->json('errors'));
+        $this->assertIndonesian($this->postJson('/api/jadwalUmum', ['hari' => 'x', 'jam' => 'x', 'id_kelas' => 'x'])->json('errors'));
+    }
+
+    private function assertIndonesian(array $errors): void
+    {
+        foreach ($errors as $field => $messages) {
+            foreach ($messages as $message) {
+                $this->assertDoesNotMatchRegularExpression('/\\b(The|field|must|required|invalid|selected)\\b|_|validation\\./', $message, $field);
+            }
+        }
+    }
+
+    #[Group('NFR-SEC-03')]
+    public function test_qa_41_ids_that_are_not_numbers_and_long_usernames_are_refused()
+    {
+        Sanctum::actingAs($this->pegawai(3));
+        $this->getJson('/api/member/abc')->assertNotFound()->assertJsonPath('message', 'Data tidak ditemukan.');
+        $this->getJson('/api/member/999999')->assertNotFound()->assertJsonPath('message', 'Data tidak ditemukan.');
+        $this->getJson('/api/member/99999999999999999999')->assertNotFound();
+        $this->postJson('/api/aktivasi', ['id_member' => 'abc'])->assertStatus(422)->assertJsonValidationErrors(['id_member']);
+
+        $this->postJson('/api/login', ['username' => str_repeat('a', 300), 'password' => 'x'])->assertStatus(422);
+        $this->postJson('/api/login', ['username' => str_repeat('a', 255), 'password' => 'x'])->assertStatus(401);
+    }
+
+    #[Group('FR-LEV-03')]
+    public function test_qa_42_an_instructor_on_leave_cannot_be_their_own_substitute()
+    {
+        // Ani substitutes in a class of Cici, and asks leave for it
+        $cici = Instruktur::factory()->create();
+        $session = $this->sessionOn(Carbon::tomorrow(), $this->slot('sunday', '15:00:00', $cici));
+        DB::table('jadwal_harian')->where('id_jadwal_harian', $session)
+            ->update(['status' => 2, 'id_instruktur_pengganti' => $this->ani->id_instruktur]);
+        $izin = $this->izin($session);
+
+        Sanctum::actingAs($this->pegawai(2));
+        $this->putJson("/api/izin/{$izin}", ['konfirmasi' => 1, 'id_instruktur_pengganti' => $this->ani->id_instruktur])->assertStatus(400);
+        $this->assertDatabaseHas('izin', ['id_izin' => $izin, 'konfirmasi' => 0]);
+    }
+
+    #[Group('FR-LEV-02')]
+    public function test_qa_43_pending_leave_can_be_approved_after_the_class_was_made_libur()
+    {
+        $session = $this->sessionOn(Carbon::tomorrow());
+        $izin = $this->izin($session);
+        Sanctum::actingAs($this->pegawai(2));
+        $this->putJson("/api/jadwalHarian/{$session}", ['status' => 'Libur'])->assertOk();
+
+        $this->putJson("/api/izin/{$izin}", ['konfirmasi' => 1])->assertOk();
+        $this->assertDatabaseHas('izin', ['id_izin' => $izin, 'konfirmasi' => 1]);
+        $this->assertDatabaseHas('jadwal_harian', ['id_jadwal_harian' => $session, 'status' => 1]);
+    }
+
+    #[Group('FR-BKG-02')]
+    public function test_qa_44_a_gym_booking_stays_listed_after_check_in()
+    {
+        $member = $this->member();
+        DB::table('booking_gym')->insert([
+            ['id_member' => $member->id_member, 'tanggal' => '2026-12-12', 'slot_waktu' => '13:00:00', 'status' => 1],
+            ['id_member' => $member->id_member, 'tanggal' => '2026-12-13', 'slot_waktu' => '13:00:00', 'status' => 2],
+        ]);
+
+        Sanctum::actingAs($member);
+        $this->getJson('/api/me/bookingGym')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 1);
+    }
+
+    #[Group('FR-ADM-02')]
+    #[Group('FR-ADM-03')]
+    #[Group('FR-SCH-01')]
+    public function test_qa_46_names_times_usernames_and_birth_dates_must_make_sense()
+    {
+        Sanctum::actingAs($this->pegawai(1));
+        $this->postJson('/api/kelas', ['nama_kelas' => 'yoga', 'tarif' => 1])->assertStatus(422)->assertJsonValidationErrors(['nama_kelas']);
+        $this->putJson("/api/kelas/{$this->yoga->id_kelas}", ['nama_kelas' => 'YOGA', 'tarif' => 1])->assertOk();
+
+        $new = ['nama_instruktur' => 'Dewi', 'tanggal_lahir' => '1995-01-01', 'username' => 'dewi', 'password' => 'password123'];
+        foreach (['de wi', "dewi\u{1F600}", 'déwi'] as $username) {
+            $this->postJson('/api/instruktur', ['username' => $username] + $new)->assertStatus(422)->assertJsonValidationErrors(['username']);
+        }
+        $this->postJson('/api/instruktur', ['tanggal_lahir' => '2026-12-11'] + $new)->assertStatus(422)->assertJsonValidationErrors(['tanggal_lahir']);
+        $this->postJson('/api/instruktur', ['username' => 'dewi.k_2@x-y.id'] + $new)->assertStatus(201);
+
+        // An older username keeps working until it is changed
+        DB::table('instruktur')->where('id_instruktur', $this->ani->id_instruktur)->update(['username' => 'ani lama']);
+        $this->putJson("/api/instruktur/{$this->ani->id_instruktur}", ['username' => 'ani lama', 'password' => null] + $new)->assertOk();
+
+        Sanctum::actingAs($this->pegawai(2));
+        $slot = fn (string $jam) => ['hari' => 'monday', 'jam' => $jam, 'id_kelas' => $this->yoga->id_kelas, 'id_instruktur' => $this->ani->id_instruktur];
+        $this->postJson('/api/jadwalUmum', $slot('03:00'))->assertStatus(422)->assertJsonValidationErrors(['jam']);
+        $this->postJson('/api/jadwalUmum', $slot('06:00'))->assertStatus(201);
+        $this->postJson('/api/jadwalUmum', $slot('21:00'))->assertStatus(201);
+    }
+
+    #[Group('FR-SCH-01')]
+    #[Group('FR-SCH-03')]
+    public function test_qa_47_an_instructor_cannot_teach_classes_that_overlap()
+    {
+        Sanctum::actingAs($this->pegawai(2));
+        $slot = fn (string $jam) => ['hari' => 'sunday', 'jam' => $jam, 'id_kelas' => $this->yoga->id_kelas, 'id_instruktur' => $this->ani->id_instruktur];
+        $this->postJson('/api/jadwalUmum', $slot('08:30'))->assertStatus(422);
+        $this->postJson('/api/jadwalUmum', $slot('07:30'))->assertStatus(422);
+        $this->postJson('/api/jadwalUmum', $slot('09:00'))->assertStatus(201);
+        $this->putJson("/api/jadwalUmum/{$this->umum}", ['hari' => 'sunday', 'jam' => '07:45'])->assertOk();
+
+        // Nor substitute in one
+        $this->sessionOn(Carbon::tomorrow());
+        $other = $this->sessionOn(Carbon::tomorrow(), $this->slot('sunday', '08:15:00', Instruktur::factory()->create()));
+        $this->putJson("/api/jadwalHarian/{$other}", [
+            'status' => 'Digantikan', 'id_instruktur_pengganti' => $this->ani->id_instruktur,
+        ])->assertStatus(400);
+    }
+
+    #[Group('FR-BKG-01')]
+    public function test_qa_48_gym_slots_past_the_booking_horizon_are_not_available()
+    {
+        Sanctum::actingAs($this->member());
+        $free = fn (int $days) => collect($this->getJson('/api/bookingGym/slots?tanggal=' . Carbon::today()->addDays($days)->toDateString())
+            ->assertOk()->json('data'))->where('tersedia', true)->count();
+
+        $this->assertSame(7, $free(7));
+        $this->assertSame(0, $free(8));
+    }
+
+    #[Group('NFR-PRF-01')]
+    public function test_qa_49_search_takes_wildcards_as_plain_characters()
+    {
+        Member::factory()->create(['nama_member' => 'Budi', 'username' => 'budi', 'email' => 'budi@x.id']);
+        Member::factory()->create(['nama_member' => 'Diskon 50%!', 'username' => 'a_b', 'email' => 'ab@x.id']);
+        Sanctum::actingAs($this->pegawai(3));
+        $found = fn (string $term) => $this->getJson('/api/member?search=' . urlencode($term))->assertOk()->json('meta.total');
+
+        $this->assertSame([1, 1, 1, 2], [$found('%'), $found('_'), $found('50%!'), $found('x.id')]);
+    }
+
+    #[Group('FR-SCH-02')]
+    public function test_qa_53_a_slot_moved_to_another_day_is_not_generated_twice_in_one_week()
+    {
+        Sanctum::actingAs($this->pegawai(2));
+        $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 1); // Sunday 13
+        $this->putJson("/api/jadwalUmum/{$this->umum}", ['hari' => 'friday', 'jam' => '08:00'])->assertOk();
+        $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 0);
+
+        // The new day starts once the old session is over
+        Carbon::setTestNow('2026-12-13 13:45:00');
+        $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 1);
+        $this->assertSame(['2026-12-13', '2026-12-18'], DB::table('jadwal_harian')->orderBy('hari')->pluck('hari')->all());
+    }
+
+    #[Group('FR-SCH-02')]
+    public function test_qa_53_a_moved_slot_is_generated_at_once_when_the_old_session_is_libur()
+    {
+        Sanctum::actingAs($this->pegawai(2));
+        $session = $this->sessionOn(Carbon::tomorrow());
+        $this->putJson("/api/jadwalHarian/{$session}", ['status' => 'Libur'])->assertOk();
+        $this->putJson("/api/jadwalUmum/{$this->umum}", ['hari' => 'friday', 'jam' => '08:00'])->assertOk();
+        $this->postJson('/api/jadwalHarian')->assertJsonPath('data.dibuat', 1);
+    }
+
+    public function test_qa_54_business_rule_refusals_are_not_logged_as_errors()
+    {
+        Exceptions::fake();
+        Sanctum::actingAs($this->member());
+        $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-11', 'slot_waktu' => '09:00'])->assertStatus(400);
+        Exceptions::assertNothingReported();
     }
 }

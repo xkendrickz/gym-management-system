@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Instruktur;
 use App\Models\JadwalHarian;
+use App\Models\Pegawai;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,7 +18,11 @@ class JadwalHarianResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $keterangan = $this->relationLoaded('izin') ? $this->izin->first()?->detail_izin : null;
+        $izin = $this->relationLoaded('izin') ? $this->izin->first() : null;
+        $user = $request->user();
+        // A leave reason is personal: only staff and the instructor who asked see it
+        $mayRead = $user instanceof Pegawai
+            || ($user instanceof Instruktur && $user->id_instruktur === $izin?->id_instruktur);
 
         return [
             'id_jadwal_harian'          => $this->id_jadwal_harian,
@@ -35,8 +41,8 @@ class JadwalHarianResource extends JsonResource
             /** 0 normal, 1 Libur, 2 Digantikan */
             'status_jadwal'             => $this->status,
             'label_status'              => $this->status->label(),
-            /** The approved leave reason, if any */
-            'keterangan'                => $keterangan,
+            /** The approved leave reason, for staff and the instructor who asked */
+            'keterangan'                => $mayRead ? $izin?->detail_izin : null,
         ];
     }
 }

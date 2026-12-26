@@ -60,6 +60,11 @@ return [
 
     'kelas' => [
         'capacity' => 10,
+        // Length of a class in minutes, to find classes that overlap
+        'duration' => 60,
+        // Earliest and latest start of a class
+        'first_start' => '06:00',
+        'last_start'  => '21:00',
     ],
 
     'booking' => [
@@ -77,6 +82,9 @@ return [
     'input' => [
         // Largest amount accepted for a tarif or a top-up, in rupiah
         'max_amount' => 1000000000,
+        // Youngest age accepted, which catches mistyped birth dates
+        'min_age_member' => 5,
+        'min_age_staff'  => 17,
     ],
 
 ];

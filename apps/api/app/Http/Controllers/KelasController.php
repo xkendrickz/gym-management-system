@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\KelasRequest;
 use App\Http\Resources\KelasResource;
+use App\Models\DepositKelas;
 use App\Models\Kelas;
 use Illuminate\Http\Request;
 
@@ -42,6 +43,12 @@ class KelasController extends Controller
         if ($kelas->jadwalUmum()->exists()) {
             return response()->json([
                 'message' => 'Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu.',
+            ], 409);
+        }
+
+        if (DepositKelas::usable()->where('id_kelas', $kelas->id_kelas)->whereHas('member', fn ($q) => $q->whereNull('deleted_at'))->exists()) {
+            return response()->json([
+                'message' => 'Masih ada member dengan paket aktif untuk kelas ini. Hapus setelah paketnya habis atau berakhir.',
             ], 409);
         }
 

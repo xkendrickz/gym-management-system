@@ -20,7 +20,7 @@ class BookingKelasController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_jadwal_harian' => 'required|exists:jadwal_harian,id_jadwal_harian',
+            'id_jadwal_harian' => 'bail|required|integer|exists:jadwal_harian,id_jadwal_harian',
         ]);
 
         $booking = $this->bookings->bookKelas($this->memberId($request), (int) $validated['id_jadwal_harian']);

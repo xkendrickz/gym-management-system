@@ -40,12 +40,13 @@ class BookingGymController extends Controller
     }
 
     /**
-     * A member's upcoming gym bookings (FR-BKG-02).
+     * A member's gym bookings from today on (FR-BKG-02). One that is already
+     * checked in stays listed, since it uses up the day.
      */
     public function mine(Request $request)
     {
         $bookings = BookingGym::where('id_member', $this->memberId($request))
-            ->where('status', GymBookingStatus::Booked)
+            ->where('status', '!=', GymBookingStatus::Cancelled)
             ->where('tanggal', '>=', Carbon::today()->toDateString())
             ->orderBy('tanggal')
             ->get();

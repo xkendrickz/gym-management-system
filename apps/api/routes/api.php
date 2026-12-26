@@ -25,6 +25,12 @@ use Illuminate\Support\Facades\Route;
 //   admin, mo, kasir  -> pegawai.id_role 1, 2, 3 (staff portal)
 //   member, instruktur -> member and instructor screens of the web app
 
+// Ids are numbers; anything else is a 404 before it reaches the database
+Route::patterns(array_fill_keys([
+    'pegawai', 'instruktur', 'kelas', 'member', 'jadwalUmum', 'jadwalHarian',
+    'izin', 'aktivasi', 'depositReguler', 'depositKela', 'id',
+], '[0-9]{1,18}'));
+
 Route::name('api.')->group(function () {
 
     // ── Public ──
@@ -76,6 +82,7 @@ Route::name('api.')->group(function () {
         Route::middleware('role:mo,admin')->group(function () {
             Route::get('presensiInstruktur', [PresensiInstrukturController::class, 'index'])->name('presensiInstruktur.index');
             Route::post('presensiInstruktur', [PresensiInstrukturController::class, 'store'])->name('presensiInstruktur.store');
+            Route::put('presensiInstruktur/{jadwalHarian}', [PresensiInstrukturController::class, 'update'])->name('presensiInstruktur.update');
         });
 
         // ── Kasir ──

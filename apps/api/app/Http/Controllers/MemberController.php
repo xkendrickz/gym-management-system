@@ -9,10 +9,12 @@ use App\Http\Resources\PaketResource;
 use App\Models\Member;
 use App\Services\BookingService;
 use App\Services\DepositService;
+use App\Support\Struk;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class MemberController extends Controller
 {
@@ -36,17 +38,21 @@ class MemberController extends Controller
 
     public function store(MemberRequest $request)
     {
-        $now = Carbon::now();
-        $next = (Member::withTrashed()->max('id_member') ?? 0) + 1;
+        // The number comes from the row's own id, like receipts, so members
+        // registered at the same moment never get the same one
+        $member = DB::transaction(function () use ($request) {
+            $member = Member::create([
+                ...$request->safe()->except('password'),
+                'member_id'            => 'tmp-' . Str::uuid(),
+                'password'             => Hash::make($request->validated('password')),
+                'tanggal_daftar'       => Carbon::now(),
+                'status'               => MemberStatus::Inactive,
+                'sisa_deposit_reguler' => 0,
+            ]);
+            $member->update(['member_id' => Struk::number($member->id_member)]);
 
-        $member = Member::create([
-            ...$request->safe()->except('password'),
-            'member_id'            => $now->format('y.m') . '.' . $next,
-            'password'             => Hash::make($request->validated('password')),
-            'tanggal_daftar'       => $now,
-            'status'               => MemberStatus::Inactive,
-            'sisa_deposit_reguler' => 0,
-        ]);
+            return $member;
+        });
 
         return $this->ok(new MemberResource($member->refresh()), 'Member berhasil didaftarkan.', 201);
     }
@@ -80,6 +86,9 @@ class MemberController extends Controller
             $data['password'] = Hash::make($request->validated('password'));
         }
         $member->update($data);
+        if (isset($data['password'])) {
+            $this->revokeTokens($member, $request);
+        }
 
         return $this->ok(new MemberResource($member), 'Data member berhasil diupdate.');
     }

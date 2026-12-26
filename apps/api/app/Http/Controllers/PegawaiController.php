@@ -43,11 +43,14 @@ class PegawaiController extends Controller
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->validated('password'));
         }
-        DB::transaction(function () use ($pegawai, $data) {
+        DB::transaction(function () use ($pegawai, $data, $request) {
             if ((int) $data['id_role'] !== StaffRole::Admin->value) {
                 $this->assertNotLastAdmin($pegawai);
             }
             $pegawai->update($data);
+            if (isset($data['password'])) {
+                $this->revokeTokens($pegawai, $request);
+            }
         });
 
         return $this->ok(new PegawaiResource($pegawai), 'Akun berhasil diupdate.');
