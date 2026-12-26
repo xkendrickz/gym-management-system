@@ -238,6 +238,34 @@ class BookingService
     }
 
     /**
+     * Cancel every booking of a member that hasn't started, refunding the
+     * classes. The member stays locked, so no new booking slips in. Call
+     * inside a transaction.
+     */
+    public function cancelUpcoming(int $idMember): void
+    {
+        Member::lockForUpdate()->findOrFail($idMember);
+        $now = Carbon::now();
+
+        BookingGym::where('id_member', $idMember)
+            ->where('status', GymBookingStatus::Booked)
+            ->where('tanggal', '>=', $now->toDateString())
+            ->lockForUpdate()
+            ->get()
+            ->filter(fn (BookingGym $b) => Carbon::parse("{$b->tanggal->toDateString()} {$b->slot_waktu}")->gt($now))
+            ->each(fn (BookingGym $b) => $b->update(['status' => GymBookingStatus::Cancelled]));
+
+        BookingKelas::with('jadwalHarian', 'paket')
+            ->where('id_member', $idMember)
+            ->where('status', ClassBookingStatus::Booked)
+            ->whereHas('jadwalHarian', fn ($q) => $q->where('hari', '>=', $now->toDateString()))
+            ->lockForUpdate()
+            ->get()
+            ->filter(fn (BookingKelas $b) => $b->jadwalHarian->startsAt()->gt($now))
+            ->each(fn (BookingKelas $b) => $this->refundKelas($b, $b->jadwalHarian, ClassBookingStatus::Cancelled));
+    }
+
+    /**
      * Give back what a booking cost and mark it cancelled. Call inside a
      * transaction with the booking locked.
      */

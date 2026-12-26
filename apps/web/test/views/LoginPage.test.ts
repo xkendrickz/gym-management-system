@@ -92,6 +92,14 @@ describe('LoginPage', () => {
     expect(localStorage.getItem('role')).toBe(role)
   })
 
+  it('leaves the browser Back button alone', async () => {
+    window.onpopstate = null
+    const pushState = vi.spyOn(window.history, 'pushState')
+    mount(LoginPage, { global: { plugins: [router, createPinia()] } })
+    expect(window.onpopstate).toBeNull()
+    expect(pushState).not.toHaveBeenCalled()
+  })
+
   it('FR-AUT-02 sends a member to the member screens and keeps their id', async () => {
     vi.mocked(api.post).mockResolvedValue(
       answer('member', {

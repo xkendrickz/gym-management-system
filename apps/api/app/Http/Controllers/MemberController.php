@@ -7,9 +7,11 @@ use App\Http\Requests\MemberRequest;
 use App\Http\Resources\MemberResource;
 use App\Http\Resources\PaketResource;
 use App\Models\Member;
+use App\Services\BookingService;
 use App\Services\DepositService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class MemberController extends Controller
@@ -82,10 +84,17 @@ class MemberController extends Controller
         return $this->ok(new MemberResource($member), 'Data member berhasil diupdate.');
     }
 
-    public function destroy(Member $member)
+    /**
+     * Deactivate a member. Bookings that haven't started are cancelled and
+     * refunded first, so their places open up for others.
+     */
+    public function destroy(Member $member, BookingService $bookings)
     {
-        $member->tokens()->delete();
-        $member->delete();
+        DB::transaction(function () use ($member, $bookings) {
+            $bookings->cancelUpcoming($member->id_member);
+            $member->tokens()->delete();
+            $member->delete();
+        }, 3);
 
         return $this->ok(null, 'Member berhasil dihapus.');
     }

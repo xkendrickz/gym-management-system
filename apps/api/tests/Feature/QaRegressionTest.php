@@ -16,8 +16,9 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The API bugs from the QA report of 12 December 2026 (QA-02 to QA-21),
- * each repeated as its report describes, so none can come back.
+ * The API bugs from the QA reports of 12 December (QA-02 to QA-21) and
+ * 26 December 2026 (QA-24 on), each repeated as its report describes, so
+ * none can come back.
  */
 class QaRegressionTest extends TestCase
 {
@@ -279,5 +280,72 @@ class QaRegressionTest extends TestCase
             'nama_instruktur' => 'Future', 'tanggal_lahir' => '2099-01-01',
             'username' => 'future_i', 'password' => 'password123',
         ])->assertStatus(422)->assertJsonValidationErrors(['tanggal_lahir']);
+    }
+
+    #[Group('FR-ATT-05')]
+    public function test_qa_24_a_booking_is_absent_only_after_its_day()
+    {
+        $member = $this->member();
+        $booking = $this->book($member, $this->sessionOn(Carbon::tomorrow()));
+        $this->postJson('/api/bookingGym', ['tanggal' => Carbon::tomorrow()->toDateString(), 'slot_waktu' => '09:00'])->assertStatus(201);
+        $statuses = fn () => array_column($this->getJson('/api/me/presensi')->assertOk()->json('data'), 'status');
+
+        $this->assertSame(['Terdaftar', 'Terdaftar'], $statuses());
+
+        // Still open on the day itself, absent the day after
+        Carbon::setTestNow('2026-12-13 20:00:00');
+        $this->assertSame(['Terdaftar', 'Terdaftar'], $statuses());
+        Carbon::setTestNow('2026-12-14 00:01:00');
+        $this->assertSame(['Tidak Hadir', 'Tidak Hadir'], $statuses());
+
+        DB::table('booking_kelas')->where('id_booking_kelas', $booking)->update(['status' => 1]);
+        $this->assertEqualsCanonicalizing(['Tidak Hadir', 'Hadir'], $statuses());
+    }
+
+    #[Group('FR-MEM-02')]
+    public function test_qa_26_deleting_a_member_frees_and_refunds_upcoming_bookings()
+    {
+        $member = $this->member();
+        $past = $this->book($member, $this->sessionOn(Carbon::tomorrow()));
+        $upcoming = $this->book($member, $this->sessionOn(Carbon::today()->addDays(3)));
+        $package = DB::table('deposit_paket')->insertGetId([
+            'id_member' => $member->id_member, 'id_pegawai' => $this->pegawai(3)->id_pegawai, 'id_kelas' => $this->yoga->id_kelas,
+            'no_struk' => '26.12.1', 'harga' => 500000, 'tanggal' => '2026-12-12', 'deposit' => 5,
+            'jumlah_deposit_paket' => 6, 'berlaku_sampai' => '2027-01-13',
+        ], 'id_deposit_paket');
+        $paid = $this->book($member, $this->sessionOn(Carbon::today()->addDays(4)));
+        $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-14', 'slot_waktu' => '09:00'])->assertStatus(201);
+        $this->postJson('/api/bookingGym', ['tanggal' => '2026-12-13', 'slot_waktu' => '09:00'])->assertStatus(201);
+
+        // The first class and gym slot have started; the rest have not
+        Carbon::setTestNow('2026-12-13 13:45:00');
+        Sanctum::actingAs($this->pegawai(3));
+        $this->deleteJson("/api/member/{$member->id_member}")->assertOk();
+
+        $this->assertSoftDeleted('member', ['id_member' => $member->id_member]);
+        $this->assertDatabaseHas('booking_kelas', ['id_booking_kelas' => $past, 'status' => 0]);
+        $this->assertDatabaseHas('booking_kelas', ['id_booking_kelas' => $upcoming, 'status' => 2]);
+        $this->assertDatabaseHas('booking_kelas', ['id_booking_kelas' => $paid, 'status' => 2]);
+        $this->assertSame([0, 2], DB::table('booking_gym')->orderBy('tanggal')->pluck('status')->map(fn ($s) => (int) $s)->all());
+        // 850.000 less the class that has started
+        $this->assertEquals(750000, Member::withTrashed()->find($member->id_member)->sisa_deposit_reguler);
+        $this->assertEquals(6, DB::table('deposit_paket')->where('id_deposit_paket', $package)->value('jumlah_deposit_paket'));
+    }
+
+    #[Group('FR-ADM-01')]
+    public function test_qa_27_the_last_admin_cannot_be_deleted_or_demoted()
+    {
+        $admin = $this->pegawai(1);
+        Sanctum::actingAs($admin);
+        $edit = fn (int $role) => ['nama_pegawai' => 'Staff', 'username' => $admin->username, 'id_role' => $role];
+
+        $this->deleteJson("/api/pegawai/{$admin->id_pegawai}")->assertStatus(409);
+        $this->putJson("/api/pegawai/{$admin->id_pegawai}", $edit(3))->assertStatus(409);
+        $this->putJson("/api/pegawai/{$admin->id_pegawai}", $edit(1))->assertOk();
+        $this->assertDatabaseHas('pegawai', ['id_pegawai' => $admin->id_pegawai, 'id_role' => 1, 'deleted_at' => null]);
+
+        // With a second admin either one may go
+        $this->pegawai(1);
+        $this->putJson("/api/pegawai/{$admin->id_pegawai}", $edit(3))->assertOk();
     }
 }

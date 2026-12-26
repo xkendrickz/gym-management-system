@@ -1339,7 +1339,7 @@
                                                     },
                                                     "status": {
                                                         "type": "string",
-                                                        "description": "Hadir, Tidak Hadir, Dibatalkan or Kelas Libur"
+                                                        "description": "Terdaftar (today or later), Hadir, Tidak Hadir, Dibatalkan or Kelas Libur"
                                                     },
                                                     "kelas": {
                                                         "type": [
@@ -3968,6 +3968,7 @@
             },
             "delete": {
                 "operationId": "member.destroy",
+                "summary": "Deactivate a member. Bookings that haven't started are cancelled and\nrefunded first, so their places open up for others",
                 "tags": [
                     "Member"
                 ],

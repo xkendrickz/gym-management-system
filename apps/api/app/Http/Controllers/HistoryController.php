@@ -64,12 +64,15 @@ class HistoryController extends Controller
     {
         $id = $this->memberId($request);
 
+        // A booking for today or later has not been missed yet
+        $today = Carbon::today()->toDateString();
+
         $gyms = DB::table('booking_gym')
             ->select(
                 DB::raw("'Gym' as nama_aktivitas"),
                 'tanggal',
                 'slot_waktu as jenis',
-                DB::raw('CASE WHEN status = ' . GymBookingStatus::Attended->value . " THEN 'Hadir' WHEN status = " . GymBookingStatus::Cancelled->value . " THEN 'Dibatalkan' ELSE 'Tidak Hadir' END as status"),
+                DB::raw('CASE WHEN status = ' . GymBookingStatus::Attended->value . " THEN 'Hadir' WHEN status = " . GymBookingStatus::Cancelled->value . " THEN 'Dibatalkan' WHEN tanggal >= '{$today}' THEN 'Terdaftar' ELSE 'Tidak Hadir' END as status"),
                 DB::raw('NULL as kelas')
             )
             ->where('id_member', $id);
@@ -81,7 +84,7 @@ class HistoryController extends Controller
                 DB::raw("'Kelas' as nama_aktivitas"),
                 'jadwal_harian.hari as tanggal',
                 'booking_kelas.jenis',
-                DB::raw('CASE booking_kelas.status WHEN ' . ClassBookingStatus::Attended->value . " THEN 'Hadir' WHEN " . ClassBookingStatus::Cancelled->value . " THEN 'Dibatalkan' WHEN " . ClassBookingStatus::Libur->value . " THEN 'Kelas Libur' ELSE 'Tidak Hadir' END as status"),
+                DB::raw('CASE WHEN booking_kelas.status = ' . ClassBookingStatus::Attended->value . " THEN 'Hadir' WHEN booking_kelas.status = " . ClassBookingStatus::Cancelled->value . " THEN 'Dibatalkan' WHEN booking_kelas.status = " . ClassBookingStatus::Libur->value . " THEN 'Kelas Libur' WHEN jadwal_harian.hari >= '{$today}' THEN 'Terdaftar' ELSE 'Tidak Hadir' END as status"),
                 'kelas.nama_kelas as kelas'
             )
             ->where('booking_kelas.id_member', $id);
@@ -94,7 +97,7 @@ class HistoryController extends Controller
             'tanggal'        => Carbon::parse($row->tanggal)->toDateString(),
             /** The gym slot, or how a class was paid (paket or reguler) */
             'jenis'          => (string) $row->jenis,
-            /** Hadir, Tidak Hadir, Dibatalkan or Kelas Libur */
+            /** Terdaftar (today or later), Hadir, Tidak Hadir, Dibatalkan or Kelas Libur */
             'status'         => (string) $row->status,
             'kelas'          => $row->kelas === null ? null : (string) $row->kelas,
         ]), $page);
