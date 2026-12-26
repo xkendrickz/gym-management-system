@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A class package (deposit_paket): sessions of one class, valid until a date.
@@ -58,6 +59,12 @@ class DepositKelas extends Model
     public function pegawai(): BelongsTo
     {
         return $this->belongsTo(Pegawai::class, 'id_pegawai')->withTrashed();
+    }
+
+    /** @return HasMany<BookingKelas, $this> the bookings paid with this package */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(BookingKelas::class, 'id_deposit_paket');
     }
 
     /**

@@ -53,6 +53,7 @@ class ExpiryController extends Controller
             ->get()
             ->map(fn (DepositKelas $p) => [
                 'id_deposit_paket'     => $p->id_deposit_paket,
+                'id_member'            => $p->id_member,
                 'member_id'            => $p->member->member_id,
                 'nama_member'          => $p->member->nama_member,
                 'telepon'              => $p->member->telepon,

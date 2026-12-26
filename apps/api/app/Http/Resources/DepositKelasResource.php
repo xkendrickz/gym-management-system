@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ClassBookingStatus;
 use App\Models\DepositKelas;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,8 +23,8 @@ class DepositKelasResource extends JsonResource
             /** Sessions paid for */
             'deposit'              => $this->deposit,
             'harga'                => $this->harga,
-            /** Sessions given, bonus included */
-            'jumlah_deposit_paket' => $this->jumlah_deposit_paket,
+            /** Sessions given, bonus included: those left plus those booked since, so a reprint shows what was sold */
+            'jumlah_deposit_paket' => $this->jumlah_deposit_paket + $this->bookings()->whereIn('status', ClassBookingStatus::holdingPlace())->count(),
             'berlaku_sampai'       => $this->berlaku_sampai?->toDateString(),
             'id_kelas'             => $this->id_kelas,
             'nama_kelas'           => $this->kelas->nama_kelas,

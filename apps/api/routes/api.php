@@ -19,6 +19,7 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PresensiGymController;
 use App\Http\Controllers\PresensiInstrukturController;
 use App\Http\Controllers\PresensiKelasController;
+use App\Http\Controllers\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
 // Roles (see App\Http\Middleware\EnsureRole):
@@ -88,6 +89,7 @@ Route::name('api.')->group(function () {
         // ── Kasir ──
         Route::middleware('role:kasir')->group(function () {
             Route::apiResource('member', MemberController::class);
+            Route::get('transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
             Route::apiResource('aktivasi', AktivasiController::class)->only(['store', 'show']);
             Route::apiResource('depositReguler', DepositRegulerController::class)->only(['store', 'show']);
             Route::apiResource('depositKelas', DepositKelasController::class)->only(['store', 'show']);

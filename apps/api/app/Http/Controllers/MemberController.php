@@ -31,8 +31,13 @@ class MemberController extends Controller
         return $this->page(MemberResource::collection($page->items()), $page);
     }
 
-    public function show(Member $member)
+    /**
+     * A member with their usable class packages.
+     */
+    public function show(Member $member, DepositService $deposits)
     {
+        $member->setRelation('pakets', $deposits->usablePakets($member->id_member));
+
         return $this->ok(new MemberResource($member));
     }
 
