@@ -21,6 +21,8 @@ class BookingGymResource extends JsonResource
             'slot_waktu'     => $this->slot_waktu,
             /** 0 booked, 1 attended, 2 cancelled */
             'status'         => $this->status,
+            /** Whether the kasir booked it for the member */
+            'oleh_kasir'     => $this->id_pegawai !== null,
         ];
     }
 }

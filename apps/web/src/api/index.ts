@@ -59,6 +59,8 @@ export const member = {
     store: 'member.store',
     update: 'member.update',
   }),
+  /** Bookings from today on */
+  booking: (id: Id) => get<Data<'member.booking'>>(`/member/${id}/booking`),
   expiring: (days: number) => get<Data<'expiring'>>('/expiring', { days }),
   expireNow: () => send<Data<'member.expire'>>('post', '/member/expire'),
 }
@@ -180,7 +182,11 @@ export const booking = {
   bookGym: (body: FormOf<Input<'bookingGym.store'>>) =>
     send<Data<'bookingGym.store'>>('post', '/bookingGym', body),
   cancelGym: (id: Id) => send<Data<'bookingGym.destroy'>>('delete', `/bookingGym/${id}`),
-  bookKelas: (idJadwalHarian: number) =>
-    send<Data<'bookingKelas.store'>>('post', '/bookingKelas', { id_jadwal_harian: idJadwalHarian }),
+  /** The kasir names the member; a member books for themselves */
+  bookKelas: (idJadwalHarian: number, idMember?: number) =>
+    send<Data<'bookingKelas.store'>>('post', '/bookingKelas', {
+      id_jadwal_harian: idJadwalHarian,
+      ...(idMember ? { id_member: idMember } : {}),
+    }),
   cancelKelas: (id: Id) => send<null>('delete', `/bookingKelas/${id}`),
 }

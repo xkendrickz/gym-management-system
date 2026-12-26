@@ -64,6 +64,15 @@ Route::name('api.')->group(function () {
         Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])
             ->middleware('role:instruktur,mo')->name('presensiKelas.update');
 
+        // A member books for themselves; the kasir for the member they name
+        Route::middleware('role:member,kasir')->group(function () {
+            Route::get('bookingGym/slots', [BookingGymController::class, 'slots'])->name('bookingGym.slots');
+            Route::post('bookingGym', [BookingGymController::class, 'store'])->name('bookingGym.store');
+            Route::delete('bookingGym/{id}', [BookingGymController::class, 'destroy'])->name('bookingGym.destroy');
+            Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
+            Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');
+        });
+
         // ── Admin ──
         Route::middleware('role:admin')->group(function () {
             Route::apiResource('pegawai', PegawaiController::class);
@@ -102,6 +111,7 @@ Route::name('api.')->group(function () {
         // ── Kasir ──
         Route::middleware('role:kasir')->group(function () {
             Route::apiResource('member', MemberController::class);
+            Route::get('member/{member}/booking', [MemberController::class, 'booking'])->name('member.booking');
             Route::get('transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
             Route::apiResource('aktivasi', AktivasiController::class)->only(['store', 'show']);
             Route::apiResource('depositReguler', DepositRegulerController::class)->only(['store', 'show']);
@@ -134,11 +144,6 @@ Route::name('api.')->group(function () {
             Route::get('me/bookingKelas', [BookingKelasController::class, 'mine'])->name('me.bookingKelas');
             Route::get('me/presensi', [HistoryController::class, 'historyMemberPresensi'])->name('me.presensi');
             Route::get('me/transaksi', [HistoryController::class, 'historyMemberTransaksi'])->name('me.transaksi');
-            Route::get('bookingGym/slots', [BookingGymController::class, 'slots'])->name('bookingGym.slots');
-            Route::post('bookingGym', [BookingGymController::class, 'store'])->name('bookingGym.store');
-            Route::delete('bookingGym/{id}', [BookingGymController::class, 'destroy'])->name('bookingGym.destroy');
-            Route::post('bookingKelas', [BookingKelasController::class, 'store'])->name('bookingKelas.store');
-            Route::delete('bookingKelas/{id}', [BookingKelasController::class, 'destroy'])->name('bookingKelas.destroy');
         });
     });
 });

@@ -31,6 +31,10 @@ class BookingKelasResource extends JsonResource
             'jam'              => $session->jam,
             'nama_kelas'       => $session->kelas->nama_kelas,
             'nama_instruktur'  => $session->teacher()?->nama_instruktur,
+            /** Until when (Y-m-d H:i:s) a booked place can be cancelled */
+            'batas_batal'      => $this->cancellableUntil()->toDateTimeString(),
+            /** Whether the kasir booked it for the member */
+            'oleh_kasir'       => $this->id_pegawai !== null,
         ];
     }
 }

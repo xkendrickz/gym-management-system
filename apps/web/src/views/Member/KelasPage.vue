@@ -35,11 +35,15 @@
           </p>
           <p class="app-card-meta">
             {{ b.no_booking }} · {{ b.jenis === 'paket' ? 'Paket' : rupiah(b.harga) }}
+            <template v-if="b.oleh_kasir"> · dibooking kasir</template>
+          </p>
+          <p v-if="b.hari <= today && sekarang < b.batas_batal" class="app-card-meta">
+            Bisa dibatalkan sampai {{ jam(b.batas_batal) }}
           </p>
         </div>
         <span v-if="b.status === CLASS_BOOKING.Libur" class="app-chip danger">Libur</span>
-        <!-- Cancelling closes the day before (H-1) -->
-        <template v-else-if="b.hari <= today">
+        <!-- Cancelling closes the day before (H-1), or minutes after booking -->
+        <template v-else-if="sekarang >= b.batas_batal">
           <span v-if="i > 0" class="app-chip muted">Hari ini</span>
         </template>
         <v-btn
@@ -142,7 +146,8 @@
           density="compact"
           class="mt-4"
         >
-          Kelas ini hari ini, jadi booking tidak bisa dibatalkan lagi.
+          Kelas ini hari ini. Booking hanya bisa dibatalkan dalam 10 menit setelah booking, sebelum
+          kelas mulai.
         </v-alert>
         <p v-else class="dialog-subtitle pt-4">
           Booking bisa dibatalkan paling lambat sehari sebelum kelas.
@@ -156,16 +161,17 @@
 import { computed, ref } from 'vue'
 import { booking, jadwalHarian, me } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
+import { useSekarang } from '@/composables/useSekarang'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
-import { jamSekarang } from '@/lib/today'
-import { aktifPada } from '@/lib/membership'
+import { aktifPada, paketUntuk } from '@/lib/membership'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
 import MembershipNotice from '@/components/MembershipNotice.vue'
 import type { BookingKelas, JadwalHarian, ProfileMember } from '@/api/types'
 
-// FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
+// FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or
+// deposit, cancel by H-1 or within minutes of booking
 const { busy, act } = useAction()
 
 const {
@@ -185,6 +191,7 @@ const {
 } = useResource<BookingKelas[]>(me.bookingKelas, [])
 
 const today = hariIni()
+const sekarang = useSekarang()
 const holding: number[] = [CLASS_BOOKING.Booked, CLASS_BOOKING.Libur]
 const upcoming = computed(() =>
   bookings.value
@@ -204,7 +211,7 @@ const days = computed(() => {
 })
 
 /** Whether a session has started, so it can no longer be booked */
-const sudahMulai = (s: JadwalHarian) => `${s.hari} ${jam(s.jam)}` <= `${today} ${jamSekarang()}`
+const sudahMulai = (s: JadwalHarian) => `${s.hari} ${jam(s.jam)}` <= sekarang.value
 
 /** Places left only matter while the class can still be joined */
 const bisaIkut = (s: JadwalHarian) => s.status_jadwal !== SESSION.Libur && !sudahMulai(s)
@@ -212,16 +219,8 @@ const bisaIkut = (s: JadwalHarian) => s.status_jadwal !== SESSION.Libur && !suda
 const dialog = ref(false)
 const target = ref<JadwalHarian | null>(null)
 
-// What pays for the class, chosen as the API does: a package for the class
-// that is still valid that day, the one that ends first, or else the deposit
-const paket = computed(() => {
-  const s = target.value
-  if (!s) return undefined
-  return profile.value?.paket.find(
-    (p) =>
-      p.id_kelas === s.id_kelas && p.jumlah_deposit_paket > 0 && (p.berlaku_sampai ?? '') >= s.hari,
-  )
-})
+// What pays for the class: a package, or else the deposit
+const paket = computed(() => target.value && paketUntuk(profile.value, target.value))
 
 /** Why the member can't book this class, if so */
 const halangan = computed(() => {

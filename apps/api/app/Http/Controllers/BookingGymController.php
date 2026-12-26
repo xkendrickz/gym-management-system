@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\GymBookingStatus;
 use App\Http\Resources\BookingGymResource;
 use App\Models\BookingGym;
-use App\Models\Member;
 use App\Services\BookingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -15,28 +13,39 @@ class BookingGymController extends Controller
     public function __construct(private BookingService $bookings) {}
 
     /**
-     * The signed-in member books a gym slot for themselves.
+     * The signed-in member books a gym slot for themselves, or the kasir for
+     * the member in id_member.
      */
     public function store(Request $request)
     {
         $request->validate([
             'tanggal'    => 'required|date_format:Y-m-d',
             'slot_waktu' => 'required|string',
+            'id_member'  => 'nullable|integer',
         ]);
 
-        $booking = $this->bookings->bookGym($this->memberId($request), $request->tanggal, $request->slot_waktu);
+        $booking = $this->bookings->bookGym(
+            $this->bookingMemberId($request),
+            $request->tanggal,
+            $request->slot_waktu,
+            $this->kasirId($request),
+        );
 
         return $this->ok(new BookingGymResource($booking), 'Booking gym berhasil.', 201);
     }
 
     /**
      * The gym slots of a date with the places taken, for the booking screen.
+     * For the kasir a slot stays open while it is running.
      */
     public function slots(Request $request)
     {
         $request->validate(['tanggal' => 'nullable|date_format:Y-m-d']);
 
-        return $this->ok($this->bookings->gymSlots($request->query('tanggal', Carbon::today()->toDateString())), 'Slot Gym');
+        return $this->ok($this->bookings->gymSlots(
+            $request->query('tanggal', Carbon::today()->toDateString()),
+            $this->kasirId($request) !== null,
+        ), 'Slot Gym');
     }
 
     /**
@@ -45,11 +54,7 @@ class BookingGymController extends Controller
      */
     public function mine(Request $request)
     {
-        $bookings = BookingGym::where('id_member', $this->memberId($request))
-            ->where('status', '!=', GymBookingStatus::Cancelled)
-            ->where('tanggal', '>=', Carbon::today()->toDateString())
-            ->orderBy('tanggal')
-            ->get();
+        $bookings = $this->bookings->upcomingGym($this->memberId($request));
 
         return $this->ok(
             BookingGymResource::collection($bookings),
@@ -66,7 +71,7 @@ class BookingGymController extends Controller
         if (!$booking) {
             return response()->json(['message' => 'Booking gym tidak ditemukan.'], 404);
         }
-        if ((int) $booking->id_member !== $this->memberId($request)) {
+        if (!$this->ownsBooking($request, $booking)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
         }
 

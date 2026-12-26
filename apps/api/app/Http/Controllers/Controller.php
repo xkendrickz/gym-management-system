@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BookingGym;
+use App\Models\BookingKelas;
 use App\Models\Instruktur;
 use App\Models\Member;
 use App\Models\Pegawai;
@@ -10,6 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Every success answers {"message", "data"}, plus "meta" on a list or a
@@ -100,6 +103,41 @@ abstract class Controller
         }
 
         return $request->input('id_pegawai');
+    }
+
+    /**
+     * The kasir who books for a member, null when the member does it.
+     */
+    protected function kasirId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user instanceof Pegawai ? $user->id_pegawai : null;
+    }
+
+    /**
+     * Who a booking is for: always the signed-in member themselves, or the
+     * member the kasir names in id_member.
+     */
+    protected function bookingMemberId(Request $request): int
+    {
+        if (!$request->user() instanceof Pegawai) {
+            return $this->memberId($request);
+        }
+
+        return (int) $request->validate([
+            'id_member' => ['bail', 'required', 'integer', Rule::exists('member', 'id_member')->whereNull('deleted_at')],
+        ])['id_member'];
+    }
+
+    /**
+     * A member may touch only their own booking; the kasir any member's.
+     */
+    protected function ownsBooking(Request $request, BookingGym|BookingKelas $booking): bool
+    {
+        $user = $request->user();
+
+        return $user instanceof Pegawai || ($user instanceof Member && $user->id_member === (int) $booking->id_member);
     }
 
     /**

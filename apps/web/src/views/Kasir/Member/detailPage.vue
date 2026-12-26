@@ -18,6 +18,8 @@
 
     <MemberSaldo :member="m" class="saldo-member" />
 
+    <BookingMember :member="m" @ubah="load" />
+
     <section class="mt-8" aria-labelledby="data-diri">
       <div class="home-head">
         <h2 id="data-diri">Data diri</h2>
@@ -56,6 +58,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { member } from '@/api'
+import BookingMember from '@/components/BookingMember.vue'
 import InfoRow from '@/components/InfoRow.vue'
 import MemberSaldo from '@/components/MemberSaldo.vue'
 import type { MemberDetail } from '@/composables/useMemberTerpilih'
@@ -66,7 +69,7 @@ import { aktifPada } from '@/lib/membership'
 
 // One member at the desk: what they have left, and every sale one tap away
 const id = String(useRoute().params.id)
-const { data: m, loading } = useResource<MemberDetail | null>(() => member.get(id), null)
+const { data: m, loading, load } = useResource<MemberDetail | null>(() => member.get(id), null)
 const { printStruk } = usePrint()
 
 const aktif = computed(() => !!m.value && aktifPada(m.value, hariIni()))

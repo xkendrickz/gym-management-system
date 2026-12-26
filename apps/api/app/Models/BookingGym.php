@@ -25,6 +25,7 @@ class BookingGym extends Model
         'tanggal',
         'slot_waktu',
         'status',
+        'id_pegawai',
     ];
 
     protected function casts(): array

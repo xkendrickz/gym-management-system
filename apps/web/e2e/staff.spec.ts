@@ -139,6 +139,26 @@ test('FR-DEP-05 a mistyped top-up is voided once the MO approves', async ({ page
   await expect(page.getByRole('row', { name: new RegExp(alasan) })).toContainText('Dibatalkan')
 })
 
+test('FR-BKG-05 the kasir books a class for a member and cancels it', async ({ page }) => {
+  await login(page, 'kasir', 'kasir123')
+  await page.goto('/kasir/member')
+  await page.getByRole('link', { name: MEMBER.name }).click()
+  await page.getByRole('button', { name: 'Booking kelas' }).click()
+  await page.locator('#f-sesi').click()
+  // The last class of the week can be cancelled whatever the time of day
+  await page.locator('.v-overlay--active .v-list-item', { hasText: 'sisa' }).last().click()
+  await expect(page.getByText('Bayar dengan')).toBeVisible()
+  await page.getByRole('button', { name: 'Booking', exact: true }).click()
+  await expect(toast(page, /berhasil/i)).toBeVisible()
+
+  await page
+    .getByRole('button', { name: /^Batalkan/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Ya, batalkan' }).click()
+  await expect(toast(page, /dibatalkan/i)).toBeVisible()
+})
+
 test('the Back button works right after signing in', async ({ page }) => {
   await login(page, 'admin', 'admin123')
   await expect(page).toHaveURL(/\/admin$/)

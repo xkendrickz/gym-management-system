@@ -304,57 +304,10 @@
                 }
             }
         },
-        "/me/bookingGym": {
-            "get": {
-                "operationId": "me.bookingGym",
-                "summary": "A member's gym bookings from today on (FR-BKG-02). One that is already\nchecked in stays listed, since it uses up the day",
-                "tags": [
-                    "BookingGym"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "enum": [
-                                                "Belum ada booking gym.",
-                                                "Booking gym"
-                                            ]
-                                        },
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/BookingGymResource"
-                                            }
-                                        },
-                                        "meta": {
-                                            "type": "null"
-                                        }
-                                    },
-                                    "required": [
-                                        "message",
-                                        "data",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
         "/bookingGym/slots": {
             "get": {
                 "operationId": "bookingGym.slots",
-                "summary": "The gym slots of a date with the places taken, for the booking screen",
+                "summary": "The gym slots of a date with the places taken, for the booking screen.\nFor the kasir a slot stays open while it is running",
                 "tags": [
                     "BookingGym"
                 ],
@@ -434,7 +387,7 @@
         "/bookingGym": {
             "post": {
                 "operationId": "bookingGym.store",
-                "summary": "The signed-in member books a gym slot for themselves",
+                "summary": "The signed-in member books a gym slot for themselves, or the kasir for\nthe member in id_member",
                 "tags": [
                     "BookingGym"
                 ],
@@ -451,6 +404,12 @@
                                     },
                                     "slot_waktu": {
                                         "type": "string"
+                                    },
+                                    "id_member": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -587,12 +546,12 @@
                 }
             }
         },
-        "/me/bookingKelas": {
+        "/me/bookingGym": {
             "get": {
-                "operationId": "me.bookingKelas",
-                "summary": "A member's bookings that haven't happened yet. Refunded Libur bookings\nstay listed so the member sees the class is off (Q-8)",
+                "operationId": "me.bookingGym",
+                "summary": "A member's gym bookings from today on (FR-BKG-02). One that is already\nchecked in stays listed, since it uses up the day",
                 "tags": [
-                    "BookingKelas"
+                    "BookingGym"
                 ],
                 "responses": {
                     "200": {
@@ -604,12 +563,15 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "OK"
+                                            "enum": [
+                                                "Belum ada booking gym.",
+                                                "Booking gym"
+                                            ]
                                         },
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/BookingKelasResource"
+                                                "$ref": "#/components/schemas/BookingGymResource"
                                             }
                                         },
                                         "meta": {
@@ -634,7 +596,7 @@
         "/bookingKelas": {
             "post": {
                 "operationId": "bookingKelas.store",
-                "summary": "The signed-in member books a class session for themselves",
+                "summary": "The signed-in member books a class session for themselves, or the kasir\nfor the member in id_member",
                 "tags": [
                     "BookingKelas"
                 ],
@@ -647,6 +609,12 @@
                                 "properties": {
                                     "id_jadwal_harian": {
                                         "type": "integer"
+                                    },
+                                    "id_member": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -696,7 +664,7 @@
         "/bookingKelas/{id}": {
             "delete": {
                 "operationId": "bookingKelas.destroy",
-                "summary": "Cancel a booking before the class day and refund it. The row stays,\nmarked cancelled",
+                "summary": "Cancel a booking before the class day, or within a few minutes of\nmaking it, and refund it. The row stays, marked cancelled",
                 "tags": [
                     "BookingKelas"
                 ],
@@ -771,6 +739,50 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/me/bookingKelas": {
+            "get": {
+                "operationId": "me.bookingKelas",
+                "summary": "A member's bookings that haven't happened yet. Refunded Libur bookings\nstay listed so the member sees the class is off (Q-8)",
+                "tags": [
+                    "BookingKelas"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/BookingKelasResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }
@@ -4206,6 +4218,79 @@
                 }
             }
         },
+        "/member/{member}/booking": {
+            "get": {
+                "operationId": "member.booking",
+                "summary": "A member's bookings from today on, for the kasir (FR-BKG-05)",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "member",
+                        "in": "path",
+                        "required": true,
+                        "description": "The member id member",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "OK"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "gym": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/BookingGymResource"
+                                                    }
+                                                },
+                                                "kelas": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/BookingKelasResource"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "gym",
+                                                "kelas"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/me/member": {
             "get": {
                 "operationId": "me.member",
@@ -6083,6 +6168,10 @@
                     "status": {
                         "description": "0 booked, 1 attended, 2 cancelled",
                         "$ref": "#/components/schemas/GymBookingStatus"
+                    },
+                    "oleh_kasir": {
+                        "type": "boolean",
+                        "description": "Whether the kasir booked it for the member"
                     }
                 },
                 "required": [
@@ -6090,7 +6179,8 @@
                     "id_member",
                     "tanggal",
                     "slot_waktu",
-                    "status"
+                    "status",
+                    "oleh_kasir"
                 ],
                 "title": "BookingGymResource"
             },
@@ -6142,6 +6232,14 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "batas_batal": {
+                        "type": "string",
+                        "description": "Until when (Y-m-d H:i:s) a booked place can be cancelled"
+                    },
+                    "oleh_kasir": {
+                        "type": "boolean",
+                        "description": "Whether the kasir booked it for the member"
                     }
                 },
                 "required": [
@@ -6154,7 +6252,9 @@
                     "hari",
                     "jam",
                     "nama_kelas",
-                    "nama_instruktur"
+                    "nama_instruktur",
+                    "batas_batal",
+                    "oleh_kasir"
                 ],
                 "title": "BookingKelasResource"
             },

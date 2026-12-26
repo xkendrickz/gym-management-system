@@ -185,14 +185,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { presensiInstruktur } from '@/api'
 import type { SesiInstruktur } from '@/api/types'
 import PesertaDialog, { type Sesi } from '@/components/PesertaDialog.vue'
 import { useAction, useResource } from '@/composables/useResource'
+import { useSekarang } from '@/composables/useSekarang'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
-import { jamSekarang } from '@/lib/today'
 
 // FR-ATT-04 and FR-ATT-07: the MO starts and ends each class with one tap,
 // and types the times of one that was missed, up to two days later
@@ -219,9 +219,8 @@ watch(tgl, () => {
 })
 
 // The buttons open and close with the clock while the page stays open
-const sekarang = ref(jamSekarang())
-const timer = setInterval(() => (sekarang.value = jamSekarang()), 15_000)
-onScopeDispose(() => clearInterval(timer))
+const waktu = useSekarang()
+const sekarang = computed(() => waktu.value.slice(11))
 
 const form = reactive<Record<number, { mulai: string; selesai: string }>>({})
 /** The session whose recorded times are being corrected */
@@ -293,7 +292,7 @@ const susulan = (r: SesiInstruktur) =>
 const sesi = ref<Sesi | null>(null)
 const sesiMulai = ref(false)
 function lihatPeserta(r: SesiInstruktur) {
-  sesiMulai.value = !diHariIni(r) || jam(r.jam) <= jamSekarang()
+  sesiMulai.value = !diHariIni(r) || jam(r.jam) <= sekarang.value
   sesi.value = r
 }
 </script>

@@ -301,6 +301,8 @@ describe('app screens', () => {
             jam: '17:00:00',
             nama_kelas: 'Kelas 3',
             nama_instruktur: 'Sari',
+            batas_batal: '2026-12-12 09:55:00',
+            oleh_kasir: false,
           },
         ],
       })
@@ -311,6 +313,37 @@ describe('app screens', () => {
       const buttons = wrapper.findAll('button').map((b) => b.text())
       expect(buttons).toEqual(['Booking'])
       expect(wrapper.text()).toContain('Sudah mulai')
+    })
+
+    it('FR-BKG-04 lets a class of today go within ten minutes of booking it', async () => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 12, 10, 0), toFake: ['Date'] })
+      answers({
+        '/me/member': profile,
+        '/jadwalHarian': [],
+        '/me/bookingKelas': [
+          {
+            id_booking_kelas: 9,
+            no_booking: 'BK9',
+            jenis: 'reguler',
+            harga: 50000,
+            status: 0,
+            id_jadwal_harian: 3,
+            hari: '2026-12-12',
+            jam: '17:00:00',
+            nama_kelas: 'Yoga',
+            nama_instruktur: 'Sari',
+            batas_batal: '2026-12-12 10:08:00',
+            oleh_kasir: true,
+          },
+        ],
+      })
+      const wrapper = mount(MemberKelas)
+      await flushPromises()
+      vi.useRealTimers()
+
+      expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Batal'])
+      expect(wrapper.text()).toContain('Bisa dibatalkan sampai 10:08')
+      expect(wrapper.text()).toContain('dibooking kasir')
     })
 
     it('FR-BKG-02 shows a gym visit of today and closes the other slots', async () => {

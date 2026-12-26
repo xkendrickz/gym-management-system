@@ -57,7 +57,9 @@
       <div class="app-card-row">
         <div>
           <p class="app-card-title">{{ hariTanggal(b.tanggal) }}</p>
-          <p class="app-card-meta">Slot {{ jam(b.slot_waktu) }}</p>
+          <p class="app-card-meta">
+            Slot {{ jam(b.slot_waktu) }}<template v-if="b.oleh_kasir"> · dibooking kasir</template>
+          </p>
         </div>
         <span v-if="b.status === GYM_BOOKING.Attended" class="app-chip success">Hadir</span>
         <!-- Cancelling closes the day before (H-1) -->

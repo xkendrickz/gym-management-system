@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\MemberStatus;
 use App\Http\Requests\MemberRequest;
+use App\Http\Resources\BookingGymResource;
+use App\Http\Resources\BookingKelasResource;
 use App\Http\Resources\MemberResource;
 use App\Http\Resources\PaketResource;
 use App\Models\Member;
@@ -96,6 +98,17 @@ class MemberController extends Controller
         }
 
         return $this->ok(new MemberResource($member), 'Data member berhasil diupdate.');
+    }
+
+    /**
+     * A member's bookings from today on, for the kasir (FR-BKG-05).
+     */
+    public function booking(Member $member, BookingService $bookings)
+    {
+        return $this->ok([
+            'gym'   => BookingGymResource::collection($bookings->upcomingGym($member->id_member)),
+            'kelas' => BookingKelasResource::collection($bookings->upcomingKelas($member->id_member)),
+        ]);
     }
 
     /**

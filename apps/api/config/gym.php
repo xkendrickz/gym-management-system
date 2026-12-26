@@ -56,6 +56,8 @@ return [
         'capacity' => 10,
         // Start of each 2-hour slot (BR-11)
         'slots' => ['07:00:00', '09:00:00', '11:00:00', '13:00:00', '15:00:00', '17:00:00', '19:00:00'],
+        // Length of a slot in minutes: until then the kasir can book a walk-in
+        'slot_duration' => 120,
     ],
 
     'kelas' => [
@@ -70,6 +72,9 @@ return [
     'booking' => [
         // Members can book the gym and classes up to this many days ahead (Q-4)
         'days_ahead' => 7,
+        // A class booking can also be cancelled this many minutes after it was
+        // made, until the class starts (BR-14)
+        'cancel_grace_minutes' => 10,
     ],
 
     'presensi' => [

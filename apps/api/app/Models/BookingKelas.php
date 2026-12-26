@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClassBookingStatus;
 use App\Enums\PaymentType;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,6 +29,8 @@ class BookingKelas extends Model
         'status',
         'id_deposit_paket',
         'harga',
+        'dibooking_pada',
+        'id_pegawai',
     ];
 
     protected function casts(): array
@@ -36,6 +39,7 @@ class BookingKelas extends Model
             'jenis'  => PaymentType::class,
             'status' => ClassBookingStatus::class,
             'harga'  => 'float',
+            'dibooking_pada' => 'datetime',
         ];
     }
 
@@ -55,6 +59,21 @@ class BookingKelas extends Model
     public function paket(): BelongsTo
     {
         return $this->belongsTo(DepositKelas::class, 'id_deposit_paket');
+    }
+
+    /**
+     * The moment until which it can be cancelled: the start of the class day
+     * (H-1), or a few minutes after it was made when that is later, but never
+     * after the class starts (BR-14). Load jadwalHarian first.
+     */
+    public function cancellableUntil(): Carbon
+    {
+        $session = $this->jadwalHarian;
+        $grace = $this->dibooking_pada === null
+            ? null
+            : Carbon::parse($this->dibooking_pada)->addMinutes((int) config('gym.booking.cancel_grace_minutes'))->min($session->startsAt());
+
+        return $session->hari->copy()->startOfDay()->max($grace ?? $session->hari);
     }
 
     /** @return HasOne<PresensiKelas, $this> */

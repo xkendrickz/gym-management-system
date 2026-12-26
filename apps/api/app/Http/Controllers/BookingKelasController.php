@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ClassBookingStatus;
 use App\Http\Resources\BookingKelasResource;
 use App\Models\BookingKelas;
-use App\Models\Member;
 use App\Services\BookingService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class BookingKelasController extends Controller
@@ -15,15 +12,21 @@ class BookingKelasController extends Controller
     public function __construct(private BookingService $bookings) {}
 
     /**
-     * The signed-in member books a class session for themselves.
+     * The signed-in member books a class session for themselves, or the kasir
+     * for the member in id_member.
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'id_jadwal_harian' => 'bail|required|integer|exists:jadwal_harian,id_jadwal_harian',
+            'id_member'        => 'nullable|integer',
         ]);
 
-        $booking = $this->bookings->bookKelas($this->memberId($request), (int) $validated['id_jadwal_harian']);
+        $booking = $this->bookings->bookKelas(
+            $this->bookingMemberId($request),
+            (int) $validated['id_jadwal_harian'],
+            $this->kasirId($request),
+        );
 
         return $this->ok(
             new BookingKelasResource($booking->load('jadwalHarian.kelas', 'jadwalHarian.instruktur', 'jadwalHarian.pengganti')),
@@ -38,20 +41,12 @@ class BookingKelasController extends Controller
      */
     public function mine(Request $request)
     {
-        $data = BookingKelas::with('jadwalHarian.kelas', 'jadwalHarian.instruktur', 'jadwalHarian.pengganti')
-            ->where('id_member', $this->memberId($request))
-            ->whereIn('status', [ClassBookingStatus::Booked, ClassBookingStatus::Libur])
-            ->whereHas('jadwalHarian', fn ($q) => $q->where('hari', '>=', Carbon::today()->toDateString()))
-            ->get()
-            ->sortBy(fn (BookingKelas $b) => $b->jadwalHarian->hari->toDateString() . ' ' . $b->jadwalHarian->jam)
-            ->values();
-
-        return $this->ok(BookingKelasResource::collection($data));
+        return $this->ok(BookingKelasResource::collection($this->bookings->upcomingKelas($this->memberId($request))));
     }
 
     /**
-     * Cancel a booking before the class day and refund it. The row stays,
-     * marked cancelled.
+     * Cancel a booking before the class day, or within a few minutes of
+     * making it, and refund it. The row stays, marked cancelled.
      */
     public function destroy(Request $request, $id)
     {
@@ -60,7 +55,7 @@ class BookingKelasController extends Controller
             return response()->json(['message' => 'Booking tidak ditemukan.'], 404);
         }
 
-        if ((int) $booking->id_member !== $this->memberId($request)) {
+        if (!$this->ownsBooking($request, $booking)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data ini.'], 403);
         }
 

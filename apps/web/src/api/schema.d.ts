@@ -77,26 +77,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/bookingGym": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * A member's gym bookings from today on (FR-BKG-02). One that is already
-         *     checked in stays listed, since it uses up the day
-         */
-        get: operations["me.bookingGym"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/bookingGym/slots": {
         parameters: {
             query?: never;
@@ -104,7 +84,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The gym slots of a date with the places taken, for the booking screen */
+        /**
+         * The gym slots of a date with the places taken, for the booking screen.
+         *     For the kasir a slot stays open while it is running
+         */
         get: operations["bookingGym.slots"];
         put?: never;
         post?: never;
@@ -123,7 +106,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The signed-in member books a gym slot for themselves */
+        /**
+         * The signed-in member books a gym slot for themselves, or the kasir for
+         *     the member in id_member
+         */
         post: operations["bookingGym.store"];
         delete?: never;
         options?: never;
@@ -148,7 +134,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me/bookingKelas": {
+    "/me/bookingGym": {
         parameters: {
             query?: never;
             header?: never;
@@ -156,10 +142,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A member's bookings that haven't happened yet. Refunded Libur bookings
-         *     stay listed so the member sees the class is off (Q-8)
+         * A member's gym bookings from today on (FR-BKG-02). One that is already
+         *     checked in stays listed, since it uses up the day
          */
-        get: operations["me.bookingKelas"];
+        get: operations["me.bookingGym"];
         put?: never;
         post?: never;
         delete?: never;
@@ -177,7 +163,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** The signed-in member books a class session for themselves */
+        /**
+         * The signed-in member books a class session for themselves, or the kasir
+         *     for the member in id_member
+         */
         post: operations["bookingKelas.store"];
         delete?: never;
         options?: never;
@@ -196,10 +185,30 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Cancel a booking before the class day and refund it. The row stays,
-         *     marked cancelled
+         * Cancel a booking before the class day, or within a few minutes of
+         *     making it, and refund it. The row stays, marked cancelled
          */
         delete: operations["bookingKelas.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/bookingKelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A member's bookings that haven't happened yet. Refunded Libur bookings
+         *     stay listed so the member sees the class is off (Q-8)
+         */
+        get: operations["me.bookingKelas"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -802,6 +811,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/member/{member}/booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's bookings from today on, for the kasir (FR-BKG-05) */
+        get: operations["member.booking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/member": {
         parameters: {
             query?: never;
@@ -1161,6 +1187,8 @@ export interface components {
             slot_waktu: string;
             /** @description 0 booked, 1 attended, 2 cancelled */
             status: components["schemas"]["GymBookingStatus"];
+            /** @description Whether the kasir booked it for the member */
+            oleh_kasir: boolean;
         };
         /** BookingKelasResource */
         BookingKelasResource: {
@@ -1176,6 +1204,10 @@ export interface components {
             jam: string | null;
             nama_kelas: string;
             nama_instruktur: string | null;
+            /** @description Until when (Y-m-d H:i:s) a booked place can be cancelled */
+            batas_batal: string;
+            /** @description Whether the kasir booked it for the member */
+            oleh_kasir: boolean;
         };
         /**
          * ClassBookingStatus
@@ -1739,31 +1771,6 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
-    "me.bookingGym": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        message: "Belum ada booking gym." | "Booking gym";
-                        data: components["schemas"]["BookingGymResource"][];
-                        meta: null;
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-        };
-    };
     "bookingGym.slots": {
         parameters: {
             query?: {
@@ -1810,6 +1817,7 @@ export interface operations {
                     /** Format: date */
                     tanggal: string;
                     slot_waktu: string;
+                    id_member?: number | null;
                 };
             };
         };
@@ -1880,7 +1888,7 @@ export interface operations {
             };
         };
     };
-    "me.bookingKelas": {
+    "me.bookingGym": {
         parameters: {
             query?: never;
             header?: never;
@@ -1895,9 +1903,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @constant */
-                        message: "OK";
-                        data: components["schemas"]["BookingKelasResource"][];
+                        /** @enum {string} */
+                        message: "Belum ada booking gym." | "Booking gym";
+                        data: components["schemas"]["BookingGymResource"][];
                         meta: null;
                     };
                 };
@@ -1916,6 +1924,7 @@ export interface operations {
             content: {
                 "application/json": {
                     id_jadwal_harian: number;
+                    id_member?: number | null;
                 };
             };
         };
@@ -1984,6 +1993,31 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "me.bookingKelas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "OK";
+                        data: components["schemas"]["BookingKelasResource"][];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "depositKelas.store": {
@@ -3565,6 +3599,38 @@ export interface operations {
                         /** @constant */
                         message: "Member berhasil dihapus.";
                         data: null;
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "member.booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The member id member */
+                member: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "OK";
+                        data: {
+                            gym: components["schemas"]["BookingGymResource"][];
+                            kelas: components["schemas"]["BookingKelasResource"][];
+                        };
                         meta: null;
                     };
                 };
