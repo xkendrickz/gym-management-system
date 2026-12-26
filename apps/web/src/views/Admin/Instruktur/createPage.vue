@@ -62,7 +62,7 @@
             variant="outlined"
             color="muted"
             rounded="lg"
-            @click="router.push({ name: 'admin.instruktur.index' })"
+            @click="kembaliKe(router, 'admin.instruktur.index')"
             >Batal</v-btn
           >
           <v-btn type="submit" :loading="loading" rounded="lg" class="save-btn">
@@ -79,6 +79,7 @@ import { instruktur } from '@/api'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useForm } from '@/composables/useForm'
+import { kembaliKe } from '@/lib/kembali'
 
 const router = useRouter()
 const showPassword = ref(false)

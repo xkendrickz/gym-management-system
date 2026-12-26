@@ -8,8 +8,9 @@ import { usePrint } from './usePrint'
 type DropdownOp = 'dropdownAktivitasGym' | 'dropdownAktivitasKelas' | 'dropdownPendapatan'
 
 export interface LaporanForm {
-  bulan: number | ''
-  tahun: number | ''
+  // null, not '': a select counts '' as a choice and hides its placeholder
+  bulan: number | null
+  tahun: number | null
 }
 
 export interface Periods {
@@ -26,7 +27,7 @@ export function useLaporan(dropdownEndpoint: DropdownOp, jenis: ReportType, requ
   const { printLaporan } = usePrint()
   const loading = ref(false)
   const dropdown = ref<Periods>({ months: [], years: [] })
-  const form = reactive<LaporanForm>({ bulan: '', tahun: '' })
+  const form = reactive<LaporanForm>({ bulan: null, tahun: null })
 
   onMounted(async () => {
     try {

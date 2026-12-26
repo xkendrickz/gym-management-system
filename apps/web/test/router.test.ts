@@ -74,6 +74,12 @@ describe('router', () => {
     expect(router.currentRoute.value.name).toBe('member.beranda')
   })
 
+  it('names the browser tab after the page', async () => {
+    useAuthStore().login({ name: 'Kasir', email: '' }, 'token', 'kasir')
+    await router.push({ name: 'kasir.member.index' })
+    expect(document.title).toBe('Member · Gym Management System')
+  })
+
   it('lets anyone see the guest schedule', async () => {
     await router.push({ name: 'jadwal' })
     expect(router.currentRoute.value.name).toBe('jadwal')

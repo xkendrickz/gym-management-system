@@ -57,7 +57,7 @@
               <td>{{ k.nama_instruktur ?? '—' }}</td>
               <td>
                 <span class="status-badge" :class="statusClass(k.status_jadwal)">
-                  {{ k.label_status }}
+                  {{ k.label_status ?? 'Aktif' }}
                 </span>
               </td>
             </tr>

@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ROLES, useAuthStore, type AuthUser, type Role } from '@/stores/auth'
 import { auth as authApi, jadwalUmum } from '@/api'
@@ -126,10 +126,6 @@ const { data: jadwal, loading: loadingJadwal } = useResource<JadwalPublik[]>(
 const todayClasses = computed(() =>
   jadwal.value.filter((j) => j.hari === today).sort((a, b) => a.jam.localeCompare(b.jam)),
 )
-
-onMounted(() => {
-  document.title = 'Masuk · Gym Management System'
-})
 
 async function login() {
   loading.value = true

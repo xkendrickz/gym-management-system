@@ -1,4 +1,5 @@
-import { computed, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { routeLocationKey, routerKey } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import type { Page, Query } from '@/api/client'
 import { apiError } from '@/lib/apiError'
@@ -12,7 +13,9 @@ export interface ListOptions {
 /**
  * A paginated list from the API (NFR-PRF-01): one page at a time with
  * ?page, ?per_page and ?search, and meta { page, total, last_page }.
- * Tables turn pages with `page`; app screens grow the list with more().
+ * Tables turn pages with `page` and keep it with the search in the URL
+ * (?cari=&hal=), so the list comes back as it was left; app screens grow
+ * the list with more().
  */
 export function useList<T>(
   fetchPage: (query: Query) => Promise<Page<T>>,
@@ -20,8 +23,12 @@ export function useList<T>(
 ) {
   const toast = useToast()
   const items = shallowRef<T[]>([]) as Ref<T[]>
-  const search = ref('')
-  const page = ref(append ? 0 : 1)
+  const route = inject(routeLocationKey, null)
+  const router = inject(routerKey, null)
+  const cariUrl = () => (append ? '' : String(route?.query.cari ?? ''))
+  const halUrl = () => Math.max(1, Math.trunc(Number(route?.query.hal)) || 1)
+  const search = ref(cariUrl())
+  const page = ref(append ? 0 : halUrl())
   const lastPage = ref(1)
   const total = ref(0)
   // Tables load as soon as they mount
@@ -66,6 +73,32 @@ export function useList<T>(
     })
     watch(page, () => load())
     onMounted(() => load())
+    onScopeDispose(() => clearTimeout(timer))
+
+    if (route && router) {
+      const halaman = route.name
+      let ditulis = `${search.value}|${page.value}`
+      watch([search, page, loading], () => {
+        if (loading.value || route.name !== halaman) return
+        const kini = `${search.value}|${page.value}`
+        if (kini === ditulis) return
+        ditulis = kini
+        router.replace({
+          query: {
+            ...route.query,
+            cari: search.value || undefined,
+            hal: page.value > 1 ? page.value : undefined,
+          },
+        })
+      })
+      // The menu link to this page, or Back, changes the URL under the list
+      watch([cariUrl, halUrl], ([cari, hal]) => {
+        if (route.name !== halaman || `${cari}|${hal}` === ditulis) return
+        ditulis = `${cari}|${hal}`
+        search.value = cari
+        page.value = hal
+      })
+    }
   }
 
   return { items, search, page, lastPage, total, loading, hasMore, load, more }

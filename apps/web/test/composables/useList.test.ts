@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { useDelete, useList } from '@/composables/useList'
 import { kelas, me } from '@/api'
 import api from '@/lib/axios'
@@ -77,6 +78,36 @@ describe('useList', () => {
       params: { page: 1, per_page: 50, search: 'yoga' },
     })
     vi.useRealTimers()
+  })
+
+  it('keeps the search and page in the URL and reads them back', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { data: [], meta: { page: 1, per_page: 50, total: 120, last_page: 3 } },
+    })
+    const page = defineComponent({
+      setup: () => ({ list: useList((q) => kelas.list(q)) }),
+      render: () => h('div'),
+    })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/kelas', name: 'kelas', component: page }],
+    })
+    await router.push('/kelas?cari=yoga&hal=2')
+    const { vm } = mount(page, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(api.get).toHaveBeenLastCalledWith('/kelas', {
+      params: { page: 2, per_page: 50, search: 'yoga' },
+    })
+
+    vm.list.page.value = 3
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/kelas?cari=yoga&hal=3')
+
+    // The menu link opens the full list again
+    await router.push('/kelas')
+    await flushPromises()
+    expect(vm.list.search.value).toBe('')
+    expect(vm.list.page.value).toBe(1)
   })
 
   it('grows an append list with more() until the last page', async () => {

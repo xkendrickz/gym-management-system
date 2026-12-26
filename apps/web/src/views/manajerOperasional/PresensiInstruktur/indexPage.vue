@@ -16,7 +16,7 @@
           <v-progress-circular indeterminate color="primary" />
         </div>
         <div v-else class="table-wrapper">
-          <table class="data-table">
+          <table class="data-table stack-table">
             <thead>
               <tr>
                 <th>Jam</th>
@@ -33,13 +33,15 @@
                 <td colspan="7" class="empty-row">Tidak ada kelas hari ini.</td>
               </tr>
               <tr v-for="r in rows" :key="r.id_jadwal_harian">
-                <td>{{ jam(r.jam) }}</td>
-                <td>{{ r.nama_kelas }}</td>
-                <td>{{ r.nama_instruktur ?? '—' }}</td>
+                <td data-label="Jam">{{ jam(r.jam) }}</td>
+                <td data-label="Kelas">{{ r.nama_kelas }}</td>
+                <td data-label="Instruktur">{{ r.nama_instruktur ?? '—' }}</td>
                 <template v-if="r.mulai_kelas && koreksi !== r.id_jadwal_harian">
-                  <td>{{ jam(r.mulai_kelas) }}</td>
-                  <td>{{ jam(r.selesai_kelas) }}</td>
-                  <td>{{ r.terlambat_menit ? `${r.terlambat_menit} menit` : 'Tepat waktu' }}</td>
+                  <td data-label="Mulai">{{ jam(r.mulai_kelas) }}</td>
+                  <td data-label="Selesai">{{ jam(r.selesai_kelas) }}</td>
+                  <td data-label="Terlambat">
+                    {{ r.terlambat_menit ? `${r.terlambat_menit} menit` : 'Tepat waktu' }}
+                  </td>
                   <td>
                     <span class="status-badge status-active">Tercatat</span>
                     <v-btn
@@ -54,7 +56,7 @@
                   </td>
                 </template>
                 <template v-else>
-                  <td>
+                  <td data-label="Mulai">
                     <input
                       v-model="form[r.id_jadwal_harian]!.mulai"
                       type="time"
@@ -62,7 +64,7 @@
                       :aria-label="`Mulai ${r.nama_kelas}`"
                     />
                   </td>
-                  <td>
+                  <td data-label="Selesai">
                     <input
                       v-model="form[r.id_jadwal_harian]!.selesai"
                       type="time"
@@ -70,7 +72,7 @@
                       :aria-label="`Selesai ${r.nama_kelas}`"
                     />
                   </td>
-                  <td>—</td>
+                  <td data-label="Terlambat">—</td>
                   <td>
                     <v-btn
                       size="small"

@@ -93,9 +93,9 @@ const kelass = ref<Kelas[]>([])
 const instrukturs = ref<Instruktur[]>([])
 
 const { form, errors, loading, submit } = useForm({
-  hari: '',
-  id_kelas: '',
-  id_instruktur: '',
+  hari: null as string | null,
+  id_kelas: null as number | null,
+  id_instruktur: null as number | null,
   jam: '',
 })
 
