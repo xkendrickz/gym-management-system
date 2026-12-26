@@ -42,6 +42,8 @@ const session = (id: number, hari: string, status_jadwal = 0) => ({
   status_jadwal,
   label_status: null,
   keterangan: null,
+  status_izin: null as number | null,
+  sisa_tempat: 4,
   status: null,
 })
 
@@ -154,19 +156,67 @@ describe('app screens', () => {
     })
 
     it.each([
-      ['inactive', { status: 0, masa_aktif: null }, 'tidak aktif pada tanggal kelas ini'],
-      ['short of money', { sisa_deposit_reguler: 100000 }, 'Tambah deposit di kasir'],
-    ])('FR-BKG-03 tells an %s member why they cannot book', async (_, extra, reason) => {
+      ['was never activated', { status: 0, masa_aktif: null }, 'belum aktif', 'Belum aktif'],
+      ['has expired', { status: 0, masa_aktif: hariIni(-3) }, 'sudah tidak aktif', 'Belum aktif'],
+      ['ends before the class', { masa_aktif: hariIni() }, 'Perpanjang di kasir', 'Lewat masa'],
+    ])(
+      'FR-BKG-03 sends a member to the kasir when the membership %s',
+      async (_, extra, notice, chip) => {
+        const map = {
+          '/me/member': { ...profile, ...extra },
+          '/jadwalHarian': [session(1, besok)],
+          '/me/bookingKelas': [],
+        }
+        answers(map)
+        const wrapper = mount(MemberKelas, { global: { stubs } })
+        await flushPromises()
+        expect(wrapper.text()).toContain(notice)
+        expect(wrapper.text()).toContain(chip)
+        expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Perbarui'])
+
+        // Activated at the kasir while this screen was open
+        answers({ ...map, '/me/member': profile })
+        await clickText(wrapper, 'Perbarui')
+        expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Booking'])
+      },
+    )
+
+    it('FR-BKG-03 tells a member short of money why they cannot book', async () => {
       answers({
-        '/me/member': { ...profile, ...extra },
+        '/me/member': { ...profile, sisa_deposit_reguler: 100000 },
         '/jadwalHarian': [session(1, besok)],
         '/me/bookingKelas': [],
       })
       const wrapper = mount(MemberKelas, { global: { stubs } })
       await flushPromises()
       await clickText(wrapper, 'Booking')
-      expect(wrapper.text()).toContain(reason)
+      expect(wrapper.text()).toContain('Tambah deposit di kasir')
       expect(wrapper.text()).not.toContain('Ya, booking')
+    })
+
+    it('FR-BKG-03 shows the places left and offers no Booking for a full class', async () => {
+      answers({
+        '/me/member': profile,
+        '/jadwalHarian': [session(1, besok), { ...session(2, besok), sisa_tempat: 0 }],
+        '/me/bookingKelas': [],
+      })
+      const wrapper = mount(MemberKelas, { global: { stubs } })
+      await flushPromises()
+      expect(wrapper.text()).toContain('Sisa 4 tempat')
+      expect(wrapper.text()).toContain('Penuh')
+      expect(wrapper.findAll('button').filter((b) => b.text() === 'Booking')).toHaveLength(1)
+    })
+
+    it('FR-BKG-01 closes the gym slots for an inactive member', async () => {
+      answers({
+        '/me/member': { ...profile, status: 0, masa_aktif: null },
+        '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
+        '/me/bookingGym': [],
+      })
+      const wrapper = mount(MemberGym)
+      await flushPromises()
+      expect(wrapper.find('button.slot').attributes('disabled')).toBeDefined()
+      expect(wrapper.text()).toContain('Aktivasi di kasir')
     })
 
     it('FR-BKG-04 cancels a class booking and shows the API refusal when it is too late', async () => {
@@ -212,7 +262,7 @@ describe('app screens', () => {
         { slot_waktu: '07:00:00', terisi: 10, kapasitas: 10, tersedia: false },
         { slot_waktu: '09:00:00', terisi: 2, kapasitas: 10, tersedia: true },
       ]
-      answers({ '/bookingGym/slots': slots, '/me/bookingGym': [] })
+      answers({ '/me/member': profile, '/bookingGym/slots': slots, '/me/bookingGym': [] })
       vi.mocked(api.post).mockResolvedValue({
         data: { message: 'Booking gym berhasil.', data: {} },
       })
@@ -265,6 +315,7 @@ describe('app screens', () => {
 
     it('FR-BKG-02 shows a gym visit of today and closes the other slots', async () => {
       answers({
+        '/me/member': profile,
         '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
         '/me/bookingGym': [
           {
@@ -285,6 +336,7 @@ describe('app screens', () => {
 
     it('FR-BKG-02 allows one gym booking a day', async () => {
       answers({
+        '/me/member': profile,
         '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
         '/me/bookingGym': [
           {
@@ -308,6 +360,7 @@ describe('app screens', () => {
 
     it("FR-ATT-02 marks a participant present in today's session", async () => {
       answers({
+        '/me/jadwal': [session(1, hariIni())],
         '/me/peserta': [
           {
             id_booking_kelas: 11,
@@ -348,15 +401,56 @@ describe('app screens', () => {
       expect(wrapper.text()).toContain('2 dari 2 peserta hadir')
     })
 
-    it('FR-LEV-01 offers leave only for future sessions that take place', async () => {
+    it('FR-ATT-02 lists every class of today, also without participants', async () => {
+      const today = hariIni()
       answers({
-        '/jadwalHarian': [session(1, hariIni()), session(2, besok), session(3, lusa, 1)],
+        '/me/jadwal': [
+          session(1, today),
+          session(2, today, 1),
+          // Taught by a substitute, and tomorrow's
+          { ...session(3, today, 2), id_instruktur_pengganti: 9 },
+          session(4, besok),
+          // Standing in for someone else
+          { ...session(5, today, 2), id_instruktur: 9, id_instruktur_pengganti: 3 },
+        ],
+        '/me/peserta': [],
       })
+      const wrapper = mount(InstrukturKelas)
+      await flushPromises()
+      expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['Kelas 1', 'Kelas 2', 'Kelas 5'])
+      expect(wrapper.text().match(/Belum ada peserta/g)).toHaveLength(2)
+      expect(wrapper.text()).toContain('Kelas diliburkan')
+    })
+
+    it('FR-LEV-01 offers leave only for future sessions that take place', async () => {
+      answers({ '/me/jadwal': [session(1, hariIni()), session(2, besok), session(3, lusa, 1)] })
       const wrapper = mount(InstrukturJadwal, { global: { stubs: { 'v-dialog': true } } })
       await flushPromises()
 
-      expect(api.get).toHaveBeenCalledWith('/jadwalHarian', { params: { id_instruktur: 3 } })
       expect(wrapper.findAll('button').filter((b) => b.text() === 'Ajukan izin')).toHaveLength(1)
+    })
+
+    it.each([
+      ['pending', { status_izin: 0 }, 'Menunggu keputusan MO', []],
+      ['rejected', { status_izin: 2 }, 'Izin ditolak', ['Ajukan lagi']],
+      ['approved as Libur', { status_izin: 1, status_jadwal: 1 }, 'kelas diliburkan', []],
+      [
+        'approved with a substitute',
+        {
+          status_izin: 1,
+          status_jadwal: 2,
+          id_instruktur_pengganti: 9,
+          nama_instruktur_pengganti: 'Oki',
+        },
+        'Izin disetujui, digantikan oleh Oki',
+        [],
+      ],
+    ])('FR-LEV-01 shows a %s leave request', async (_, extra, text, buttons) => {
+      answers({ '/me/jadwal': [{ ...session(1, besok), ...extra }] })
+      const wrapper = mount(InstrukturJadwal, { global: { stubs: { 'v-dialog': true } } })
+      await flushPromises()
+      expect(wrapper.text()).toContain(text)
+      expect(wrapper.findAll('button').map((b) => b.text())).toEqual(buttons)
     })
   })
 

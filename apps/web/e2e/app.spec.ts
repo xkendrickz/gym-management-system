@@ -46,4 +46,5 @@ test('FR-LEV-01 an instructor asks for leave from their schedule', async ({ page
   await page.getByRole('button', { name: 'Kirim' }).click()
 
   await expect(toast(page, /izin/i)).toBeVisible()
+  await expect(page.getByText('Menunggu keputusan MO').first()).toBeVisible()
 })

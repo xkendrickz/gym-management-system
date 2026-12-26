@@ -56,9 +56,20 @@
     </div>
 
     <h2 class="app-section-title">Jadwal 7 hari ke depan</h2>
-    <v-progress-linear v-if="sessionsLoading" indeterminate color="primary" />
+    <MembershipNotice
+      v-if="sessions.length > 0"
+      :profile="profile"
+      :sampai="sessions[sessions.length - 1]!.hari"
+      :loading="profileLoading"
+      @reload="loadProfile"
+    />
+    <v-progress-linear
+      v-if="(sessionsLoading && sessions.length === 0) || (profileLoading && !profile)"
+      indeterminate
+      color="primary"
+    />
     <p v-else-if="sessions.length === 0" class="app-empty">Belum ada jadwal kelas.</p>
-    <template v-for="day in days" :key="day.hari">
+    <template v-for="day in days" v-else :key="day.hari">
       <h3 class="app-day">{{ hariTanggal(day.hari) }}</h3>
       <div v-for="s in day.sessions" :key="s.id_jadwal_harian" class="app-card">
         <div class="app-card-row">
@@ -70,12 +81,19 @@
               <template v-if="s.status_jadwal === SESSION.Digantikan"> (pengganti)</template>
             </p>
             <p class="app-card-meta">{{ rupiah(s.tarif) }} / 1 sesi paket</p>
+            <p v-if="s.sisa_tempat > 0 && bisaIkut(s)" class="app-card-meta">
+              Sisa {{ s.sisa_tempat }} tempat
+            </p>
           </div>
           <span v-if="s.status_jadwal === SESSION.Libur" class="app-chip danger">Libur</span>
           <span v-else-if="bookedIds.has(s.id_jadwal_harian)" class="app-chip success"
             >Terdaftar</span
           >
           <span v-else-if="sudahMulai(s)" class="app-chip muted">Sudah mulai</span>
+          <span v-else-if="s.sisa_tempat === 0" class="app-chip muted">Penuh</span>
+          <span v-else-if="profile && !aktifPada(profile, s.hari)" class="app-chip muted">{{
+            aktifPada(profile, today) ? 'Lewat masa aktif' : 'Belum aktif'
+          }}</span>
           <v-btn
             v-else
             class="presensi-btn"
@@ -141,18 +159,25 @@ import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
 import { jamSekarang } from '@/lib/today'
+import { aktifPada } from '@/lib/membership'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
+import MembershipNotice from '@/components/MembershipNotice.vue'
 import type { BookingKelas, JadwalHarian, ProfileMember } from '@/api/types'
 
 // FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
 const { busy, act } = useAction()
 
-const { data: profile, load: loadProfile } = useResource<ProfileMember | null>(me.member, null)
-const { data: sessions, loading: sessionsLoading } = useResource<JadwalHarian[]>(
-  () => jadwalHarian.list(),
-  [],
-)
+const {
+  data: profile,
+  loading: profileLoading,
+  load: loadProfile,
+} = useResource<ProfileMember | null>(me.member, null)
+const {
+  data: sessions,
+  loading: sessionsLoading,
+  load: loadSessions,
+} = useResource<JadwalHarian[]>(() => jadwalHarian.list(), [])
 const {
   data: bookings,
   loading: bookingsLoading,
@@ -181,6 +206,9 @@ const days = computed(() => {
 /** Whether a session has started, so it can no longer be booked */
 const sudahMulai = (s: JadwalHarian) => `${s.hari} ${jam(s.jam)}` <= `${today} ${jamSekarang()}`
 
+/** Places left only matter while the class can still be joined */
+const bisaIkut = (s: JadwalHarian) => s.status_jadwal !== SESSION.Libur && !sudahMulai(s)
+
 const dialog = ref(false)
 const target = ref<JadwalHarian | null>(null)
 
@@ -200,7 +228,7 @@ const halangan = computed(() => {
   const s = target.value
   const p = profile.value
   if (!s || !p) return ''
-  if (p.status !== 1 || (p.masa_aktif ?? '') < s.hari)
+  if (!aktifPada(p, s.hari))
     return 'Membership Anda tidak aktif pada tanggal kelas ini. Aktifkan atau perpanjang di kasir.'
   if (!paket.value && p.sisa_deposit_reguler < s.tarif)
     return `Deposit Anda ${rupiah(p.sisa_deposit_reguler)}, sedangkan kelas ini ${rupiah(s.tarif)}. Tambah deposit di kasir.`
@@ -214,8 +242,11 @@ async function tanya(s: JadwalHarian) {
   dialog.value = true
 }
 
+/** After a booking or a cancel: the balance and the places left change too */
+const reload = () => Promise.all([loadBookings(), loadProfile(), loadSessions()])
+
 async function book(s: JadwalHarian) {
-  const ok = await act(
+  await act(
     `book-${s.id_jadwal_harian}`,
     async () => {
       return (await booking.bookKelas(s.id_jadwal_harian)).message
@@ -223,7 +254,8 @@ async function book(s: JadwalHarian) {
     'Gagal booking kelas.',
   )
   dialog.value = false
-  if (ok) await Promise.all([loadBookings(), loadProfile()])
+  // Also after a refusal: the class may have filled up meanwhile
+  await reload()
 }
 
 async function cancel(b: BookingKelas) {
@@ -235,7 +267,7 @@ async function cancel(b: BookingKelas) {
     },
     'Gagal membatalkan booking.',
   )
-  if (ok) await Promise.all([loadBookings(), loadProfile()])
+  if (ok) await reload()
 }
 </script>
 
