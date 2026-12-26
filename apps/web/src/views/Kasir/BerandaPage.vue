@@ -48,6 +48,7 @@
               <th scope="col">Kelas</th>
               <th scope="col">Instruktur</th>
               <th scope="col">Status</th>
+              <th scope="col">Peserta</th>
             </tr>
           </thead>
           <tbody>
@@ -59,6 +60,18 @@
                 <span class="status-badge" :class="statusClass(k.status_jadwal)">
                   {{ k.label_status ?? 'Aktif' }}
                 </span>
+              </td>
+              <td>
+                <v-btn
+                  v-if="k.jumlah_peserta"
+                  size="small"
+                  variant="outlined"
+                  rounded="lg"
+                  @click="sesi = k"
+                >
+                  {{ k.jumlah_peserta }} member
+                </v-btn>
+                <span v-else>—</span>
               </td>
             </tr>
           </tbody>
@@ -92,18 +105,22 @@
       </div>
     </section>
   </div>
+
+  <PesertaDialog v-model:sesi="sesi" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { jadwalHarian, member, presensiGym } from '@/api'
 import type { Expiring, JadwalHarian, PresensiGym, SessionStatus } from '@/api/types'
+import PesertaDialog, { type Sesi } from '@/components/PesertaDialog.vue'
 import { useResource } from '@/composables/useResource'
 import { hariIni, jam, tanggal } from '@/lib/format'
 import { GYM_BOOKING, SESSION } from '@/lib/status'
 import { jamSekarang, tanggalPanjang } from '@/lib/today'
 
 const today = hariIni()
+const sesi = ref<Sesi | null>(null)
 
 const gym = useResource<PresensiGym[]>(
   async () => (await presensiGym.list({ tanggal: today, per_page: 100 })).items,

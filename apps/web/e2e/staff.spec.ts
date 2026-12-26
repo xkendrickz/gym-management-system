@@ -179,12 +179,12 @@ test('FR-LEV-02 the MO approves an instructor leave request', async ({ page }) =
   await expect(toast(page, /Izin dikonfirmasi/)).toBeVisible()
 })
 
-test('FR-RPT-01 the MO prints the yearly revenue report', async ({ page }) => {
+test('FR-RPT-01 the MO reads the yearly revenue report and prints it', async ({ page }) => {
   await login(page, 'mo', 'mo123')
   await page.goto('/mo/laporan/pendapatan')
-  await page.locator('.v-select').click()
-  await page.locator('.v-overlay--active .v-list-item').first().click()
-  await page.click('button[type=submit]')
+  // On screen first, for this year; printing is a separate step
+  await expect(page.getByRole('row', { name: /^TOTAL/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Cetak laporan' }).click()
 
   await expect(page).toHaveURL(/\/print\/laporan\/pendapatan\?tahun=\d{4}/)
   await expect(page.locator('.print-sheet')).toContainText('LAPORAN PENDAPATAN')

@@ -22,6 +22,16 @@
                 {{ jumlahBooking(item) }}
               </p>
               <p class="mt-2 mb-0">{{ item.detail_izin }}</p>
+              <v-btn
+                v-if="item.jumlah_booking"
+                size="small"
+                variant="text"
+                color="primary"
+                class="mt-1 ml-n3"
+                @click="lihatPeserta(item)"
+              >
+                Lihat peserta
+              </v-btn>
             </div>
             <div class="izin-aksi">
               <v-btn
@@ -56,7 +66,7 @@
       <v-card-text class="pa-6">
         <h2 class="section-label">Sudah diputuskan</h2>
         <div class="table-wrapper">
-          <table class="data-table">
+          <table class="data-table stack-table">
             <thead>
               <tr>
                 <th>Instruktur</th>
@@ -64,22 +74,28 @@
                 <th>Detail izin</th>
                 <th>Tanggal</th>
                 <th>Status</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="confirmed.length === 0">
-                <td colspan="5" class="empty-row">Tidak ada izin yang sudah diputuskan.</td>
+                <td colspan="6" class="empty-row">Tidak ada izin yang sudah diputuskan.</td>
               </tr>
               <tr v-for="item in confirmed" :key="item.id_izin">
-                <td>{{ item.nama_instruktur }}</td>
-                <td>{{ item.nama_kelas }} {{ jam(item.jam) }}</td>
-                <td>{{ item.detail_izin }}</td>
-                <td>{{ tanggal(item.tanggal_izin) }}</td>
-                <td>
+                <td data-label="Instruktur">{{ item.nama_instruktur }}</td>
+                <td data-label="Kelas">{{ item.nama_kelas }} {{ jam(item.jam) }}</td>
+                <td data-label="Detail izin">{{ item.detail_izin }}</td>
+                <td data-label="Tanggal">{{ tanggal(item.tanggal_izin) }}</td>
+                <td data-label="Status">
                   <span v-if="item.konfirmasi === 1" class="status-badge status-active"
                     >Dikonfirmasi</span
                   >
                   <span v-else class="status-badge status-pending">Ditolak</span>
+                </td>
+                <td>
+                  <v-btn size="small" variant="outlined" rounded="lg" @click="lihatPeserta(item)">
+                    Peserta
+                  </v-btn>
                 </td>
               </tr>
             </tbody>
@@ -88,6 +104,8 @@
       </v-card-text>
     </v-card>
   </template>
+
+  <PesertaDialog v-model:sesi="sesi" />
 
   <!-- A decision is final, so confirm it first -->
   <ConfirmDialog
@@ -132,6 +150,7 @@ import { instruktur as instrukturApi, izin as izinApi } from '@/api'
 import { apiError } from '@/lib/apiError'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import InfoRow from '@/components/InfoRow.vue'
+import PesertaDialog, { type Sesi } from '@/components/PesertaDialog.vue'
 
 const toast = useToast()
 const izin = ref<Izin[]>([])
@@ -147,6 +166,10 @@ const pilihan = ref<'pengganti' | 'libur'>('pengganti')
 const pengganti = ref<number | null>(null)
 const errorPengganti = ref('')
 watch(pengganti, () => (errorPengganti.value = ''))
+
+// Who to call about the change, also after the class was cancelled
+const sesi = ref<Sesi | null>(null)
+const lihatPeserta = (i: Izin) => (sesi.value = { ...i, hari: i.tanggal_izin })
 
 const jumlahBooking = (i: Izin) =>
   i.jumlah_booking ? `${i.jumlah_booking} member sudah booking` : 'belum ada booking'

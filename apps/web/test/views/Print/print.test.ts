@@ -4,7 +4,6 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import api from '@/lib/axios'
 import StrukPage from '@/views/Print/StrukPage.vue'
 import LaporanPage from '@/views/Print/LaporanPage.vue'
-import LaporanPendapatan from '@/views/manajerOperasional/Laporan/laporanPendapatanPage.vue'
 
 vi.mock('@/lib/axios')
 vi.mock('vue-toastification', () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }))
@@ -163,24 +162,5 @@ describe('report print page', () => {
 
     expect(wrapper.text()).toContain('LAPORAN AKTIVITAS GYM — Desember 2026')
     expect(wrapper.find('tbody tr').text()).toContain('14 Desember 2026')
-  })
-
-  it('FR-RPT-05 the report form opens the print page for the chosen year', async () => {
-    answers({ '/dropdownPendapatan': { data: { years: [2026] } } })
-    await router.push('/')
-    const push = vi.spyOn(router, 'push')
-    const wrapper = mount(LaporanPendapatan, { global: { plugins: [router] } })
-    await flushPromises()
-
-    // No year yet: nothing opens
-    await wrapper.find('form').trigger('submit')
-    expect(push).not.toHaveBeenCalled()
-    ;(wrapper.vm as unknown as { form: { tahun: number } }).form.tahun = 2026
-    await wrapper.find('form').trigger('submit')
-    expect(push).toHaveBeenCalledWith({
-      name: 'print.laporan',
-      params: { jenis: 'pendapatan' },
-      query: { tahun: '2026' },
-    })
   })
 })

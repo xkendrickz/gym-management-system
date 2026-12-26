@@ -106,6 +106,8 @@ export const jadwalUmum = {
 export const jadwalHarian = {
   list: (params?: Query) => get<Data<'jadwalHarian.index'>>('/jadwalHarian', params),
   get: (id: Id) => get<Data<'jadwalHarian.show'>>(`/jadwalHarian/${id}`),
+  /** Who booked it, with phone numbers, for the MO and the kasir */
+  peserta: (id: Id) => get<Data<'jadwalHarian.peserta'>>(`/jadwalHarian/${id}/peserta`),
   update: (id: Id, body: FormOf<Input<'jadwalHarian.update'>>) =>
     send<Data<'jadwalHarian.update'>>('put', `/jadwalHarian/${id}`, body),
   /** Generate next week's sessions from the weekly schedule */
