@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * @property-read int|null $jumlah_booking members booked, where the query counts them
  * @property-read int|null $terisi places taken, where the query counts them
+ * @property-read int|null $jumlah_peserta participants to list, where the query counts them
  */
 class JadwalHarian extends Model
 {
