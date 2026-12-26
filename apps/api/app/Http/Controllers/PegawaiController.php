@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StaffRole;
+use App\Exceptions\BusinessRuleException;
 use App\Http\Requests\PegawaiRequest;
 use App\Http\Resources\PegawaiResource;
 use App\Models\Pegawai;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class PegawaiController extends Controller
@@ -41,17 +43,38 @@ class PegawaiController extends Controller
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->validated('password'));
         }
-        $pegawai->update($data);
+        DB::transaction(function () use ($pegawai, $data) {
+            if ((int) $data['id_role'] !== StaffRole::Admin->value) {
+                $this->assertNotLastAdmin($pegawai);
+            }
+            $pegawai->update($data);
+        });
 
         return $this->ok(new PegawaiResource($pegawai), 'Akun berhasil diupdate.');
     }
 
     public function destroy(Pegawai $pegawai)
     {
-        $pegawai->tokens()->delete();
-        $pegawai->delete();
+        DB::transaction(function () use ($pegawai) {
+            $this->assertNotLastAdmin($pegawai);
+            $pegawai->tokens()->delete();
+            $pegawai->delete();
+        });
 
         return $this->ok(null, 'Akun berhasil dihapus.');
+    }
+
+    /**
+     * Only an admin can manage accounts, so one must always be left. The
+     * admins are locked, so two requests cannot each remove the other. Call
+     * inside a transaction.
+     */
+    private function assertNotLastAdmin(Pegawai $pegawai): void
+    {
+        $admins = Pegawai::where('id_role', StaffRole::Admin)->lockForUpdate()->pluck('id_pegawai');
+        if ($admins->count() === 1 && $admins->contains($pegawai->id_pegawai)) {
+            throw new BusinessRuleException('Admin terakhir tidak bisa dihapus atau diganti perannya. Tambahkan admin lain dulu.', 409);
+        }
     }
 
     /**

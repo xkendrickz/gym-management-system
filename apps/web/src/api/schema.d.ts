@@ -746,6 +746,10 @@ export interface paths {
         get: operations["member.show"];
         put: operations["member.update"];
         post?: never;
+        /**
+         * Deactivate a member. Bookings that haven't started are cancelled and
+         *     refunded first, so their places open up for others
+         */
         delete: operations["member.destroy"];
         options?: never;
         head?: never;
@@ -2000,7 +2004,7 @@ export interface operations {
                             tanggal: string;
                             /** @description The gym slot, or how a class was paid (paket or reguler) */
                             jenis: string;
-                            /** @description Hadir, Tidak Hadir, Dibatalkan or Kelas Libur */
+                            /** @description Terdaftar (today or later), Hadir, Tidak Hadir, Dibatalkan or Kelas Libur */
                             status: string;
                             kelas: string | null;
                         }[];
