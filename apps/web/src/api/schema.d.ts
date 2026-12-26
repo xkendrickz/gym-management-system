@@ -513,6 +513,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/jadwal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in instructor's sessions of the next 7 days: those they
+         *     teach, and those they asked leave for, also when a substitute has
+         *     taken over
+         */
+        get: operations["me.jadwal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jadwalUmum/publik": {
         parameters: {
             query?: never;
@@ -1129,6 +1150,9 @@ export interface components {
             label_status: "Libur" | "Digantikan" | null;
             /** @description The approved leave reason, for staff and the instructor who asked */
             keterangan: string | null;
+            status_izin: components["schemas"]["LeaveStatus"] | null;
+            /** @description Places left */
+            sisa_tempat: number;
         };
         /**
          * JadwalUmumRequest
@@ -2527,6 +2551,31 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "me.jadwal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Jadwal Harian";
+                        data: components["schemas"]["JadwalHarianResource"][];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "jadwalUmum.publik": {

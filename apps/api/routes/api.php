@@ -105,6 +105,7 @@ Route::name('api.')->group(function () {
         // me/... routes read the account from the token, never from the URL
         Route::middleware('role:instruktur')->group(function () {
             Route::get('me/instruktur', [InstrukturController::class, 'profileInstruktur'])->name('me.instruktur');
+            Route::get('me/jadwal', [JadwalHarianController::class, 'mine'])->name('me.jadwal');
             Route::get('me/peserta', [PresensiKelasController::class, 'peserta'])->name('me.peserta');
             Route::get('me/riwayat', [HistoryController::class, 'historyInstruktur'])->name('me.riwayat');
             Route::put('presensiKelas/{id}', [PresensiKelasController::class, 'update'])->name('presensiKelas.update');

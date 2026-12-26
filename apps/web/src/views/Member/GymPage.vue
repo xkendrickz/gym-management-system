@@ -18,6 +18,12 @@
     </div>
 
     <h2 class="app-section-title">Slot gym</h2>
+    <MembershipNotice
+      :profile="profile"
+      :sampai="dates[dates.length - 1]!"
+      :loading="profileLoading"
+      @reload="loadProfile"
+    />
     <v-progress-linear v-if="slotsLoading" indeterminate color="primary" />
     <div v-else class="slot-grid">
       <button
@@ -25,7 +31,9 @@
         :key="slot.slot_waktu"
         type="button"
         class="slot"
-        :disabled="!slot.tersedia || bookedOn(tanggalDipilih) || busy !== null"
+        :disabled="
+          !slot.tersedia || bookedOn(tanggalDipilih) || !aktif(tanggalDipilih) || busy !== null
+        "
         @click="book(slot.slot_waktu)"
       >
         <span class="slot-time cond num">{{ jam(slot.slot_waktu) }}</span>
@@ -76,7 +84,9 @@ import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
 import { GYM_BOOKING } from '@/lib/status'
 import { hariPendek } from '@/lib/today'
-import type { BookingGym, GymSlot } from '@/api/types'
+import { aktifPada } from '@/lib/membership'
+import MembershipNotice from '@/components/MembershipNotice.vue'
+import type { BookingGym, GymSlot, ProfileMember } from '@/api/types'
 
 // FR-BKG-01, FR-BKG-02: one gym slot a day, up to a week ahead, cancel by H-1
 const { busy, act } = useAction()
@@ -96,6 +106,13 @@ const {
   loading: bookingsLoading,
   load: loadBookings,
 } = useResource<BookingGym[]>(me.bookingGym, [])
+
+const {
+  data: profile,
+  loading: profileLoading,
+  load: loadProfile,
+} = useResource<ProfileMember | null>(me.member, null)
+const aktif = (hari: string) => !profile.value || aktifPada(profile.value, hari)
 
 const today = hariIni()
 const upcoming = computed(() =>

@@ -12,16 +12,18 @@
           <span class="app-time">{{ jam(s.jam) }}</span>
           <div>
             <p class="app-card-title">{{ s.nama_kelas }}</p>
-            <p v-if="s.status_jadwal === SESSION.Digantikan" class="app-card-meta">
-              Digantikan oleh {{ s.nama_instruktur_pengganti ?? '—' }}
-            </p>
+            <p v-if="keterangan(s)" class="app-card-meta">{{ keterangan(s) }}</p>
           </div>
           <span v-if="s.status_jadwal === SESSION.Libur" class="app-chip danger">Libur</span>
-          <span v-else-if="s.status_jadwal === SESSION.Digantikan" class="app-chip muted"
-            >Digantikan</span
+          <span v-else-if="digantikan(s)" class="app-chip muted">Digantikan</span>
+          <span v-else-if="s.status_izin === LEAVE.Pending" class="app-chip">Izin menunggu</span>
+          <span v-else-if="menggantikan(s)" class="app-chip muted">Pengganti</span>
+          <v-btn
+            v-else-if="s.hari > today && s.status_izin !== LEAVE.Approved"
+            variant="outlined"
+            @click="openIzin(s)"
           >
-          <v-btn v-else-if="s.hari > today" variant="outlined" @click="openIzin(s)">
-            Ajukan izin
+            {{ s.status_izin === LEAVE.Rejected ? 'Ajukan lagi' : 'Ajukan izin' }}
           </v-btn>
         </div>
       </div>
@@ -55,12 +57,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { izin, jadwalHarian } from '@/api'
+import { izin, me } from '@/api'
 import { apiError } from '@/lib/apiError'
 import { useAuthStore } from '@/stores/auth'
 import { useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
-import { SESSION } from '@/lib/status'
+import { LEAVE, SESSION } from '@/lib/status'
 import { useToast } from 'vue-toastification'
 import type { JadwalHarian } from '@/api/types'
 
@@ -69,10 +71,28 @@ const idInstruktur = useAuthStore().user?.id
 const today = hariIni()
 const toast = useToast()
 
-const { data: sessions, loading } = useResource<JadwalHarian[]>(
-  async () => jadwalHarian.list({ id_instruktur: idInstruktur }),
-  [],
-)
+const { data: sessions, loading, load } = useResource<JadwalHarian[]>(me.jadwal, [])
+
+/** Whether this instructor stands in for the scheduled one */
+const menggantikan = (s: JadwalHarian) =>
+  s.status_jadwal === SESSION.Digantikan && s.id_instruktur_pengganti === idInstruktur
+/** Whether a substitute teaches instead of this instructor */
+const digantikan = (s: JadwalHarian) =>
+  s.status_jadwal === SESSION.Digantikan && s.id_instruktur_pengganti !== idInstruktur
+
+/** What became of the leave request, and who teaches instead */
+function keterangan(s: JadwalHarian): string {
+  if (digantikan(s)) {
+    const oleh = `digantikan oleh ${s.nama_instruktur_pengganti ?? '—'}`
+    return s.status_izin === LEAVE.Approved ? `Izin disetujui, ${oleh}` : `Kelas ini ${oleh}`
+  }
+  if (s.status_jadwal === SESSION.Libur)
+    return s.status_izin === LEAVE.Approved ? 'Izin disetujui, kelas diliburkan' : ''
+  if (s.status_izin === LEAVE.Pending) return 'Menunggu keputusan MO'
+  if (s.status_izin === LEAVE.Rejected) return 'Izin ditolak, Anda tetap mengajar'
+  if (s.status_izin === LEAVE.Approved) return 'MO menjadwalkan Anda mengajar lagi'
+  return menggantikan(s) ? `Menggantikan ${s.nama_instruktur_jadwal ?? '—'}` : ''
+}
 
 const days = computed(() => {
   const byDay = new Map<string, JadwalHarian[]>()
@@ -104,6 +124,7 @@ async function kirimIzin() {
     })
     toast.success(res.message, { timeout: 2500 })
     dialog.value = false
+    await load()
   } catch (e) {
     const body = apiError(e)
     if (body?.errors) errors.value = body.errors

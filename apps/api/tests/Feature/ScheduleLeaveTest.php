@@ -251,6 +251,62 @@ class ScheduleLeaveTest extends TestCase
         $this->putJson("/api/presensiKelas/{$booking}")->assertOk();
     }
 
+    #[Group('FR-LEV-01')]
+    public function test_the_instructor_sees_what_became_of_their_leave_requests()
+    {
+        $budi = Instruktur::factory()->create(['nama_instruktur' => 'Budi']);
+        $ids = [];
+        foreach ([2, 3, 4, 5] as $days) {
+            $ids[$days] = $this->sessionOn(Carbon::today()->addDays($days));
+        }
+        $this->sessionOn(Carbon::today()->addDays(9)); // outside the week
+
+        Sanctum::actingAs($this->instruktur);
+        $izin = [];
+        foreach ([3, 4, 5] as $days) {
+            $izin[$days] = $this->postJson('/api/izin', ['id_jadwal_harian' => $ids[$days], 'detail_izin' => 'Dinas'])
+                ->assertStatus(201)->json('data.id_izin');
+        }
+        Sanctum::actingAs($this->mo());
+        $this->putJson("/api/izin/{$izin[4]}", ['konfirmasi' => 2])->assertOk();
+        $this->putJson("/api/izin/{$izin[5]}", ['konfirmasi' => 1, 'id_instruktur_pengganti' => $budi->id_instruktur])->assertOk();
+
+        // None, pending, rejected and approved; the substituted session stays listed
+        Sanctum::actingAs($this->instruktur);
+        $mine = $this->getJson('/api/me/jadwal')->assertOk()->assertJsonCount(4, 'data');
+        $this->assertSame([null, 0, 2, 1], array_column($mine->json('data'), 'status_izin'));
+        $mine->assertJsonPath('data.3.nama_instruktur', 'Budi')->assertJsonPath('data.3.keterangan', 'Dinas');
+
+        // A new request after a refusal counts, not the refused one
+        $this->postJson('/api/izin', ['id_jadwal_harian' => $ids[4], 'detail_izin' => 'Sakit'])->assertStatus(201);
+        $this->getJson('/api/me/jadwal')->assertJsonPath('data.2.status_izin', 0);
+
+        // The substitute sees the session, but not whose leave it was
+        Sanctum::actingAs($budi);
+        $this->getJson('/api/me/jadwal')->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.status_izin', null)
+            ->assertJsonPath('data.0.keterangan', null);
+
+        Sanctum::actingAs(Member::factory()->create());
+        $this->getJson('/api/me/jadwal')->assertStatus(403);
+    }
+
+    #[Group('FR-SCH-04')]
+    public function test_sessions_tell_how_many_places_are_left()
+    {
+        $harian = $this->sessionOn(Carbon::today()->addDays(2));
+        $first = $this->book(Member::factory()->create(['sisa_deposit_reguler' => 50000]), $harian);
+        $this->book(Member::factory()->create(['sisa_deposit_reguler' => 50000]), $harian);
+        $this->getJson('/api/jadwalHarian')->assertJsonPath('data.0.sisa_tempat', config('gym.kelas.capacity') - 2);
+
+        // A cancelled booking gives its place back
+        DB::table('booking_kelas')->where('id_booking_kelas', $first)->update(['status' => 2]);
+        $this->getJson('/api/jadwalHarian')->assertJsonPath('data.0.sisa_tempat', config('gym.kelas.capacity') - 1);
+
+        config(['gym.kelas.capacity' => 1]);
+        $this->getJson("/api/jadwalHarian/{$harian}")->assertJsonPath('data.sisa_tempat', 0);
+    }
+
     // ── Setting a session's status directly ──
 
     #[Group('FR-SCH-03')]
