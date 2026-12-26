@@ -14,8 +14,6 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
-    private const TRANSACTIONS = ['aktivasi', 'deposit_reguler', 'deposit_paket'];
-
     public function up(): void
     {
         Schema::create('pembatalan', function (Blueprint $table) {
@@ -41,16 +39,16 @@ return new class extends Migration
         DB::statement('CREATE UNIQUE INDEX pembatalan_transaksi_open
             ON pembatalan (jenis, id_transaksi) WHERE status IN (0, 1)');
 
-        foreach (self::TRANSACTIONS as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->timestamp('dibatalkan_pada')->nullable());
-        }
+        Schema::table('aktivasi', fn (Blueprint $table) => $table->timestamp('dibatalkan_pada')->nullable());
+        Schema::table('deposit_reguler', fn (Blueprint $table) => $table->timestamp('dibatalkan_pada')->nullable());
+        Schema::table('deposit_paket', fn (Blueprint $table) => $table->timestamp('dibatalkan_pada')->nullable());
     }
 
     public function down(): void
     {
-        foreach (self::TRANSACTIONS as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->dropColumn('dibatalkan_pada'));
-        }
+        Schema::table('aktivasi', fn (Blueprint $table) => $table->dropColumn('dibatalkan_pada'));
+        Schema::table('deposit_reguler', fn (Blueprint $table) => $table->dropColumn('dibatalkan_pada'));
+        Schema::table('deposit_paket', fn (Blueprint $table) => $table->dropColumn('dibatalkan_pada'));
 
         Schema::dropIfExists('pembatalan');
     }
