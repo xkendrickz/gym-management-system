@@ -2364,6 +2364,95 @@
                 }
             }
         },
+        "/jadwalHarian/{jadwalHarian}/peserta": {
+            "get": {
+                "operationId": "jadwalHarian.peserta",
+                "summary": "The members who booked a session, with their phone numbers, so staff\ncan tell them about a change. A Libur session lists those whose booking\nit cancelled",
+                "tags": [
+                    "JadwalHarian"
+                ],
+                "parameters": [
+                    {
+                        "name": "jadwalHarian",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jadwal harian id jadwal harian",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Peserta kelas"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id_booking_kelas": {
+                                                        "type": "integer"
+                                                    },
+                                                    "member_id": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "nama_member": {
+                                                        "type": "string"
+                                                    },
+                                                    "telepon": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "status": {
+                                                        "description": "0 booked, 1 present, 3 cancelled because the session became Libur",
+                                                        "$ref": "#/components/schemas/ClassBookingStatus"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id_booking_kelas",
+                                                    "member_id",
+                                                    "nama_member",
+                                                    "telepon",
+                                                    "status"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/jadwalHarian/{jadwalHarian}": {
             "put": {
                 "operationId": "jadwalHarian.update",
@@ -5998,6 +6087,10 @@
                             }
                         ]
                     },
+                    "jumlah_peserta": {
+                        "type": "integer",
+                        "description": "Members who booked it; for Libur, those whose booking it cancelled"
+                    },
                     "sisa_tempat": {
                         "type": "integer",
                         "description": "Places left"
@@ -6019,6 +6112,7 @@
                     "label_status",
                     "keterangan",
                     "status_izin",
+                    "jumlah_peserta",
                     "sisa_tempat"
                 ],
                 "title": "JadwalHarianResource"

@@ -493,6 +493,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jadwalHarian/{jadwalHarian}/peserta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The members who booked a session, with their phone numbers, so staff
+         *     can tell them about a change. A Libur session lists those whose booking
+         *     it cancelled
+         */
+        get: operations["jadwalHarian.peserta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jadwalHarian/{jadwalHarian}": {
         parameters: {
             query?: never;
@@ -1174,6 +1195,8 @@ export interface components {
             /** @description The approved leave reason, for staff and the instructor who asked */
             keterangan: string | null;
             status_izin: components["schemas"]["LeaveStatus"] | null;
+            /** @description Members who booked it; for Libur, those whose booking it cancelled */
+            jumlah_peserta: number;
             /** @description Places left */
             sisa_tempat: number;
         };
@@ -2539,6 +2562,42 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "jadwalHarian.peserta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jadwal harian id jadwal harian */
+                jadwalHarian: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Peserta kelas";
+                        data: {
+                            id_booking_kelas: number;
+                            member_id: string | null;
+                            nama_member: string;
+                            telepon: string | null;
+                            /** @description 0 booked, 1 present, 3 cancelled because the session became Libur */
+                            status: components["schemas"]["ClassBookingStatus"];
+                        }[];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "jadwalHarian.update": {

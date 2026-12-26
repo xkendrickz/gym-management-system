@@ -22,4 +22,15 @@ enum ClassBookingStatus: int
     {
         return [self::Booked->value, self::Attended->value];
     }
+
+    /**
+     * Bookings of the people staff may need to call: those who hold a place,
+     * and those who lost it when the session became Libur.
+     *
+     * @return list<int>
+     */
+    public static function participants(): array
+    {
+        return [...self::holdingPlace(), self::Libur->value];
+    }
 }

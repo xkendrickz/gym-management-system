@@ -48,6 +48,8 @@ class JadwalHarianResource extends JsonResource
             'keterangan'                => $mayRead ? $izin?->detail_izin : null,
             /** The signed-in instructor's latest leave request: 0 pending, 1 approved, 2 rejected, null without one */
             'status_izin'               => $own?->konfirmasi,
+            /** Members who booked it; for Libur, those whose booking it cancelled */
+            'jumlah_peserta'            => (int) $this->jumlah_peserta,
             /** Places left */
             'sisa_tempat'               => (int) max(0, config('gym.kelas.capacity') - (int) $this->terisi),
         ];

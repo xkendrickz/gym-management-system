@@ -55,6 +55,10 @@ Route::name('api.')->group(function () {
             Route::get('profilePegawai/{pegawai}', [PegawaiController::class, 'profilePegawai'])->name('profilePegawai');
         });
 
+        // MO and kasir call the members of a class that changed
+        Route::get('jadwalHarian/{jadwalHarian}/peserta', [JadwalHarianController::class, 'peserta'])
+            ->middleware('role:mo,kasir')->name('jadwalHarian.peserta');
+
         // ── Admin ──
         Route::middleware('role:admin')->group(function () {
             Route::apiResource('pegawai', PegawaiController::class);

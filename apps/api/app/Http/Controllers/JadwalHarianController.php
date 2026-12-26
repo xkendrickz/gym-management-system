@@ -6,6 +6,7 @@ use App\Enums\ClassBookingStatus;
 use App\Enums\LeaveStatus;
 use App\Enums\SessionStatus;
 use App\Http\Resources\JadwalHarianResource;
+use App\Models\BookingKelas;
 use App\Models\Instruktur;
 use App\Models\JadwalHarian;
 use App\Services\ScheduleService;
@@ -38,7 +39,8 @@ class JadwalHarianController extends Controller
                     ->orderByDesc('id_izin'),
             ])
             ->withCount([
-                'bookings as terisi' => fn ($q) => $q->whereIn('status', ClassBookingStatus::holdingPlace()),
+                'bookings as terisi'         => fn ($q) => $q->whereIn('status', ClassBookingStatus::holdingPlace()),
+                'bookings as jumlah_peserta' => fn ($q) => $q->whereIn('status', ClassBookingStatus::participants()),
             ]);
     }
 
@@ -112,6 +114,30 @@ class JadwalHarianController extends Controller
         }
 
         return $this->ok(new JadwalHarianResource($session), 'Jadwal Harian');
+    }
+
+    /**
+     * The members who booked a session, with their phone numbers, so staff
+     * can tell them about a change. A Libur session lists those whose booking
+     * it cancelled.
+     */
+    public function peserta(JadwalHarian $jadwalHarian)
+    {
+        $bookings = $jadwalHarian->bookings()
+            ->with('member')
+            ->whereIn('status', ClassBookingStatus::participants())
+            ->get()
+            ->sortBy(fn (BookingKelas $b) => mb_strtolower($b->member->nama_member))
+            ->values();
+
+        return $this->ok($bookings->map(fn (BookingKelas $b) => [
+            'id_booking_kelas' => $b->id_booking_kelas,
+            'member_id'        => $b->member->member_id,
+            'nama_member'      => $b->member->nama_member,
+            'telepon'          => $b->member->telepon,
+            /** 0 booked, 1 present, 3 cancelled because the session became Libur */
+            'status'           => $b->status,
+        ]), 'Peserta kelas');
     }
 
     /**

@@ -79,6 +79,44 @@ class ScheduleLeaveTest extends TestCase
             ->assertStatus(201)->json('data.id_booking_kelas');
     }
 
+    // ── Participants ──
+
+    #[Group('FR-SCH-04')]
+    public function test_staff_see_who_booked_a_session_also_after_it_became_libur()
+    {
+        $harian = $this->sessionOn(Carbon::today()->addDays(3));
+        $budi = Member::factory()->create(['nama_member' => 'Budi', 'telepon' => '0811', 'sisa_deposit_reguler' => 100000]);
+        $ani = Member::factory()->create(['nama_member' => 'ani', 'telepon' => '0822', 'sisa_deposit_reguler' => 100000]);
+        $batal = Member::factory()->create(['sisa_deposit_reguler' => 100000]);
+        $this->book($budi, $harian);
+        $this->book($ani, $harian);
+        $this->deleteJson('/api/bookingKelas/' . $this->book($batal, $harian))->assertOk();
+
+        Sanctum::actingAs($this->mo());
+        $this->getJson("/api/jadwalHarian/{$harian}")->assertJsonPath('data.jumlah_peserta', 2);
+        $this->getJson("/api/jadwalHarian/{$harian}/peserta")
+            ->assertOk()
+            ->assertJsonPath('data.*.nama_member', ['ani', 'Budi'])
+            ->assertJsonPath('data.*.telepon', ['0822', '0811']);
+
+        $this->putJson("/api/jadwalHarian/{$harian}", ['status' => 'Libur'])
+            ->assertOk()
+            ->assertJsonPath('data.jumlah_peserta', 2)
+            ->assertJsonPath('data.sisa_tempat', config('gym.kelas.capacity'));
+        $this->getJson("/api/jadwalHarian/{$harian}/peserta")->assertJsonPath('data.*.status', [3, 3]);
+    }
+
+    #[Group('FR-SCH-04')]
+    public function test_members_and_instructors_cannot_read_phone_numbers()
+    {
+        $harian = $this->sessionOn(Carbon::today()->addDay());
+
+        foreach ([Member::factory()->create(), $this->instruktur] as $user) {
+            Sanctum::actingAs($user);
+            $this->getJson("/api/jadwalHarian/{$harian}/peserta")->assertForbidden();
+        }
+    }
+
     // ── Generating sessions ──
 
     #[Group('FR-SCH-02')]
