@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * A daily session, generated from a weekly slot. It keeps its own class,
  * instructor and time, so editing the slot later does not move it.
+ *
+ * @property-read int|null $jumlah_booking members booked, where the query counts them
  */
 class JadwalHarian extends Model
 {

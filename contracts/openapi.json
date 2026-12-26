@@ -2012,6 +2012,7 @@
                                                         "nama_instruktur",
                                                         "nama_kelas",
                                                         "jam",
+                                                        "jumlah_booking",
                                                         "diputuskan_oleh"
                                                     ]
                                                 }
@@ -2133,6 +2134,7 @@
                                                         "nama_instruktur",
                                                         "nama_kelas",
                                                         "jam",
+                                                        "jumlah_booking",
                                                         "diputuskan_oleh"
                                                     ]
                                                 }
@@ -5618,6 +5620,10 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "jumlah_booking": {
+                        "type": "integer",
+                        "description": "Members booked on the session, refunded when it becomes Libur"
                     },
                     "detail_izin": {
                         "type": [

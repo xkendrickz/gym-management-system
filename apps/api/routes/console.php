@@ -59,5 +59,6 @@ Artisan::command('jadwal:generate', function (ScheduleService $schedule) {
     $this->info("{$created} jadwal harian dibuat.");
 })->purpose('Create the sessions of the coming week from the weekly schedule');
 
-// Sunday 00:10 WIB: the sessions for Monday to Sunday of the coming week
-Schedule::command('jadwal:generate')->weeklyOn(0, '00:10');
+// Every night at 00:10 WIB: tops the sessions up to a full seven days ahead,
+// so members can always book as far as gym.booking.days_ahead allows
+Schedule::command('jadwal:generate')->dailyAt('00:10');
