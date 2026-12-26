@@ -167,6 +167,56 @@ describe('app screens', () => {
       })
     })
 
+    it('FR-BKG-04 offers no Batal or Booking for a class that is today or has started', async () => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 12, 10, 0), toFake: ['Date'] })
+      const at = (id: number, jam: string) => ({ ...session(id, '2026-12-12'), jam })
+      answers({
+        '/me/member': profile,
+        '/jadwalHarian': [at(1, '09:00:00'), at(2, '11:00:00'), at(3, '17:00:00')],
+        '/me/bookingKelas': [
+          {
+            id_booking_kelas: 9,
+            no_booking: 'BK9',
+            jenis: 'paket',
+            harga: 0,
+            status: 0,
+            id_jadwal_harian: 3,
+            hari: '2026-12-12',
+            jam: '17:00:00',
+            nama_kelas: 'Kelas 3',
+            nama_instruktur: 'Sari',
+          },
+        ],
+      })
+      const wrapper = mount(MemberKelas)
+      await flushPromises()
+      vi.useRealTimers()
+
+      const buttons = wrapper.findAll('button').map((b) => b.text())
+      expect(buttons).toEqual(['Booking'])
+      expect(wrapper.text()).toContain('Sudah mulai')
+    })
+
+    it('FR-BKG-02 shows a gym visit of today and closes the other slots', async () => {
+      answers({
+        '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],
+        '/me/bookingGym': [
+          {
+            id_booking_gym: 4,
+            id_member: 7,
+            tanggal: hariIni(),
+            slot_waktu: '07:00:00',
+            status: 1,
+          },
+        ],
+      })
+      const wrapper = mount(MemberGym)
+      await flushPromises()
+      expect(wrapper.find('button.slot').attributes('disabled')).toBeDefined()
+      expect(wrapper.text()).toContain('Hadir')
+      expect(wrapper.findAll('button').some((b) => b.text() === 'Batal')).toBe(false)
+    })
+
     it('FR-BKG-02 allows one gym booking a day', async () => {
       answers({
         '/bookingGym/slots': [{ slot_waktu: '09:00:00', terisi: 1, kapasitas: 10, tersedia: true }],

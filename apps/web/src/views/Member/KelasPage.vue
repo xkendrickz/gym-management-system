@@ -38,6 +38,10 @@
           </p>
         </div>
         <span v-if="b.status === CLASS_BOOKING.Libur" class="app-chip danger">Libur</span>
+        <!-- Cancelling closes the day before (H-1) -->
+        <template v-else-if="b.hari <= today">
+          <span v-if="i > 0" class="app-chip muted">Hari ini</span>
+        </template>
         <v-btn
           v-else
           size="small"
@@ -71,6 +75,7 @@
           <span v-else-if="bookedIds.has(s.id_jadwal_harian)" class="app-chip success"
             >Terdaftar</span
           >
+          <span v-else-if="sudahMulai(s)" class="app-chip muted">Sudah mulai</span>
           <v-btn
             v-else
             class="presensi-btn"
@@ -91,6 +96,7 @@ import { booking, jadwalHarian, me } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam, rupiah, tanggal } from '@/lib/format'
 import { CLASS_BOOKING, SESSION } from '@/lib/status'
+import { jamSekarang } from '@/lib/today'
 import type { BookingKelas, JadwalHarian, ProfileMember } from '@/api/types'
 
 // FR-SCH-04, FR-BKG-03, FR-BKG-04: the week's sessions, book with paket or deposit, cancel by H-1
@@ -125,6 +131,9 @@ const days = computed(() => {
   }
   return [...byDay].map(([hari, list]) => ({ hari, sessions: list }))
 })
+
+/** Whether a session has started, so it can no longer be booked */
+const sudahMulai = (s: JadwalHarian) => `${s.hari} ${jam(s.jam)}` <= `${today} ${jamSekarang()}`
 
 async function book(s: JadwalHarian) {
   const ok = await act(

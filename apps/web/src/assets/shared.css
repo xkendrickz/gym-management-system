@@ -104,6 +104,28 @@ button,
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
+/* A search field and a button beside the title; below each other on a phone */
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-tools > .v-input {
+  flex: 0 0 240px;
+}
+
+@media (max-width: 768px) {
+  .header-tools {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .header-tools > .v-input {
+    flex: none;
+  }
+}
+
 /* ── Buttons ── */
 /* The main action on a screen: solid plate yellow with dark text */
 .v-btn.new-btn,
@@ -198,6 +220,19 @@ button,
 .action-btns {
   display: flex;
   gap: 2px;
+}
+
+/* On a phone the row's buttons stay in view while the table scrolls */
+@media (max-width: 768px) {
+  .data-table td:has(> .action-btns) {
+    position: sticky;
+    right: 0;
+    padding-inline: 4px;
+    background: rgb(var(--v-theme-surface));
+  }
+  .data-table tbody tr:hover td:has(> .action-btns) {
+    background: rgb(var(--v-theme-surface));
+  }
 }
 
 /* ── Badges ── */

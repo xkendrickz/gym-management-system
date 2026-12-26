@@ -1,7 +1,9 @@
 <template>
   <div class="page-header">
     <h1 class="page-title">Member baru</h1>
-    <p class="page-subtitle">Daftarkan member baru.</p>
+    <p class="page-subtitle">
+      Daftarkan member baru. Statusnya tidak aktif sampai aktivasinya dicatat.
+    </p>
   </div>
 
   <v-card class="form-card">
@@ -58,19 +60,6 @@
           </div>
 
           <div>
-            <label class="field-label" for="f-status">Status</label>
-            <v-select
-              id="f-status"
-              v-model="form.status"
-              :items="['aktif', 'tidak aktif']"
-              placeholder="Pilih status"
-              variant="outlined"
-              density="comfortable"
-              :error-messages="errors.status"
-            />
-          </div>
-
-          <div>
             <label class="field-label" for="f-tanggal-lahir">Tanggal lahir</label>
             <v-text-field
               id="f-tanggal-lahir"
@@ -79,18 +68,6 @@
               variant="outlined"
               density="comfortable"
               :error-messages="errors.tanggal_lahir"
-            />
-          </div>
-
-          <div>
-            <label class="field-label" for="f-tanggal-pendaftaran">Tanggal pendaftaran</label>
-            <v-text-field
-              id="f-tanggal-pendaftaran"
-              v-model="form.tanggal_daftar"
-              type="date"
-              variant="outlined"
-              density="comfortable"
-              :error-messages="errors.tanggal_daftar"
             />
           </div>
 
@@ -157,9 +134,7 @@ const { form, errors, loading, submit } = useForm({
   email: '',
   telepon: '',
   alamat: '',
-  status: '',
   tanggal_lahir: '',
-  tanggal_daftar: '',
   username: '',
   password: '',
 })

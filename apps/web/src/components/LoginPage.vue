@@ -97,10 +97,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore, type AuthUser, type Role } from '@/stores/auth'
-import axios from 'axios'
+import { ROLES, useAuthStore, type AuthUser, type Role } from '@/stores/auth'
 import { auth as authApi, jadwalUmum } from '@/api'
-import { apiError } from '@/lib/apiError'
+import { apiError, statusOf } from '@/lib/apiError'
 import type { JadwalPublik, LoginResult } from '@/api/types'
 import { useToast } from 'vue-toastification'
 import BrandMark from '@/components/BrandMark.vue'
@@ -153,18 +152,22 @@ async function login() {
     if (body?.errors) {
       validation.value = body.errors
     } else {
-      // e.g. 429 after too many attempts says how long to wait
-      loginError.value =
-        axios.isAxiosError(error) && error.response?.status === 429
-          ? (body?.message ?? 'Terlalu banyak percobaan login. Coba lagi nanti.')
-          : 'Username atau password salah.'
+      loginError.value = loginFailure(statusOf(error), body?.message)
     }
   } finally {
     loading.value = false
   }
 }
 
-const ROLES: Role[] = ['admin', 'mo', 'kasir', 'member', 'instruktur']
+/** Why signing in failed: only a 401 means the username or password is wrong. */
+function loginFailure(status: number | undefined, message?: string): string {
+  if (status === 401) return 'Username atau password salah.'
+  // Too many attempts: the API says how long to wait
+  if (status === 429) return message ?? 'Terlalu banyak percobaan login. Coba lagi nanti.'
+  if (status === undefined)
+    return 'Server tidak bisa dihubungi. Periksa koneksi internet, lalu coba lagi.'
+  return 'Server sedang bermasalah. Coba lagi beberapa saat lagi.'
+}
 
 function isRole(role: string | null): role is Role {
   return ROLES.includes(role as Role)

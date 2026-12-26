@@ -120,6 +120,9 @@ export const presensiInstruktur = {
   list: () => get<Data<'presensiInstruktur.index'>>('/presensiInstruktur'),
   catat: (body: FormOf<Input<'presensiInstruktur.store'>>) =>
     send<Data<'presensiInstruktur.store'>>('post', '/presensiInstruktur', body),
+  /** Correct today's recorded times */
+  koreksi: (idJadwalHarian: Id, body: FormOf<Input<'presensiInstruktur.update'>>) =>
+    send<Data<'presensiInstruktur.update'>>('put', `/presensiInstruktur/${idJadwalHarian}`, body),
 }
 
 export const laporan = {
