@@ -14,6 +14,7 @@ test('FR-BKG-03 a member books a class session and cancels it', async ({ page })
 
   // The last session of the week: it can be booked and cancelled whatever the time of day
   await page.getByRole('button', { name: 'Booking' }).last().click()
+  await page.getByRole('button', { name: 'Ya, booking' }).click()
   await expect(toast(page, /berhasil/i)).toBeVisible()
 
   page.once('dialog', (d) => d.accept())

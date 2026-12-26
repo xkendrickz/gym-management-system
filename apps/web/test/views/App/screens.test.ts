@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import api from '@/lib/axios'
 import { useAuthStore } from '@/stores/auth'
@@ -55,6 +55,24 @@ const profile = {
   nama_kelas: null,
 }
 
+const paket = (id_kelas: number, berlaku_sampai: string) => ({
+  id_deposit_paket: 1,
+  id_kelas,
+  nama_kelas: 'Yoga',
+  jumlah_deposit_paket: 6,
+  berlaku_sampai,
+})
+
+const stubs = { 'v-dialog': { template: '<div><slot /></div>' } }
+
+async function clickText(wrapper: VueWrapper, label: string) {
+  await wrapper
+    .findAll('button')
+    .find((b) => b.text() === label)!
+    .trigger('click')
+  await flushPromises()
+}
+
 describe('app screens', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -89,7 +107,7 @@ describe('app screens', () => {
         data: { message: 'Booking kelas berhasil.', data: {} },
       })
 
-      const wrapper = mount(MemberKelas)
+      const wrapper = mount(MemberKelas, { global: { stubs } })
       await flushPromises()
 
       const bookButtons = wrapper.findAll('button').filter((b) => b.text() === 'Booking')
@@ -99,8 +117,56 @@ describe('app screens', () => {
 
       await bookButtons[0]!.trigger('click')
       await flushPromises()
+      expect(api.post).not.toHaveBeenCalled()
+      expect(wrapper.text().replace(/\s/g, ' ')).toContain('Sisa deposit sesudahnyaRp 350.000')
+
+      await clickText(wrapper, 'Ya, booking')
       expect(api.post).toHaveBeenCalledWith('/bookingKelas', { id_jadwal_harian: 1 })
       expect(toast.success).toHaveBeenCalledWith('Booking kelas berhasil.', expect.anything())
+    })
+
+    it.each([
+      [
+        'a package that is valid on the class date',
+        { paket: [paket(1, lusa), paket(1, hariIni())] },
+        '1 sesi paket Yoga',
+      ],
+      [
+        'the deposit when the package ends before the class',
+        { paket: [paket(1, hariIni())] },
+        'Deposit Rp 150.000',
+      ],
+      [
+        'the deposit when the package is for another class',
+        { paket: [paket(2, lusa)] },
+        'Deposit Rp 150.000',
+      ],
+    ])('FR-BKG-03 says it pays with %s', async (_, extra, expected) => {
+      answers({
+        '/me/member': { ...profile, ...extra },
+        '/jadwalHarian': [session(1, besok)],
+        '/me/bookingKelas': [],
+      })
+      const wrapper = mount(MemberKelas, { global: { stubs } })
+      await flushPromises()
+      await clickText(wrapper, 'Booking')
+      expect(wrapper.text().replace(/\s/g, ' ')).toContain(`Bayar dengan${expected}`)
+    })
+
+    it.each([
+      ['inactive', { status: 0, masa_aktif: null }, 'tidak aktif pada tanggal kelas ini'],
+      ['short of money', { sisa_deposit_reguler: 100000 }, 'Tambah deposit di kasir'],
+    ])('FR-BKG-03 tells an %s member why they cannot book', async (_, extra, reason) => {
+      answers({
+        '/me/member': { ...profile, ...extra },
+        '/jadwalHarian': [session(1, besok)],
+        '/me/bookingKelas': [],
+      })
+      const wrapper = mount(MemberKelas, { global: { stubs } })
+      await flushPromises()
+      await clickText(wrapper, 'Booking')
+      expect(wrapper.text()).toContain(reason)
+      expect(wrapper.text()).not.toContain('Ya, booking')
     })
 
     it('FR-BKG-04 cancels a class booking and shows the API refusal when it is too late', async () => {

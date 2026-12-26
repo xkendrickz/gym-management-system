@@ -38,6 +38,7 @@ test('FR-DEP-01 the kasir tops up a balance and gets the receipt', async ({ page
   await page.locator('.v-overlay--active .v-list-item', { hasText: MEMBER.name }).click()
   await page.locator('.v-text-field input:not([readonly])').last().fill('3000000')
   await page.click('button[type=submit]')
+  await page.getByRole('button', { name: 'Ya, proses' }).click()
 
   await expect(page).toHaveURL(/\/print\/struk\/depositReguler\/\d+/)
   const sheet = page.locator('.print-sheet')
@@ -68,6 +69,7 @@ test('FR-DEP-02 the kasir sells a class package and gets the receipt', async ({ 
   await page.locator('.v-overlay--active .v-list-item', { hasText: '6 sesi' }).click()
   await expect(page.locator('.total')).toContainText(/Rp\s?500\.000/)
   await page.click('button[type=submit]')
+  await page.getByRole('button', { name: 'Ya, proses' }).click()
 
   await expect(page).toHaveURL(/\/print\/struk\/depositKelas\/\d+/)
   const sheet = page.locator('.print-sheet')
@@ -137,8 +139,9 @@ test('FR-LEV-02 the MO approves an instructor leave request', async ({ page }) =
 
   await login(page, 'mo', 'mo123')
   await page.goto('/mo/izin')
-  const row = page.getByRole('row', { name: new RegExp(detail) })
-  await row.getByRole('button', { name: 'Konfirmasi' }).click()
+  const item = page.getByRole('listitem').filter({ hasText: detail })
+  await item.getByRole('button', { name: 'Liburkan kelas' }).click()
+  await page.getByRole('button', { name: 'Ya, liburkan' }).click()
   await expect(toast(page, /Izin dikonfirmasi/)).toBeVisible()
 })
 
