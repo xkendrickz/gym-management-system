@@ -134,7 +134,8 @@
                                 "type": "object",
                                 "properties": {
                                     "username": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "maxLength": 255
                                     },
                                     "password": {
                                         "type": "string"
@@ -306,7 +307,7 @@
         "/me/bookingGym": {
             "get": {
                 "operationId": "me.bookingGym",
-                "summary": "A member's upcoming gym bookings (FR-BKG-02)",
+                "summary": "A member's gym bookings from today on (FR-BKG-02). One that is already\nchecked in stays listed, since it uses up the day",
                 "tags": [
                     "BookingGym"
                 ],
@@ -1781,15 +1782,31 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu."
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Instruktur masih mengajar kelas mendatang. Ganti instrukturnya atau liburkan kelasnya dulu."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
                                         }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
@@ -3106,15 +3123,31 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu."
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Masih ada member dengan paket aktif untuk kelas ini. Hapus setelah paketnya habis atau berakhir."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
                                         }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
@@ -3839,11 +3872,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4892,6 +4925,86 @@
                 }
             }
         },
+        "/presensiInstruktur/{jadwalHarian}": {
+            "put": {
+                "operationId": "presensiInstruktur.update",
+                "summary": "Correct the recorded times of a session, on the session date only",
+                "tags": [
+                    "PresensiInstruktur"
+                ],
+                "parameters": [
+                    {
+                        "name": "jadwalHarian",
+                        "in": "path",
+                        "required": true,
+                        "description": "The jadwal harian id jadwal harian",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "mulai_kelas": {
+                                        "type": "string"
+                                    },
+                                    "selesai_kelas": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "mulai_kelas",
+                                    "selesai_kelas"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Presensi Instruktur berhasil dikoreksi."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PresensiInstruktur"
+                                        },
+                                        "meta": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/presensiKelas": {
             "get": {
                 "operationId": "presensiKelas.index",
@@ -5637,7 +5750,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The approved leave reason, if any"
+                        "description": "The approved leave reason, for staff and the instructor who asked"
                     }
                 },
                 "required": [

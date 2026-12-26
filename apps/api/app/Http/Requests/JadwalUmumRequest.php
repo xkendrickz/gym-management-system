@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\JadwalUmum;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,10 +20,23 @@ class JadwalUmumRequest extends FormRequest
 
         return [
             'hari'          => ['required', Rule::in(JadwalUmum::DAYS)],
-            'id_kelas'      => [$required, Rule::exists('kelas', 'id_kelas')->whereNull('deleted_at')],
-            'id_instruktur' => [$required, Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
-            'jam'           => 'required|date_format:H:i,H:i:s',
+            'id_kelas'      => ['bail', $required, 'integer', Rule::exists('kelas', 'id_kelas')->whereNull('deleted_at')],
+            'id_instruktur' => ['bail', $required, 'integer', Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at')],
+            'jam'           => ['bail', 'required', 'date_format:H:i,H:i:s', $this->withinOpeningHours(...)],
         ];
+    }
+
+    /**
+     * Classes start while the gym is open.
+     */
+    private function withinOpeningHours(string $attribute, mixed $value, Closure $fail): void
+    {
+        ['first_start' => $first, 'last_start' => $last] = config('gym.kelas');
+        $jam = Carbon::parse($value)->format('H:i');
+
+        if ($jam < $first || $jam > $last) {
+            $fail("Kelas hanya bisa dimulai antara pukul {$first} dan {$last}.");
+        }
     }
 
     /**

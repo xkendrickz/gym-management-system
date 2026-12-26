@@ -156,6 +156,17 @@ class JadwalHarian extends Model
     }
 
     /**
+     * Sessions whose time overlaps a class that starts at $jam.
+     *
+     * @param  Builder<JadwalHarian>  $query
+     */
+    public function scopeOverlapping(Builder $query, string $jam): void
+    {
+        [$after, $before] = JadwalUmum::overlapRange($jam);
+        $query->where('jadwal_harian.jam', '>', $after)->where('jadwal_harian.jam', '<', $before);
+    }
+
+    /**
      * @param  Builder<JadwalHarian>  $query
      */
     public function scopeOnDate(Builder $query, Carbon|string $date): void

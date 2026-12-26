@@ -215,7 +215,7 @@ class HistoryAndReportsTest extends TestCase
     #[Group('FR-RPT-04')]
     public function test_performance_report_sums_lateness_per_month_and_counts_approved_leave()
     {
-        $this->travelTo(Carbon::create(2026, 11, 10, 8, 0));
+        $this->travelTo(Carbon::create(2026, 11, 10, 10, 30));
         [, $nov, $instruktur] = $this->slot(Carbon::today(), '09:00:00');
         Sanctum::actingAs($this->pegawai(2));
         $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $nov, 'mulai_kelas' => '09:20', 'selesai_kelas' => '10:00'])
@@ -225,7 +225,7 @@ class HistoryAndReportsTest extends TestCase
             ['id_instruktur' => $instruktur->id_instruktur, 'id_jadwal_harian' => $nov, 'detail_izin' => 'b', 'tanggal_izin' => '2026-11-21', 'konfirmasi' => 2],
         ]);
 
-        $this->travelTo(Carbon::create(2026, 12, 7, 8, 0));
+        $this->travelTo(Carbon::create(2026, 12, 7, 10, 30));
         [, $dec] = $this->slot(Carbon::today(), '09:00:00', $instruktur);
         $this->postJson('/api/presensiInstruktur', ['id_jadwal_harian' => $dec, 'mulai_kelas' => '09:05', 'selesai_kelas' => '10:00'])
             ->assertStatus(201);

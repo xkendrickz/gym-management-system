@@ -4,8 +4,8 @@
       <div>
         <h1 class="page-title">Presensi instruktur</h1>
         <p class="page-subtitle">
-          Jam mulai dan selesai kelas hari ini · {{ hariTanggal(hariIni()) }}. Sekali disimpan tidak
-          bisa diubah.
+          Jam mulai dan selesai kelas hari ini · {{ hariTanggal(hariIni()) }}. Catat setelah kelas
+          selesai; jam yang salah hanya bisa dikoreksi hari ini.
         </p>
       </div>
     </div>
@@ -36,11 +36,22 @@
                 <td>{{ jam(r.jam) }}</td>
                 <td>{{ r.nama_kelas }}</td>
                 <td>{{ r.nama_instruktur ?? '—' }}</td>
-                <template v-if="r.mulai_kelas">
+                <template v-if="r.mulai_kelas && koreksi !== r.id_jadwal_harian">
                   <td>{{ jam(r.mulai_kelas) }}</td>
                   <td>{{ jam(r.selesai_kelas) }}</td>
                   <td>{{ r.terlambat_menit ? `${r.terlambat_menit} menit` : 'Tepat waktu' }}</td>
-                  <td><span class="status-badge status-active">Tercatat</span></td>
+                  <td>
+                    <span class="status-badge status-active">Tercatat</span>
+                    <v-btn
+                      size="small"
+                      variant="text"
+                      class="ml-1"
+                      :aria-label="`Koreksi ${r.nama_kelas}`"
+                      @click="koreksi = r.id_jadwal_harian"
+                    >
+                      Koreksi
+                    </v-btn>
+                  </td>
                 </template>
                 <template v-else>
                   <td>
@@ -73,6 +84,15 @@
                     >
                       Simpan
                     </v-btn>
+                    <v-btn
+                      v-if="koreksi === r.id_jadwal_harian"
+                      size="small"
+                      variant="text"
+                      class="ml-1"
+                      @click="batal(r)"
+                    >
+                      Batal
+                    </v-btn>
                   </td>
                 </template>
               </tr>
@@ -85,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { presensiInstruktur } from '@/api'
 import { useAction, useResource } from '@/composables/useResource'
 import { hariIni, hariTanggal, jam } from '@/lib/format'
@@ -94,14 +114,22 @@ import type { SesiInstruktur } from '@/api/types'
 // FR-ATT-04: MO records when each of today's sessions started and ended
 const { data: rows, loading, load } = useResource<SesiInstruktur[]>(presensiInstruktur.list, [])
 const form = reactive<Record<number, { mulai: string; selesai: string }>>({})
-watch(rows, (list) => {
-  for (const r of list) {
-    form[r.id_jadwal_harian] = {
-      mulai: r.mulai_kelas ? jam(r.mulai_kelas) : '',
-      selesai: r.selesai_kelas ? jam(r.selesai_kelas) : '',
-    }
+/** The session whose recorded times are being corrected */
+const koreksi = ref<number | null>(null)
+
+function isi(r: SesiInstruktur) {
+  form[r.id_jadwal_harian] = {
+    mulai: r.mulai_kelas ? jam(r.mulai_kelas) : '',
+    selesai: r.selesai_kelas ? jam(r.selesai_kelas) : '',
   }
-})
+}
+
+watch(rows, (list) => list.forEach(isi))
+
+function batal(r: SesiInstruktur) {
+  isi(r)
+  koreksi.value = null
+}
 
 const { busy, act } = useAction()
 
@@ -110,16 +138,17 @@ async function simpan(r: SesiInstruktur) {
   const ok = await act(
     r.id_jadwal_harian,
     async () => {
-      const res = await presensiInstruktur.catat({
-        id_jadwal_harian: r.id_jadwal_harian,
-        mulai_kelas: f.mulai,
-        selesai_kelas: f.selesai,
-      })
+      const jamKelas = { mulai_kelas: f.mulai, selesai_kelas: f.selesai }
+      const res = r.mulai_kelas
+        ? await presensiInstruktur.koreksi(r.id_jadwal_harian, jamKelas)
+        : await presensiInstruktur.catat({ id_jadwal_harian: r.id_jadwal_harian, ...jamKelas })
       return res.message
     },
     'Gagal menyimpan presensi instruktur.',
   )
-  if (ok) await load()
+  if (!ok) return
+  koreksi.value = null
+  await load()
 }
 </script>
 

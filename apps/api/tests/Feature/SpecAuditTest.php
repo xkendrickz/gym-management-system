@@ -261,6 +261,7 @@ class SpecAuditTest extends TestCase
     #[Group('FR-ATT-04')]
     public function test_instructor_attendance_records_lateness()
     {
+        $this->travelTo(Carbon::today()->setTime(8, 30));
         Sanctum::actingAs($this->pegawai(2));
         [$harian, , $instruktur] = $this->jadwal(Carbon::today()->toDateString(), '07:00:00');
 

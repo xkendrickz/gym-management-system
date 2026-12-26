@@ -7,7 +7,7 @@
         ganda.
       </p>
     </div>
-    <div class="d-flex align-center gap-3">
+    <div class="header-tools">
       <v-text-field
         v-model="search"
         aria-label="Cari"
@@ -16,7 +16,6 @@
         variant="outlined"
         density="compact"
         hide-details
-        style="width: 240px"
       />
       <v-btn
         :loading="generating"
@@ -78,16 +77,18 @@
                   <span v-else class="status-badge status-active">Aktif</span>
                 </td>
                 <td>
-                  <v-btn
-                    aria-label="Ubah"
-                    :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
-                    icon
-                    variant="text"
-                    color="soft"
-                    size="small"
-                  >
-                    <v-icon size="18">mdi-pencil</v-icon>
-                  </v-btn>
+                  <div class="action-btns">
+                    <v-btn
+                      aria-label="Ubah"
+                      :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
+                      icon
+                      variant="text"
+                      color="soft"
+                      size="small"
+                    >
+                      <v-icon size="18">mdi-pencil</v-icon>
+                    </v-btn>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -139,16 +140,18 @@
                   <span v-else class="status-badge status-active">Aktif</span>
                 </td>
                 <td>
-                  <v-btn
-                    aria-label="Ubah"
-                    :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
-                    icon
-                    variant="text"
-                    color="soft"
-                    size="small"
-                  >
-                    <v-icon size="18">mdi-pencil</v-icon>
-                  </v-btn>
+                  <div class="action-btns">
+                    <v-btn
+                      aria-label="Ubah"
+                      :to="{ name: 'mo.jadwalHarian.edit', params: { id: item.id_jadwal_harian } }"
+                      icon
+                      variant="text"
+                      color="soft"
+                      size="small"
+                    >
+                      <v-icon size="18">mdi-pencil</v-icon>
+                    </v-btn>
+                  </div>
                 </td>
               </tr>
             </tbody>

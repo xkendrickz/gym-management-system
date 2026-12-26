@@ -141,4 +141,19 @@ describe('LoginPage', () => {
     expect(wrapper.text()).toContain('Username atau password salah.')
     expect(router.currentRoute.value.name).toBe('login')
   })
+
+  it.each([
+    ['the server cannot be reached', { message: 'Network Error' }, 'Server tidak bisa dihubungi'],
+    ['the server fails', { response: { status: 500 } }, 'Server sedang bermasalah'],
+    [
+      'sign-in is locked',
+      { response: { status: 429, data: { message: 'Coba lagi dalam 42 detik.' } } },
+      'Coba lagi dalam 42 detik.',
+    ],
+  ])('does not blame the password when %s', async (_, error, message) => {
+    vi.mocked(api.post).mockRejectedValue(error)
+    const wrapper = await signIn()
+    expect(wrapper.text()).toContain(message)
+    expect(wrapper.text()).not.toContain('password salah')
+  })
 })

@@ -60,13 +60,13 @@ class JadwalUmumController extends Controller
     }
 
     /**
-     * An instructor cannot teach two weekly slots at the same day and time.
+     * An instructor cannot teach two weekly slots that overlap.
      */
     private function clashes(array $slot, ?int $ignoreId = null): bool
     {
         return JadwalUmum::where('id_instruktur', $slot['id_instruktur'])
             ->where('hari', $slot['hari'])
-            ->where('jam', $slot['jam'])
+            ->overlapping($slot['jam'])
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->exists();
     }
@@ -74,8 +74,8 @@ class JadwalUmumController extends Controller
     private function clashResponse()
     {
         return response()->json([
-            'message' => 'Instruktur sudah memiliki jadwal pada hari dan jam tersebut.',
-            'errors'  => ['jam' => ['Instruktur sudah memiliki jadwal pada hari dan jam tersebut.']],
+            'message' => 'Instruktur sudah mengajar kelas lain yang waktunya bentrok.',
+            'errors'  => ['jam' => ['Instruktur sudah mengajar kelas lain yang waktunya bentrok.']],
         ], 422);
     }
 

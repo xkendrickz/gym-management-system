@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\InstrukturRequest;
 use App\Http\Resources\InstrukturResource;
 use App\Models\Instruktur;
+use App\Models\JadwalHarian;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -42,6 +43,9 @@ class InstrukturController extends Controller
             $instruktur->password = Hash::make($request->validated('password'));
         }
         $instruktur->save();
+        if ($request->filled('password')) {
+            $this->revokeTokens($instruktur, $request);
+        }
 
         return $this->ok(new InstrukturResource($instruktur), 'Data Instruktur Berhasil Diubah!');
     }
@@ -51,6 +55,18 @@ class InstrukturController extends Controller
         if ($instruktur->jadwalUmum()->exists()) {
             return response()->json([
                 'message' => 'Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu.',
+            ], 409);
+        }
+
+        // Their own sessions and those they substitute, until attendance is recorded
+        $teaches = JadwalHarian::taughtBy($instruktur->id_instruktur)
+            ->takingPlace()
+            ->where('hari', '>=', Carbon::today()->toDateString())
+            ->whereDoesntHave('presensiInstruktur')
+            ->exists();
+        if ($teaches) {
+            return response()->json([
+                'message' => 'Instruktur masih mengajar kelas mendatang. Ganti instrukturnya atau liburkan kelasnya dulu.',
             ], 409);
         }
 

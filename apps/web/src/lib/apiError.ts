@@ -10,3 +10,11 @@ export function apiError(error: unknown): ApiErrorBody | undefined {
   }
   return undefined
 }
+
+/** The HTTP status of a failed request; undefined when no answer came. */
+export function statusOf(error: unknown): number | undefined {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    return (error as { response?: { status?: number } }).response?.status
+  }
+  return undefined
+}

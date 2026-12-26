@@ -9,6 +9,7 @@ use App\Enums\SessionStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\BookingGym;
 use App\Models\BookingKelas;
+use App\Models\JadwalHarian;
 use App\Models\PresensiGym;
 use App\Models\PresensiInstruktur;
 use App\Models\PresensiKelas;
@@ -118,18 +119,54 @@ class AttendanceService
                 throw new BusinessRuleException('Presensi instruktur untuk jadwal ini sudah dicatat.', 409);
             }
 
-            // The columns are timestamps, so anchor the H:i times to the class date
-            $tanggal = $session->hari->toDateString();
-            $mulaiAt = Carbon::parse("{$tanggal} {$mulai}");
-            $jadwalJam = $session->startsAt();
-
             return PresensiInstruktur::create([
                 'id_jadwal_harian' => $idJadwalHarian,
                 'id_instruktur'    => $session->teacherId(),
-                'mulai_kelas'      => $mulaiAt,
-                'selesai_kelas'    => Carbon::parse("{$tanggal} {$selesai}"),
-                'terlambat_menit'  => $mulaiAt->greaterThan($jadwalJam) ? (int) $jadwalJam->diffInMinutes($mulaiAt) : 0,
+                ...$this->times($session, $mulai, $selesai),
             ]);
         });
+    }
+
+    /**
+     * Correct mistyped times on the session date. After that they are final,
+     * since reports may have been printed from them.
+     */
+    public function correctInstruktur(int $idJadwalHarian, string $mulai, string $selesai): PresensiInstruktur
+    {
+        return DB::transaction(function () use ($idJadwalHarian, $mulai, $selesai) {
+            $session = $this->schedule->lock($idJadwalHarian);
+            $presensi = $session->presensiInstruktur
+                ?? throw new BusinessRuleException('Presensi instruktur untuk jadwal ini belum dicatat.', 404);
+
+            if (!$session->isToday()) {
+                throw new BusinessRuleException('Presensi instruktur hanya bisa dikoreksi pada hari kelas.');
+            }
+            $presensi->update($this->times($session, $mulai, $selesai));
+
+            return $presensi;
+        });
+    }
+
+    /**
+     * The recorded times and the minutes late (BR-22). The columns are
+     * timestamps, so the H:i times are anchored to the class date.
+     *
+     * @return array{mulai_kelas: Carbon, selesai_kelas: Carbon, terlambat_menit: int}
+     */
+    private function times(JadwalHarian $session, string $mulai, string $selesai): array
+    {
+        $tanggal = $session->hari->toDateString();
+        $mulaiAt = Carbon::parse("{$tanggal} {$mulai}");
+        $selesaiAt = Carbon::parse("{$tanggal} {$selesai}");
+        if ($selesaiAt->gt(Carbon::now())) {
+            throw new BusinessRuleException('Jam selesai belum terjadi. Catat presensi setelah kelas selesai.');
+        }
+        $jadwalJam = $session->startsAt();
+
+        return [
+            'mulai_kelas'     => $mulaiAt,
+            'selesai_kelas'   => $selesaiAt,
+            'terlambat_menit' => $mulaiAt->greaterThan($jadwalJam) ? (int) $jadwalJam->diffInMinutes($mulaiAt) : 0,
+        ];
     }
 }

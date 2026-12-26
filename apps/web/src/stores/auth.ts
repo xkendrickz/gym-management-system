@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 export type Role = 'admin' | 'mo' | 'kasir' | 'member' | 'instruktur'
 
 export const STAFF_ROLES: readonly Role[] = ['admin', 'mo', 'kasir']
+export const ROLES: readonly Role[] = [...STAFF_ROLES, 'member', 'instruktur']
 
 /** The signed-in account. `id` is id_member / id_instruktur / id_pegawai. */
 export interface AuthUser {
@@ -41,10 +42,17 @@ export const useAuthStore = defineStore('auth', {
     init() {
       const token = localStorage.getItem('token')
       const role = localStorage.getItem('role') as Role | null
-      const user = localStorage.getItem('user')
-      if (token) this.token = token
-      if (role) this.role = role
-      if (user) this.user = JSON.parse(user)
+      if (!token) return
+      try {
+        const user = JSON.parse(localStorage.getItem('user') ?? '') as AuthUser | null
+        if (!user || !role || !ROLES.includes(role)) throw new Error('Damaged session')
+        this.token = token
+        this.role = role
+        this.user = user
+      } catch {
+        // Unreadable session data: sign in again instead of a blank screen
+        this.logout()
+      }
     },
   },
 

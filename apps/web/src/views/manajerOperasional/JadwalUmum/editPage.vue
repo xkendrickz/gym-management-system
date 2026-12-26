@@ -2,7 +2,8 @@
   <div class="page-header">
     <h1 class="page-title">Ubah jadwal umum</h1>
     <p class="page-subtitle">
-      Ubah hari, jam, kelas atau instruktur. Jadwal harian yang sudah dibuat tidak ikut berubah.
+      Ubah hari, jam, kelas atau instruktur. Jadwal harian yang sudah dibuat tidak ikut berubah,
+      jadi hari yang baru berlaku setelah kelas yang sudah dibuat selesai atau diliburkan.
     </p>
   </div>
 

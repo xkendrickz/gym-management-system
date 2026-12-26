@@ -56,7 +56,8 @@ class LeaveService
     /**
      * The MO decides a pending request. Approval with a substitute makes the
      * session Digantikan; approval without one makes it Libur and refunds its
-     * bookings. A decision is final.
+     * bookings, or leaves it as it is when it already was Libur. A decision is
+     * final.
      */
     public function decide(int $idIzin, LeaveStatus $konfirmasi, ?int $idPegawai, ?int $idPengganti = null): Izin
     {
@@ -68,9 +69,12 @@ class LeaveService
             }
 
             if ($konfirmasi === LeaveStatus::Approved) {
+                if ($idPengganti === (int) $izin->id_instruktur) {
+                    throw new BusinessRuleException('Instruktur yang izin tidak bisa menjadi penggantinya sendiri.');
+                }
                 if ($idPengganti !== null) {
                     $this->schedule->setPengganti((int) $izin->id_jadwal_harian, $idPengganti);
-                } else {
+                } elseif ($this->schedule->lock((int) $izin->id_jadwal_harian)->status !== SessionStatus::Libur) {
                     $this->schedule->setLibur((int) $izin->id_jadwal_harian);
                 }
             }

@@ -2,6 +2,7 @@
 
 use App\Models\Pegawai;
 use App\Rules\UsernameAvailable;
+use App\Rules\UsernameFormat;
 use App\Services\MembershipService;
 use App\Services\ScheduleService;
 use Illuminate\Foundation\Inspiring;
@@ -22,7 +23,7 @@ Artisan::command('app:create-admin {username?}', function (?string $username = n
     $validator = Validator::make(
         ['username' => $username, 'password' => $password],
         [
-            'username' => ['required', 'string', 'max:255', new UsernameAvailable],
+            'username' => ['required', 'string', 'max:255', new UsernameFormat, new UsernameAvailable],
             'password' => 'required|string|min:' . config('gym.auth.password_min'),
         ]
     );

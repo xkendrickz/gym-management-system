@@ -90,7 +90,9 @@ class JadwalHarianController extends Controller
             'status'                  => ['required', Rule::in([...array_keys($names), '0', '1', '2', 0, 1, 2])],
             'id_instruktur_pengganti' => [
                 Rule::requiredIf(fn () => in_array($request->status, ['Digantikan', '2', 2], true)),
+                'bail',
                 'nullable',
+                'integer',
                 Rule::exists('instruktur', 'id_instruktur')->whereNull('deleted_at'),
             ],
         ]);

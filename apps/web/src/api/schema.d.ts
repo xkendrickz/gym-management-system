@@ -84,7 +84,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A member's upcoming gym bookings (FR-BKG-02) */
+        /**
+         * A member's gym bookings from today on (FR-BKG-02). One that is already
+         *     checked in stays listed, since it uses up the day
+         */
         get: operations["me.bookingGym"];
         put?: never;
         post?: never;
@@ -885,6 +888,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/presensiInstruktur/{jadwalHarian}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct the recorded times of a session, on the session date only */
+        put: operations["presensiInstruktur.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/presensiKelas": {
         parameters: {
             query?: never;
@@ -1105,7 +1125,7 @@ export interface components {
             status_jadwal: components["schemas"]["SessionStatus"];
             /** @enum {string|null} */
             label_status: "Libur" | "Digantikan" | null;
-            /** @description The approved leave reason, if any */
+            /** @description The approved leave reason, for staff and the instructor who asked */
             keterangan: string | null;
         };
         /**
@@ -2218,6 +2238,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @constant */
+                        message: "Instruktur masih mengajar kelas mendatang. Ganti instrukturnya atau liburkan kelasnya dulu.";
+                    } | {
+                        /** @constant */
                         message: "Instruktur masih memiliki jadwal umum. Hapus atau pindahkan jadwalnya dulu.";
                     };
                 };
@@ -2865,6 +2888,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @constant */
+                        message: "Masih ada member dengan paket aktif untuk kelas ini. Hapus setelah paketnya habis atau berakhir.";
+                    } | {
                         /** @constant */
                         message: "Kelas masih memiliki jadwal umum. Hapus jadwalnya dulu.";
                     };
@@ -3669,6 +3695,43 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "presensiInstruktur.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The jadwal harian id jadwal harian */
+                jadwalHarian: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mulai_kelas: string;
+                    selesai_kelas: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Presensi Instruktur berhasil dikoreksi.";
+                        data: components["schemas"]["PresensiInstruktur"];
+                        meta: null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

@@ -51,7 +51,11 @@
           <p class="app-card-title">{{ hariTanggal(b.tanggal) }}</p>
           <p class="app-card-meta">Slot {{ jam(b.slot_waktu) }}</p>
         </div>
+        <span v-if="b.status === GYM_BOOKING.Attended" class="app-chip success">Hadir</span>
+        <!-- Cancelling closes the day before (H-1) -->
+        <span v-else-if="b.tanggal <= today" class="app-chip muted">Hari ini</span>
         <v-btn
+          v-else
           size="small"
           variant="outlined"
           color="error"
@@ -96,7 +100,7 @@ const {
 const today = hariIni()
 const upcoming = computed(() =>
   bookings.value
-    .filter((b) => b.tanggal >= today && b.status === GYM_BOOKING.Booked)
+    .filter((b) => b.tanggal >= today && b.status !== GYM_BOOKING.Cancelled)
     .sort((a, b) => `${a.tanggal} ${a.slot_waktu}`.localeCompare(`${b.tanggal} ${b.slot_waktu}`)),
 )
 const bookedOn = (d: string) => upcoming.value.some((b) => b.tanggal === d)

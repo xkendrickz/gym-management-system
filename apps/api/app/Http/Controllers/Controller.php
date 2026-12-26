@@ -71,8 +71,9 @@ abstract class Controller
             return $query;
         }
 
-        $like = '%' . mb_strtolower($term) . '%';
-        $matches = fn ($q, string $column) => $q->whereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ?", [$like]);
+        // % and _ in the term are plain characters, not wildcards
+        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term)) . '%';
+        $matches = fn ($q, string $column) => $q->whereRaw("LOWER(CAST({$column} AS TEXT)) LIKE ? ESCAPE '!'", [$like]);
 
         return $query->where(function ($q) use ($columns, $matches) {
             foreach ($columns as $column) {
@@ -99,6 +100,19 @@ abstract class Controller
         }
 
         return $request->input('id_pegawai');
+    }
+
+    /**
+     * Sign an account out everywhere after its password changed, except the
+     * session that changed it.
+     */
+    protected function revokeTokens(Member|Instruktur|Pegawai $account, Request $request): void
+    {
+        $current = $account->is($request->user()) ? $request->user()->currentAccessToken()->getKey() : null;
+
+        $account->tokens()
+            ->when($current !== null, fn ($q) => $q->whereKeyNot($current))
+            ->delete();
     }
 
     /**

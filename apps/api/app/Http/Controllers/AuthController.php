@@ -30,7 +30,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'username' => 'required|string',
+            'username' => 'required|string|max:255',
             'password' => 'required|string',
         ]);
 
@@ -67,11 +67,12 @@ class AuthController extends Controller
     }
 
     /**
-     * Failed logins are counted per username and IP (NFR-SEC-04).
+     * Failed logins are counted per username and IP (NFR-SEC-04). The
+     * username is hashed to fit the length of a cache key.
      */
     private function throttleKey(Request $request): string
     {
-        return 'login|' . mb_strtolower((string) $request->input('username')) . '|' . $request->ip();
+        return 'login|' . sha1(mb_strtolower((string) $request->input('username'))) . '|' . $request->ip();
     }
 
     /**
